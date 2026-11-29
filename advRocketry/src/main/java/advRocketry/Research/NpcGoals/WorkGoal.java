@@ -205,7 +205,7 @@ public class WorkGoal extends Goal {
                             null,
                             knockbackOnlyCalculator,
                             p.getCenter().x,
-                            p.getCenter().y + 0.5,
+                            p.getCenter().y,
                             p.getCenter().z,
                             3,
                             false,

@@ -33,6 +33,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import java.util.*;
 
 import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.*;
+import static advRocketry.Registry.Blocks.RESEARCH_STATION;
 
 public class EntityResearchStation extends BlockEntity implements INetworkTagReceiver {
 
@@ -107,10 +108,13 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         researchBookInventory = new ItemStackHandler(1) {
             @Override
             public void onContentsChanged(int slot) {
-                if (getStackInSlot(0).isEmpty())
-                    level.setBlock(getBlockPos(), getBlockState().setValue(ResearchStation.HAS_BOOK, false), 3);
-                else
-                    level.setBlock(getBlockPos(), getBlockState().setValue(ResearchStation.HAS_BOOK, true), 3);
+                BlockState state = level.getBlockState(getBlockPos());
+                if (state.is(RESEARCH_STATION.get())) {
+                    if (getStackInSlot(0).isEmpty())
+                        level.setBlock(getBlockPos(), state.setValue(ResearchStation.HAS_BOOK, false), 3);
+                    else
+                        level.setBlock(getBlockPos(), state.setValue(ResearchStation.HAS_BOOK, true), 3);
+                }
                 setChanged();
             }
 
@@ -177,7 +181,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         infoText = new guiModuleText(-5, "", guiHandler, 5, 20, 0xff000000, false);
         guiHandler.modules.add(infoText);
 
-        lowerInfo = new guiModuleText(-6, "", guiHandler, 100, 120, 0xff000000, false);
+        lowerInfo = new guiModuleText(-6, "", guiHandler, 100, 125, 0xff000000, false);
         guiHandler.modules.add(lowerInfo);
 
         hireResearcherButton = new guiModuleButton(0, "hire researcher", guiHandler, 15, 35, 100, 18, BTN_BLACK, BTN_W, BTN_H);
