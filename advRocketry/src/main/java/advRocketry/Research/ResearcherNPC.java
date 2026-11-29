@@ -5,6 +5,7 @@ import advRocketry.Research.NpcGoals.ReturnHomeGoal;
 import advRocketry.Research.NpcGoals.WorkGoal;
 import advRocketry.Utils.Utils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -180,5 +181,19 @@ public class ResearcherNPC extends PathfinderMob {
         if (compound.contains("hunger")) {
             hunger = compound.getDouble("hunger");
         }
+    }
+
+    public void angryParticles(){
+        ((ServerLevel) level()).sendParticles(
+                ParticleTypes.ANGRY_VILLAGER,
+                getX(),
+                getEyeY() + 0.5,
+                getZ(),
+                3,      // particle count
+                0.2,    // x spread
+                0.1,    // y spread
+                0.2,    // z spread
+                0.0     // speed
+        );
     }
 }

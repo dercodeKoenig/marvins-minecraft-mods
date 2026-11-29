@@ -211,17 +211,7 @@ public class WorkGoal extends Goal {
                             false,
                             Level.ExplosionInteraction.NONE
                     );
-                    ((ServerLevel) npc.level()).sendParticles(
-                            ParticleTypes.ANGRY_VILLAGER,
-                            npc.getX(),
-                            npc.getEyeY() + 0.5,
-                            npc.getZ(),
-                            3,      // particle count
-                            0.2,    // x spread
-                            0.1,    // y spread
-                            0.2,    // z spread
-                            0.0     // speed
-                    );
+                    npc.angryParticles();
                     lastCompletedAction = Action.USE_CRAFTING_TABLE;
                     selectNewTask();
                     return;

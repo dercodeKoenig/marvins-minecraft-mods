@@ -3,6 +3,7 @@ package advRocketry.BlockEntities;
 import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.modules.*;
 import ARLib.network.INetworkTagReceiver;
+import advRocketry.Blocks.ResearchStation;
 import advRocketry.Registry.BlockEntities;
 import advRocketry.Registry.GeneralRegistry;
 import advRocketry.Research.*;
@@ -56,6 +57,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
     public GuiHandlerBlockEntity guiHandler;
     guiModuleText infoText;
+    guiModuleText lowerInfo;
     guiModuleButton hireResearcherButton;
     guiModuleItemHandlerSlot hireResearcherPaymentSlot;
     guiModuleItemStackRender hireResearcherPaymentPreview;
@@ -105,6 +107,10 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         researchBookInventory = new ItemStackHandler(1) {
             @Override
             public void onContentsChanged(int slot) {
+                if (getStackInSlot(0).isEmpty())
+                    level.setBlock(getBlockPos(), getBlockState().setValue(ResearchStation.HAS_BOOK, false), 3);
+                else
+                    level.setBlock(getBlockPos(), getBlockState().setValue(ResearchStation.HAS_BOOK, true), 3);
                 setChanged();
             }
 
@@ -170,6 +176,9 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
         infoText = new guiModuleText(-5, "", guiHandler, 5, 20, 0xff000000, false);
         guiHandler.modules.add(infoText);
+
+        lowerInfo = new guiModuleText(-6, "", guiHandler, 100, 120, 0xff000000, false);
+        guiHandler.modules.add(lowerInfo);
 
         hireResearcherButton = new guiModuleButton(0, "hire researcher", guiHandler, 15, 35, 100, 18, BTN_BLACK, BTN_W, BTN_H);
         hireResearcherButton.color = 0xffffffff;
@@ -244,6 +253,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             inputPreviewSlot.setIsEnabledAndBroadcastUpdate(false);
         }
         researchOrCraftButton.setIsEnabledAndBroadcastUpdate(false);
+        lowerInfo.setIsEnabledAndBroadcastUpdate(false);
         clearButton.setIsEnabledAndBroadcastUpdate(false);
         itemPreview.setIsEnabledAndBroadcastUpdate(false);
     }
@@ -258,6 +268,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             inputPreviewSlot.setIsEnabledAndBroadcastUpdate(false);
         }
         researchOrCraftButton.setIsEnabledAndBroadcastUpdate(false);
+        lowerInfo.setIsEnabledAndBroadcastUpdate(false);
         clearButton.setIsEnabledAndBroadcastUpdate(false);
         itemPreview.setIsEnabledAndBroadcastUpdate(false);
     }
@@ -267,7 +278,8 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         if (customErrorTimeout > 0)
             infoText.setTextAndSync(customErrorString);
         else
-            infoText.setTextAndSync("Researching... attempt " + ResearchBook.getAttemptsCompleted(currentResearch.id, researchBook));
+            infoText.setTextAndSync("Researching...");
+        lowerInfo.setTextAndSync("attempt " + ResearchBook.getAttemptsCompleted(currentResearch.id, researchBook));
         hireResearcherButton.setIsEnabledAndBroadcastUpdate(false);
         hireResearcherPaymentPreview.setIsEnabledAndBroadcastUpdate(false);
         hireResearcherPaymentSlot.setIsEnabledAndBroadcastUpdate(false);
@@ -276,6 +288,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             inputPreviewSlot.setIsEnabledAndBroadcastUpdate(true);
         }
         researchOrCraftButton.setIsEnabledAndBroadcastUpdate(false);
+        lowerInfo.setIsEnabledAndBroadcastUpdate(true);
         clearButton.setIsEnabledAndBroadcastUpdate(true);
         itemPreview.setIsEnabledAndBroadcastUpdate(true);
 
@@ -308,6 +321,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             inputPreviewSlot.setIsEnabledAndBroadcastUpdate(true);
         }
         researchOrCraftButton.setIsEnabledAndBroadcastUpdate(selectedEntry != null);
+        lowerInfo.setIsEnabledAndBroadcastUpdate(false);
         clearButton.setIsEnabledAndBroadcastUpdate(selectedEntry != null);
         itemPreview.setIsEnabledAndBroadcastUpdate(selectedEntry != null);
 
