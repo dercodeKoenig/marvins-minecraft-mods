@@ -1,6 +1,7 @@
 package advRocketry.Research;
 
 import advRocketry.BlockEntities.EntityResearchStation;
+import advRocketry.Research.NpcGoals.ReturnHomeGoal;
 import advRocketry.Utils.Utils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -40,6 +41,7 @@ public class ResearcherNPC extends PathfinderMob {
 
         setCustomName(Component.literal("Researcher"));
         setCustomNameVisible(true);
+        getNavigation().setMaxVisitedNodesMultiplier(8);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -81,6 +83,7 @@ public class ResearcherNPC extends PathfinderMob {
         goalSelector.addGoal(priority++, new FloatGoal(this));
         goalSelector.addGoal(priority++, new OpenDoorGoal(this, true));
 
+        goalSelector.addGoal(priority++, new ReturnHomeGoal(this));
         goalSelector.addGoal(priority++, new RandomStrollGoal(this, 0.8, 120, false));
         goalSelector.addGoal(priority++, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(priority++, new RandomLookAroundGoal(this));
@@ -94,9 +97,10 @@ public class ResearcherNPC extends PathfinderMob {
 
             if (super.isDeadOrDying()) return;
 
+            // delete home pos when block was deleted or has a different researcher for whatever reason
             if (homePosition != null && level().isLoaded(homePosition)) {
                 if ((level().getBlockEntity(homePosition) instanceof EntityResearchStation researchStation)) {
-                    if (!researchStation.researcherUUID.equals(getUUID())) {
+                    if (!getUUID() .equals(researchStation.researcherUUID)) {
                         homePosition = null;
                     }
                 } else {
@@ -104,6 +108,7 @@ public class ResearcherNPC extends PathfinderMob {
                 }
             }
 
+            // regen health & consume hunger
             if (ticksSinceLastRegen < regenerateOneAfterTicks) {
                 ticksSinceLastRegen++;
             } else {

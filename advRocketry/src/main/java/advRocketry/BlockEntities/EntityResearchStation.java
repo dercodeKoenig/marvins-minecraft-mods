@@ -319,9 +319,9 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 selectedEntry = null;
             }
             if (researcher == null) {
-                if(level.getGameTime() % 20 == 0) {
+                if (level.getGameTime() % 20 == 0) {
                     // try to select existing idle researcher
-                    for (ResearcherNPC i : level.getEntitiesOfClass(ResearcherNPC.class, new AABB(getBlockPos()).inflate(48))) {
+                    for (ResearcherNPC i : level.getEntitiesOfClass(ResearcherNPC.class, new AABB(getBlockPos()).inflate(128))) {
                         if (i.homePosition == null) {
                             i.homePosition = getBlockPos();
                             researcherUUID = i.getUUID();
@@ -358,7 +358,6 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                     ResearcherNPC researcher = GeneralRegistry.ENTITY_RESEARCHER.get().spawn((ServerLevel) level, getBlockPos().above(), MobSpawnType.COMMAND);
                     researcher.homePosition = getBlockPos();
                     researcherUUID = researcher.getUUID();
-                    level.addFreshEntity(researcher);
                 }
             }
             if (btn == 61) {
