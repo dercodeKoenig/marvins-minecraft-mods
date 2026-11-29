@@ -7,6 +7,7 @@ import advRocketry.Registry.BlockEntities;
 import advRocketry.Registry.GeneralRegistry;
 import advRocketry.Research.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -19,9 +20,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 import java.util.*;
@@ -31,6 +35,12 @@ import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.*;
 public class EntityResearchStation extends BlockEntity implements INetworkTagReceiver {
 
     public static final int hireResearcherCost = 2;
+    public static final int inventoryRadius = 8;
+
+    public Set<BlockPos> knownInventories;
+    public Set<BlockPos> knownCraftingTables;
+    public FloodscanBlockSearch floodscanBlockSearch;
+
 
     public UUID researcherUUID;
     public ItemStackHandler hireResearcherPaymentInventory;
@@ -55,6 +65,37 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
     public EntityResearchStation(BlockPos pos, BlockState state) {
         super(BlockEntities.ENTITY_RESEARCH_STATION.get(), pos, state);
+
+        knownInventories = new HashSet<>();
+
+        floodscanBlockSearch = new FloodscanBlockSearch() {
+            public void checkTargetBlocksAround(Level l, BlockPos pos) {
+                // check inventories at y and y+1
+                for (int y = 0; y <= 1; y++) {
+                    for (int x = -1; x <= 1; x++) {
+                        BlockPos target = pos.offset(x, y, 0);
+                        if (l.getCapability(Capabilities.ItemHandler.BLOCK, target, null, null, Direction.UP) instanceof IItemHandler)
+                            targetPositions.add(target);
+                    }
+                    for (int z = -1; z <= 1; z++) {
+                        BlockPos target = pos.offset(0, y, z);
+                        if (l.getCapability(Capabilities.ItemHandler.BLOCK, target, null, null, Direction.UP) instanceof IItemHandler)
+                            targetPositions.add(target);
+                    }
+                }
+                // check crafting stations at y
+                for (int x = -1; x <= 1; x++) {
+                    BlockPos target = pos.offset(x, 0, 0);
+                    if (l.getBlockState(target).is(Blocks.CRAFTING_TABLE))
+                        targetPositions.add(target);
+                }
+                for (int z = -1; z <= 1; z++) {
+                    BlockPos target = pos.offset(0, 0, z);
+                    if (l.getBlockState(target).is(Blocks.CRAFTING_TABLE))
+                        targetPositions.add(target);
+                }
+            }
+        };
 
         researchBookInventory = new ItemStackHandler(1) {
             @Override
@@ -331,6 +372,23 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 }
                 //currentResearch = null;
                 //selectedEntry = null;
+            }
+
+            if (Math.random() < 0.002 && floodscanBlockSearch.queue.isEmpty()) {
+                floodscanBlockSearch.reset(getBlockPos(), level, inventoryRadius);
+            }
+            if (!floodscanBlockSearch.queue.isEmpty()) {
+                floodscanBlockSearch.tick();
+                if (floodscanBlockSearch.queue.isEmpty()) {
+                    knownInventories.clear();
+                    knownCraftingTables.clear();
+                    for (BlockPos p : floodscanBlockSearch.targetPositions) {
+                        if (level.getBlockState(p).is(Blocks.CRAFTING_TABLE))
+                            knownCraftingTables.add(p);
+                        if (level.getCapability(Capabilities.ItemHandler.BLOCK, p, null, null, Direction.UP) instanceof IItemHandler)
+                            knownInventories.add(p);
+                    }
+                }
             }
         }
     }
