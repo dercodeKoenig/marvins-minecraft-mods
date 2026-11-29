@@ -8,9 +8,11 @@ import advRocketry.Registry.BlockEntities;
 import advRocketry.Registry.GeneralRegistry;
 import advRocketry.Research.*;
 import advRocketry.Research.NpcGoals.WorkGoal;
+import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -18,8 +20,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.FireworkExplosion;
+import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -393,6 +398,40 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             ResearchBook.setResearchEntry(currentResearch.id, entry, book);
             if (entry.isComplete) currentResearch = null;
             else currentResearch.restart();
+
+            if (entry.isComplete) {
+                if (level instanceof ServerLevel serverLevel) {
+                    int count = 3; // 2 or 3 fireworks
+                    double baseX = getBlockPos().getX() + 0.5;
+                    double baseY = getBlockPos().getY() + 1.2; // just above the block
+                    double baseZ = getBlockPos().getZ() + 0.5;
+
+                    for (int i = 0; i < count; i++) {
+                        ItemStack fireworkStack = new ItemStack(Items.FIREWORK_ROCKET);
+
+                        FireworkExplosion explosion = new FireworkExplosion(
+                                FireworkExplosion.Shape.SMALL_BALL,
+                                IntList.of(0x00FFFF, 0xFF00FF),
+                                IntList.of(0xFFFFFF),
+                                false,
+                                true
+                        );
+                        fireworkStack.set(DataComponents.FIREWORKS, new Fireworks(1, List.of(explosion)));
+
+                        double offsetX = (serverLevel.random.nextDouble() - 0.5) * 0.6;
+                        double offsetZ = (serverLevel.random.nextDouble() - 0.5) * 0.6;
+
+                        FireworkRocketEntity firework = new FireworkRocketEntity(
+                                serverLevel,
+                                baseX + offsetX,
+                                baseY,
+                                baseZ + offsetZ,
+                                fireworkStack
+                        );
+                        serverLevel.addFreshEntity(firework);
+                    }
+                }
+            }
         }
     }
 
