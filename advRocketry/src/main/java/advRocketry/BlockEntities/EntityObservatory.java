@@ -24,6 +24,7 @@ import advRocketry.Registry.Items;
 import advRocketry.Render.starmap.SpaceMapScreen;
 import advRocketry.Utils.AxisDirections;
 import advRocketry.Utils.ClientUtils;
+import advRocketry.Utils.Utils;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -420,7 +421,7 @@ public class EntityObservatory extends EntityMultiblockMachineMasterWithData {
             // if nothing there to analyze, go idle
             toggleTask(Task.IDLE, null);
             setStatusText("unable to find any new planets");
-            sendToNearbyPlayers("A nearby observatory was unable to find any new planets");
+            Utils.sendToNearbyPlayers((ServerLevel) level, "A nearby observatory was unable to find any new planets", getBlockPos(), 32);
         }
     }
 
@@ -468,14 +469,6 @@ public class EntityObservatory extends EntityMultiblockMachineMasterWithData {
         double radiation = planet.getRadiationIntensity();
 
         return (size / (distance + 0.0001)) * (1.0 + radiation * 50);
-    }
-
-    void sendToNearbyPlayers(String msg){
-        for (Player player : level.players()) {
-            if (player.position().distanceTo(getBlockPos().getCenter()) < 32) {
-                player.sendSystemMessage(Component.literal(msg));
-            }
-        }
     }
 
     public void tick() {
@@ -691,7 +684,7 @@ public class EntityObservatory extends EntityMultiblockMachineMasterWithData {
                                         msg += " in orbit around " + parentPlanet.getName();
                                     }
                                     msg += ": " + nextToDiscover.getName();
-                                    sendToNearbyPlayers(msg);
+                                    Utils.sendToNearbyPlayers((ServerLevel) level, msg, getBlockPos(), 32);
                                 }
                                 // check if there are still any planets left that can be discovered
                                 if (getNextPlanetToDiscover(storageDisk) != null) {
@@ -850,7 +843,7 @@ public class EntityObservatory extends EntityMultiblockMachineMasterWithData {
             }
         }
         // special case for analyze after all discovered: use the scan planet as toggle btn
-        if(this.task.equals(Task.ANALYZE_PLANETS_AFTER_ALL_DISCOVERED) && task.equals(Task.SCANNING_FOR_PLANETS)){
+        if (this.task.equals(Task.ANALYZE_PLANETS_AFTER_ALL_DISCOVERED) && task.equals(Task.SCANNING_FOR_PLANETS)) {
             toggleTask(Task.IDLE, null);
             return;
         }

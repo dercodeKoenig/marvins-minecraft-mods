@@ -1,0 +1,177 @@
+package advRocketry.Research;
+
+import advRocketry.BlockEntities.EntityResearchStation;
+import advRocketry.Utils.Utils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class ResearcherNPC extends PathfinderMob {
+
+    public int regenerateOneAfterTicks = 20 * 10;
+    public double hunger = 10;
+    public double maxHunger = 20;
+    public BlockPos homePosition;
+    int ticksSinceLastRegen = 0;
+
+    public ResearcherNPC(EntityType<ResearcherNPC> entityType, Level level) {
+        super(entityType, level);
+        this.setPersistenceRequired();
+        this.setCanPickUpLoot(false);
+        this.noCulling = true;
+
+        super.getNavigation().getNodeEvaluator().setCanOpenDoors(true);
+        super.getNavigation().getNodeEvaluator().setCanPassDoors(true);
+        super.getNavigation().getNodeEvaluator().setCanFloat(true);
+
+        setCustomName(Component.literal("Researcher"));
+        setCustomNameVisible(true);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes() // Base attributes for mobs
+                .add(Attributes.MAX_HEALTH, 20.0D) // Default health
+                .add(Attributes.MOVEMENT_SPEED, 0.25D) // Default movement speed
+                .add(Attributes.FOLLOW_RANGE, 32)
+                .add(Attributes.LUCK)
+                .add(Attributes.BLOCK_BREAK_SPEED);
+    }
+
+    @Override
+    public void checkDespawn() {
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+    }
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+    }
+
+
+    @Override
+    protected void registerGoals() {
+
+        List<WrappedGoal> activeGoals = new ArrayList<>(goalSelector.getAvailableGoals());
+        for (WrappedGoal i : activeGoals) {
+            if (i.isRunning())
+                i.stop();
+        }
+        goalSelector.getAvailableGoals().clear();
+
+        int priority = 0;
+
+        goalSelector.addGoal(priority++, new FloatGoal(this));
+        goalSelector.addGoal(priority++, new OpenDoorGoal(this, true));
+
+        goalSelector.addGoal(priority++, new RandomStrollGoal(this, 0.8, 120, false));
+        goalSelector.addGoal(priority++, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        goalSelector.addGoal(priority++, new RandomLookAroundGoal(this));
+    }
+
+    @Override
+    public void tick() {
+
+        super.tick();
+        if (!level().isClientSide) {
+
+            if (super.isDeadOrDying()) return;
+
+            if (homePosition != null && level().isLoaded(homePosition)) {
+                if ((level().getBlockEntity(homePosition) instanceof EntityResearchStation researchStation)) {
+                    if (!researchStation.researcherUUID.equals(getUUID())) {
+                        homePosition = null;
+                    }
+                } else {
+                    homePosition = null;
+                }
+            }
+
+            if (ticksSinceLastRegen < regenerateOneAfterTicks) {
+                ticksSinceLastRegen++;
+            } else {
+                if (getHealth() + 0.1 < getAttributeValue(Attributes.MAX_HEALTH)) {
+                    if (hunger > 5) {
+                        setHealth((float) Math.min(getHealth() + 0.5f, getAttributeValue(Attributes.MAX_HEALTH)));
+                        ticksSinceLastRegen = 0;
+                        hunger -= 0.5;
+                    }
+                }
+            }
+            hunger -= 0.0005;
+            hunger = Math.max(0, hunger);
+            if (hunger < 0.1) {
+                this.discard(); // despawn, researcher left cause he had no food!
+                Utils.sendToNearbyPlayers((ServerLevel) level(), "A nearby researcher quit because he was hungry. Ensure to keep food around for your researcher to eat", getOnPos(), 64);
+            }
+        }
+
+        this.updateSwingTime(); //wtf do i need to call this myself??
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide) {
+            if (source.getEntity() instanceof LivingEntity) {
+
+            }
+        }
+        return super.hurt(source, amount);
+    }
+
+
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource damageSource, boolean recentlyHit) {
+
+    }
+
+    @Override
+    public ItemStack eat(Level level, ItemStack food, FoodProperties foodProperties) {
+        hunger += foodProperties.nutrition();
+        return super.eat(level, food, foodProperties);
+    }
+
+    @Override
+    public int getMaxFallDistance() { // makes fighters not jump from >3 block tall walls down to attack a target
+        return 3;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag compound) {
+        super.addAdditionalSaveData(compound);
+        if (homePosition != null) {
+            compound.putInt("homePositionX", homePosition.getX());
+            compound.putInt("homePositionY", homePosition.getY());
+            compound.putInt("homePositionZ", homePosition.getZ());
+        }
+        compound.putDouble("hunger", hunger);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag compound) {
+        super.readAdditionalSaveData(compound);
+        if (compound.contains("homePositionX") && compound.contains("homePositionY") && compound.contains("homePositionZ")) {
+            homePosition = new BlockPos(compound.getInt("homePositionX"), compound.getInt("homePositionY"), compound.getInt("homePositionZ"));
+        }
+        if (compound.contains("hunger")) {
+            hunger = compound.getDouble("hunger");
+        }
+    }
+}

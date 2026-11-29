@@ -2,6 +2,7 @@ package advRocketry.Registry;
 
 import advRocketry.Items.*;
 import advRocketry.Main;
+import advRocketry.Research.ResearchBook;
 import advRocketry.SpaceSuit.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
@@ -43,6 +44,8 @@ public class Items {
     public static final Supplier<Item> ITEM_CARGO_HOLD = registerBlockItem("cargo_hold", Blocks.CARGO_HOLD);
     public static final Supplier<Item> ITEM_DRILL = ITEMS.register("drill", () -> new ItemDrill());
     public static final Supplier<Item> ITEM_GAS_INTAKE = ITEMS.register("gas_intake", () -> new ItemGasIntake());
+    public static final Supplier<Item> ITEM_RESEARCH_STATION = registerBlockItem("research_station", Blocks.RESEARCH_STATION);
+    public static final Supplier<Item> ITEM_RESEARCH_BOOK = ITEMS.register("research_book", () -> new ResearchBook());
 
     public static final Supplier<Item> ITEM_ROCKET_ASSEMBLER = registerBlockItem("rocket_assembler", Blocks.ROCKET_ASSEMBLER);
     public static final Supplier<Item> ITEM_FUELING_STATION = registerBlockItem("fueling_station", Blocks.FUELING_STATION);

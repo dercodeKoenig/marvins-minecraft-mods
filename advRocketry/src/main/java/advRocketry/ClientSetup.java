@@ -17,6 +17,7 @@ import advRocketry.Render.Particles.RocketSmokeNoPhysicsParticle;
 import advRocketry.Render.Particles.RocketSmokeParticle;
 import advRocketry.Render.SkyRenderer;
 import advRocketry.Render.shaderUtils;
+import advRocketry.Research.NPCRenderer;
 import advRocketry.Rocket.EntityRocket;
 import advRocketry.Rocket.RendererRocket;
 import advRocketry.Satellites.SatelliteManager;
@@ -68,6 +69,8 @@ public class ClientSetup {
         event.registerBlockEntityRenderer(BlockEntities.ENTITY_SPACE_STATION_ASSEMBLER.get(), RenderRocketAssembler::new);
         event.registerBlockEntityRenderer(BlockEntities.ENTITY_OBSERVATORY.get(), RenderObservatory::new);
         event.registerBlockEntityRenderer(BlockEntities.ENTITY_PRESSURE_TANK.get(), RenderPressureTank::new);
+        event.registerEntityRenderer(GeneralRegistry.ENTITY_RESEARCHER.get(), NPCRenderer::new);
+
     }
 
     public static void registerShaders(RegisterShadersEvent event) {

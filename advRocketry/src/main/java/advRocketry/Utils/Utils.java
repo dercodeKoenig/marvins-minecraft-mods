@@ -5,14 +5,26 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public class Utils {
+
+    public static void  sendToNearbyPlayers(ServerLevel level, String msg, BlockPos pos, int radius){
+        for (Player player : level.players()) {
+            if (player.position().distanceTo(pos.getCenter()) < 32) {
+                player.sendSystemMessage(Component.literal(msg));
+            }
+        }
+    }
+
     public static CompoundTag serializeVec3(Vec3 v) {
         CompoundTag Tag = new CompoundTag();
         if(v == null){
