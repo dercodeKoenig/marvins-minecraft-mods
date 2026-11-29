@@ -68,8 +68,8 @@ public class ResearchBook extends Item {
     }
 
     public static class ResearchEntry {
-        int attempts = 0;
-        boolean isComplete = false;
+        public int attempts = 0;
+        public boolean isComplete = false;
 
         public static ResearchEntry load(CompoundTag tag) {
             ResearchEntry e = new ResearchEntry();

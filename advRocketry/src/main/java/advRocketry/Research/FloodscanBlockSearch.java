@@ -25,8 +25,12 @@ public class FloodscanBlockSearch {
         targetPositions = new HashSet<>();
     }
 
+    public boolean hasWork(){
+        return queue != null && !queue.isEmpty();
+    }
+
     public void tick() {
-        if (!queue.isEmpty()) {
+        if (hasWork()) {
             BlockPos current = queue.pollFirst();
             for (int x = -1; x <= 1; x++) {
                 for (int y = -1; y <= 1; y++) {

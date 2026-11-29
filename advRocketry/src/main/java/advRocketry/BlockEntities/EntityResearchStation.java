@@ -6,6 +6,7 @@ import ARLib.network.INetworkTagReceiver;
 import advRocketry.Registry.BlockEntities;
 import advRocketry.Registry.GeneralRegistry;
 import advRocketry.Research.*;
+import advRocketry.Research.NpcGoals.WorkGoal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -37,6 +38,9 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
     public static final int hireResearcherCost = 2;
     public static final int inventoryRadius = 8;
 
+    public String customErrorString = "";
+    public int customErrorTimeout = 0;
+
     public Set<BlockPos> knownInventories;
     public Set<BlockPos> knownCraftingTables;
     public FloodscanBlockSearch floodscanBlockSearch;
@@ -67,6 +71,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         super(BlockEntities.ENTITY_RESEARCH_STATION.get(), pos, state);
 
         knownInventories = new HashSet<>();
+        knownCraftingTables = new HashSet<>();
 
         floodscanBlockSearch = new FloodscanBlockSearch() {
             public void checkTargetBlocksAround(Level l, BlockPos pos) {
@@ -149,6 +154,11 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         ((EntityResearchStation) t).tick();
     }
 
+    public void setCustomInfo(String info, int ticks) {
+        customErrorString = info;
+        customErrorTimeout = ticks;
+    }
+
     public void makeGui() {
         goalRenders = new HashMap<>();
         inputPreviewSlots = new ArrayList<>();
@@ -215,12 +225,13 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             y += 20;
         }
 
-        guiHandler.modules.addAll(guiModulePlayerInventorySlot.makePlayerHotbarModules(7, 160, 100, 1, 0, guiHandler));
+        guiHandler.modules.addAll(guiModulePlayerInventorySlot.makePlayerHotbarModules(7, 160, -4000, 1, 0, guiHandler));
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
+        floodscanBlockSearch.reset(getBlockPos(), level, inventoryRadius);
     }
 
     public void guiSetNoResearchBook() {
@@ -253,8 +264,10 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
     public void guiSetResearchView() {
         ItemStack researchBook = researchBookInventory.getStackInSlot(0);
-
-        infoText.setTextAndSync("Research in progress...");
+        if (customErrorTimeout > 0)
+            infoText.setTextAndSync(customErrorString);
+        else
+            infoText.setTextAndSync("Researching... attempt " + ResearchBook.getAttemptsCompleted(currentResearch.id, researchBook));
         hireResearcherButton.setIsEnabledAndBroadcastUpdate(false);
         hireResearcherPaymentPreview.setIsEnabledAndBroadcastUpdate(false);
         hireResearcherPaymentSlot.setIsEnabledAndBroadcastUpdate(false);
@@ -274,6 +287,14 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             inputsPreviewInventory.setStackInSlot(i, reqs.get(i));
         }
         itemPreview.setStackAndSync(new ItemStack(Goals.entries.get(currentResearch.id).target, 1));
+
+        for (String i : goalRenders.keySet()) {
+            if (ResearchBook.hasDependenciesFilledFor(i, researchBook)) {
+                goalRenders.get(i).setStackAndSync(new ItemStack(Goals.entries.get(i).target, 1));
+            } else {
+                goalRenders.get(i).setStackAndSync(new ItemStack(Items.BARRIER, 1));
+            }
+        }
     }
 
     public void guiSetDefaultView() {
@@ -342,6 +363,21 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         }
     }
 
+    public void tryCompleteReserch() {
+        ItemStack book = researchBookInventory.getStackInSlot(0);
+        ResearchBook.ResearchEntry entry = ResearchBook.getResearchEntry(currentResearch.id, book);
+        if (entry != null) {
+            entry.attempts += 1;
+            if (entry.attempts > Goals.entries.get(currentResearch.id).forceSuccessAfterFailedAttempts)
+                entry.isComplete = true;
+            else
+                entry.isComplete = Math.random() < Goals.entries.get(currentResearch.id).successProb;
+            ResearchBook.setResearchEntry(currentResearch.id, entry, book);
+            if (entry.isComplete) currentResearch = null;
+            else currentResearch.restart();
+        }
+    }
+
     public void tick() {
         if (!level.isClientSide) {
             guiHandler.serverTick();
@@ -349,6 +385,8 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             Entity researcher = serverLevel.getEntity(researcherUUID);
             ItemStack researchBook = researchBookInventory.getStackInSlot(0);
             updateGui(researcher, researchBook);
+
+            if (customErrorTimeout > 0) customErrorTimeout--;
 
             if (currentResearch != null) {
                 selectedEntry = null;
@@ -360,6 +398,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 selectedEntry = null;
             }
             if (researcher == null) {
+                researcherUUID = null;
                 if (level.getGameTime() % 20 == 0) {
                     // try to select existing idle researcher
                     for (ResearcherNPC i : level.getEntitiesOfClass(ResearcherNPC.class, new AABB(getBlockPos()).inflate(128))) {
@@ -374,12 +413,12 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 //selectedEntry = null;
             }
 
-            if (Math.random() < 0.002 && floodscanBlockSearch.queue.isEmpty()) {
+            if (Math.random() < 0.002 && !floodscanBlockSearch.hasWork()) {
                 floodscanBlockSearch.reset(getBlockPos(), level, inventoryRadius);
             }
-            if (!floodscanBlockSearch.queue.isEmpty()) {
+            if (floodscanBlockSearch.hasWork()) {
                 floodscanBlockSearch.tick();
-                if (floodscanBlockSearch.queue.isEmpty()) {
+                if (!floodscanBlockSearch.hasWork()) {
                     knownInventories.clear();
                     knownCraftingTables.clear();
                     for (BlockPos p : floodscanBlockSearch.targetPositions) {

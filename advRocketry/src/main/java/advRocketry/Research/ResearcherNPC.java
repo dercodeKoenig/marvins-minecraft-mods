@@ -2,6 +2,7 @@ package advRocketry.Research;
 
 import advRocketry.BlockEntities.EntityResearchStation;
 import advRocketry.Research.NpcGoals.ReturnHomeGoal;
+import advRocketry.Research.NpcGoals.WorkGoal;
 import advRocketry.Utils.Utils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -83,6 +84,7 @@ public class ResearcherNPC extends PathfinderMob {
         goalSelector.addGoal(priority++, new FloatGoal(this));
         goalSelector.addGoal(priority++, new OpenDoorGoal(this, true));
 
+        goalSelector.addGoal(priority++, new WorkGoal(this));
         goalSelector.addGoal(priority++, new ReturnHomeGoal(this));
         goalSelector.addGoal(priority++, new RandomStrollGoal(this, 0.8, 120, false));
         goalSelector.addGoal(priority++, new LookAtPlayerGoal(this, Player.class, 8.0F));

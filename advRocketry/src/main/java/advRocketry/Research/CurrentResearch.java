@@ -91,6 +91,7 @@ public class CurrentResearch {
         tag.putString("id", id);
         ListTag missingInputsTag = new ListTag();
         for (ItemStack stack : inputChain) {
+            if(stack.isEmpty())continue;
             CompoundTag t = new CompoundTag();
             t.putInt("count", stack.getCount());
             t.put("itemTag", stack.copyWithCount(1).save(registryAccess, new CompoundTag()));
