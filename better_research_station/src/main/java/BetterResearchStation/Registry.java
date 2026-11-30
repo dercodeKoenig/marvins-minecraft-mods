@@ -1,0 +1,37 @@
+package BetterResearchStation;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.function.Supplier;
+
+public class Registry {
+    public static Supplier<Item> registerBlockItem(String name, Supplier<Block> b) {
+        return ITEMS.register(name, () -> new BlockItem(b.get(), new Item.Properties()));
+    }
+
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, Main.MODID);
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(BuiltInRegistries.BLOCK, Main.MODID);
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, Main.MODID);
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, Main.MODID);
+
+    public static final Supplier<Block> RESEARCH_STATION = BLOCKS.register("research_station", () -> new ResearchStation());
+
+    public static final Supplier<BlockEntityType<EntityResearchStation>> ENTITY_RESEARCH_STATION = BLOCK_ENTITIES.register("research_station", () -> BlockEntityType.Builder.of(EntityResearchStation::new, RESEARCH_STATION.get()).build(null));
+
+    public static final Supplier<Item> ITEM_RESEARCH_STATION = registerBlockItem("research_station", RESEARCH_STATION);
+    public static final Supplier<Item> ITEM_RESEARCH_BOOK = ITEMS.register("research_book", () -> new ResearchBook());
+    public static final Supplier<Item> ITEM_OPEN_RESEARCH_BOOK_1 = ITEMS.register("open_research_book_1", () -> new Item(new Item.Properties()));
+
+    public static final Supplier<EntityType<ResearcherNPC>> ENTITY_RESEARCHER = ENTITIES.register(
+            "researcher",
+            () -> EntityType.Builder.of(ResearcherNPC::new, MobCategory.CREATURE).build(Main.MODID+":researcher")
+    );
+
+}

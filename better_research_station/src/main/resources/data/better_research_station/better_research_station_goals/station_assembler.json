@@ -1,0 +1,27 @@
+{
+  "target": "adv_rocketry:space_station_assembler",
+  "dependencies": ["better_research_station:rocket_assembler"],
+  "research_requirements": [
+    {
+      "item": "minecraft:redstone_block",
+      "count": 6
+    },
+    {
+      "item": "minecraft:diamond_block",
+      "count": 2
+    }
+  ],
+  "crafting_requirements": [
+    {
+      "item": "minecraft:iron_block",
+      "count": 1
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 4
+    }
+  ],
+  "success_prob": 0.1,
+  "duration_factor": 0.2,
+  "force_success_after_failed_attempts": 15
+}

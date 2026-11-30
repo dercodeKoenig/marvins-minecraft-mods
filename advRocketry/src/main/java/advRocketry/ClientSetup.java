@@ -10,7 +10,6 @@ import advRocketry.Render.Particles.RocketFlameParticle;
 import advRocketry.Render.Particles.RocketSmokeNoPhysicsParticle;
 import advRocketry.Render.Particles.RocketSmokeParticle;
 import advRocketry.Render.Static;
-import advRocketry.Render.Npc.NPCRenderer;
 import advRocketry.Rocket.RendererRocket;
 import advRocketry.SpaceSuit.BackpackLayer;
 import net.minecraft.client.model.PlayerModel;
@@ -35,7 +34,6 @@ public class ClientSetup {
         event.registerBlockEntityRenderer(BlockEntities.ENTITY_SPACE_STATION_ASSEMBLER.get(), RenderRocketAssembler::new);
         event.registerBlockEntityRenderer(BlockEntities.ENTITY_OBSERVATORY.get(), RenderObservatory::new);
         event.registerBlockEntityRenderer(BlockEntities.ENTITY_PRESSURE_TANK.get(), RenderPressureTank::new);
-        event.registerEntityRenderer(GeneralRegistry.ENTITY_RESEARCHER.get(), NPCRenderer::new);
 
     }
 

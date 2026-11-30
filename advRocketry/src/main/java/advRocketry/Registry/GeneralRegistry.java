@@ -1,7 +1,6 @@
 package advRocketry.Registry;
 
 import advRocketry.Main;
-import advRocketry.Research.ResearcherNPC;
 import advRocketry.Rocket.EntityRocket;
 import advRocketry.SpaceSuit.SpaceSuit;
 import net.minecraft.core.Holder;
@@ -31,10 +30,6 @@ public class GeneralRegistry {
     public static final Supplier<EntityType<EntityRocket>> ENTITY_ROCKET = ENTITIES.register(
             "rocket",
             () -> EntityType.Builder.of(EntityRocket::new, MobCategory.MISC).clientTrackingRange(1000).build(Main.MODID + ":rocket")
-    );
-    public static final Supplier<EntityType<ResearcherNPC>> ENTITY_RESEARCHER = ENTITIES.register(
-            "researcher",
-            () -> EntityType.Builder.of(ResearcherNPC::new, MobCategory.CREATURE).build(Main.MODID+":researcher")
     );
 
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TAB = DeferredRegister.create(BuiltInRegistries.CREATIVE_MODE_TAB, Main.MODID);

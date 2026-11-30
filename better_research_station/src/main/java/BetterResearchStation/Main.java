@@ -1,0 +1,46 @@
+package BetterResearchStation;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+
+import static BetterResearchStation.Registry.*;
+
+
+@Mod(Main.MODID)
+public class Main {
+
+    public static final String MODID = "better_research_station";
+
+    public Main(IEventBus modEventBus, ModContainer modContaine) {
+        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(GoalManager.INSTANCE));
+        if (FMLLoader.getDist().isClient()) {
+            modEventBus.addListener(ClientSetup::registerEntityRenderers);
+        }
+        modEventBus.addListener(Main::addCreative);
+        modEventBus.addListener(Main::entityAttributeCreation);
+
+        BLOCKS.register(modEventBus);
+        ITEMS.register(modEventBus);
+        BLOCK_ENTITIES.register(modEventBus);
+        ENTITIES.register(modEventBus);
+    }
+
+    public static void entityAttributeCreation(EntityAttributeCreationEvent event) {
+        event.put(ENTITY_RESEARCHER.get(), ResearcherNPC.createAttributes().build());
+    }
+
+    public static void addCreative(BuildCreativeModeTabContentsEvent e) {
+        if (e.getTabKey().equals(CreativeModeTabs.FUNCTIONAL_BLOCKS)) {
+            e.accept(RESEARCH_STATION.get());
+            e.accept(ITEM_RESEARCH_BOOK.get());
+        }
+    }
+}

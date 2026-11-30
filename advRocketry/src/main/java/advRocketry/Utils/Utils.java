@@ -19,7 +19,7 @@ public class Utils {
 
     public static void  sendToNearbyPlayers(ServerLevel level, String msg, BlockPos pos, int radius){
         for (Player player : level.players()) {
-            if (player.position().distanceTo(pos.getCenter()) < 32) {
+            if (player.position().distanceTo(pos.getCenter()) < radius) {
                 player.sendSystemMessage(Component.literal(msg));
             }
         }

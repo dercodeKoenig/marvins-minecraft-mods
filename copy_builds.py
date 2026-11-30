@@ -12,7 +12,10 @@ MOD_FOLDERS = [
     "aw_generators",
     "aw_vehicles",
     "better_pipes",
-    "finite_water"
+    "finite_water",
+    "research_station",
+    "better_research_station",
+
 ]
 TARGET_DIR = Path("./build")
 

@@ -54,7 +54,6 @@ public class Blocks {
     public static final Supplier<Block> SUIT_WORKSTATION = BLOCKS.register("suit_workstation", () -> new SuitWorkstation());
     public static final Supplier<Block> VACUUM_LASER = BLOCKS.register("vacuum_laser", () -> new Block(BlockBehaviour.Properties.of().strength(0.5f)));
     public static final Supplier<Block> LASERDRILL = BLOCKS.register("laserdrill", () -> new LaserDrill());
-    public static final Supplier<Block> RESEARCH_STATION = BLOCKS.register("research_station", () -> new ResearchStation());
 
     // basic blocks
     public static final Supplier<Block> MOON_TURF_DARK = BLOCKS.register("moon_turf_dark", () -> new Block(BlockBehaviour.Properties.of().strength(0.5f).requiresCorrectToolForDrops()));

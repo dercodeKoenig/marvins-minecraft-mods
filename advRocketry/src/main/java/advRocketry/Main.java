@@ -10,7 +10,6 @@ import advRocketry.Items.ItemLinker;
 import advRocketry.Items.ItemPortablePressureTank;
 import advRocketry.Registry.*;
 import advRocketry.Render.*;
-import advRocketry.Research.ResearcherNPC;
 import advRocketry.SpaceSuit.ChestPlate;
 import advRocketry.Worldgen.BiomeConfig;
 
@@ -31,14 +30,11 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.io.File;
 import java.nio.file.Path;
-
-import static advRocketry.Registry.GeneralRegistry.ENTITY_RESEARCHER;
 
 @Mod(Main.MODID)
 public class Main {
@@ -83,7 +79,6 @@ public class Main {
         modEventBus.addListener(Main::registerCapabilities);
         modEventBus.addListener(Main::loadComplete);
         modEventBus.addListener(Main::registerTickets);
-        modEventBus.addListener(Main::entityAttributeCreation);
         NeoForge.EVENT_BUS.addListener(Main::registerCommands); // uses the other bus, but for me it belongs to mod loading and not game events
 
         Blocks.BLOCKS.register(modEventBus);
@@ -179,11 +174,6 @@ public class Main {
         event.register(ForcedChunkManager.ticketController);
     }
 
-
-    public static void entityAttributeCreation(EntityAttributeCreationEvent event) {
-        event.put(ENTITY_RESEARCHER.get(), ResearcherNPC.createAttributes().build());
-    }
-
     public static void loadComplete(FMLLoadCompleteEvent e) {
         ARLib.holoProjector.itemHoloProjector.registerMultiblock("Observatory", EntityObservatory.structure, EntityObservatory.charMapping);
         ARLib.holoProjector.itemHoloProjector.registerMultiblock("Asrobody Data Processor", EntityAstrobodyDataProcessor.structure, EntityAstrobodyDataProcessor.charMapping);
@@ -268,8 +258,6 @@ public class Main {
             e.accept(Blocks.FLUID_RELEASE.get());
             e.accept(Blocks.PRESSURE_TANK.get());
             e.accept(Blocks.SUIT_WORKSTATION.get());
-            e.accept(Blocks.RESEARCH_STATION.get());
-            e.accept(Items.ITEM_RESEARCH_BOOK.get());
 
             e.accept(Blocks.MOON_TURF.get());
             e.accept(Blocks.MOON_TURF_DARK.get());
