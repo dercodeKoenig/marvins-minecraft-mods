@@ -22,20 +22,26 @@ import org.slf4j.LoggerFactory;
 import java.util.*;
 
 import static advRocketry.Utils.NpcUtils.knockbackOnlyCalculator;
-// todo: maybe add timeout to move and abort after 30s, let it random walk again and hopefully next time it as a chest it can reach? not sure how pathfinding handles this, maybe isDone is true on stuck / last node?
 
 public class ResearchGoal extends Goal {
     private static final Logger log = LoggerFactory.getLogger(ResearchGoal.class);
     public ResearcherNPC npc;
     int busyTicks;
-    long lastAbortTime = 0; // when something missing, do not run this goal again for some time
+    long lastAbortTime = 0;
     int abortTimeout = 20 * 20;
+    int actionTickTime = 0;
     BlockPos lastCraftingTable = null;
     Vec3 lookVec = null;
 
     public ResearchGoal(ResearcherNPC npc) {
         this.npc = npc;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    public void setAction(ResearcherNPC.Action action) {
+        getCurrentResearch().currentAction = action;
+        actionTickTime = 0;
+        getStation().setChanged();
     }
 
     public EntityResearchStation getStation() {
@@ -63,18 +69,17 @@ public class ResearchGoal extends Goal {
 
         if (shouldAdvanceStep) {
             if (!getCurrentResearch().inputChain.isEmpty())
-                getCurrentResearch().currentAction = ResearcherNPC.Action.COLLECT_MATERIALS;
+                setAction(ResearcherNPC.Action.COLLECT_MATERIALS);
             else
-                getCurrentResearch().currentAction = ResearcherNPC.Action.COMPLETE_RESEARCH;
+                setAction(ResearcherNPC.Action.COMPLETE_RESEARCH);
         } else {
             List<ResearcherNPC.Action> possibleActions = new LinkedList<>();
             possibleActions.add(ResearcherNPC.Action.USE_CRAFTING_TABLE);
             possibleActions.add(ResearcherNPC.Action.USE_SPYGLASS);
             possibleActions.add(ResearcherNPC.Action.READ_BOOK);
             possibleActions.remove(getCurrentResearch().currentAction); // prevent selecting same action again
-            getCurrentResearch().currentAction = possibleActions.get(npc.level().random.nextInt(possibleActions.size()));
+            setAction(possibleActions.get(npc.level().random.nextInt(possibleActions.size())));
         }
-        getStation().setChanged();
     }
 
     public boolean requiresUpdateEveryTick() {
@@ -96,6 +101,7 @@ public class ResearchGoal extends Goal {
 
     public void tick() {
         if (busyTicks > 0) busyTicks--;
+        actionTickTime++;
 
         CurrentResearchRecipe c = getCurrentResearch();
         if (c == null) return;
@@ -146,7 +152,8 @@ public class ResearchGoal extends Goal {
             npc.playSound(SoundEvents.BOOK_PAGE_TURN, 1F, npc.getVoicePitch());
         if (Math.random() < 0.01)
             npc.playSound(SoundEvents.VILLAGER_AMBIENT, 1F, npc.getVoicePitch());
-        if (Math.random() < 1.0 / (20 * 10)) {
+
+        if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
             selectRandomNextAction();
             npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             npc.getEntityData().set(ResearcherNPC.SITTING, false);
@@ -183,7 +190,7 @@ public class ResearchGoal extends Goal {
         if (Math.random() < 0.05) {
             npc.swing(InteractionHand.MAIN_HAND);
         }
-        if (Math.random() < 1.0 / (20 * 5)) {
+        if (Math.random() < 1.0 / (20 * 3) && actionTickTime > 2 * 20) {
             selectRandomNextAction();
             npc.getEntityData().set(ResearcherNPC.SITTING, false);
             return;
@@ -196,7 +203,7 @@ public class ResearchGoal extends Goal {
         } else {
             npc.stopUsingItem();
         }
-        if (Math.random() < 1.0 / (20 * 10)) {
+        if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 10 * 20) {
             selectRandomNextAction();
             npc.stopUsingItem();
             npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -254,8 +261,7 @@ public class ResearchGoal extends Goal {
         ItemStack required = c.inputChain.getFirst();
         if (required.isEmpty()) {
             c.inputChain.removeFirst();
-            c.currentAction = ResearcherNPC.Action.USE_CRAFTING_TABLE;
-            getStation().setChanged();
+            setAction(ResearcherNPC.Action.USE_CRAFTING_TABLE);
             return;
         }
         for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(getStation().knownInventories, npc)) {
@@ -301,7 +307,7 @@ public class ResearchGoal extends Goal {
             npc.getLookControl().setLookAt(p.getCenter().add(0, 0.5, 0));
             npc.lookAt(EntityAnchorArgument.Anchor.FEET, p.getCenter());
             lastCraftingTable = p;
-            if (Math.random() < 1.0 / (20 * 10)) {
+            if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
                 selectRandomNextAction();
                 return;
             }
@@ -340,8 +346,7 @@ public class ResearchGoal extends Goal {
                             Level.ExplosionInteraction.NONE
                     );
                     npc.angryParticles();
-                    c.currentAction = ResearcherNPC.Action.SIT_ANGRY;
-                    getStation().setChanged();
+                    setAction(ResearcherNPC.Action.SIT_ANGRY);
                     return;
                 }
             }
