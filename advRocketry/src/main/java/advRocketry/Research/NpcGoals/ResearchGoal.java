@@ -120,6 +120,7 @@ public class ResearchGoal extends Goal {
                 npc.getEntityData().set(ResearcherNPC.SITTING, true);
         }
         npc.getEntityData().set(ResearcherNPC.READING_BOOK, true);
+        npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         if (Math.random() < 1.0 / (20 * 10)) {
             selectRandomNextAction();
             npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
