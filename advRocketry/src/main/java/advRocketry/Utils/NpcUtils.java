@@ -57,7 +57,7 @@ public class NpcUtils {
 
         @Override
         public float getKnockbackMultiplier(Entity entity) {
-            return 2;
+            return 3;
         }
     };
 }

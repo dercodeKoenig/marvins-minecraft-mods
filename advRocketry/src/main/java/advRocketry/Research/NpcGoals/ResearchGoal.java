@@ -56,18 +56,22 @@ public class ResearchGoal extends Goal {
         return getCurrentResearch() != null && npc.level().getGameTime() > lastAbortTime + abortTimeout;
     }
 
-    public void selectRandomNextAction(List<ResearcherNPC.Action> avoidActions) {
-        List<ResearcherNPC.Action> possibleActions = new LinkedList<>();
-        possibleActions.add(ResearcherNPC.Action.USE_CRAFTING_TABLE);
-        possibleActions.add(ResearcherNPC.Action.USE_SPYGLASS);
-        possibleActions.add(ResearcherNPC.Action.READ_BOOK);
-        if (!getCurrentResearch().inputChain.isEmpty())
-            possibleActions.add(ResearcherNPC.Action.COLLECT_MATERIALS);
-        else
-            possibleActions.add(ResearcherNPC.Action.COMPLETE_RESEARCH);
+    public void selectRandomNextAction() {
+        boolean shouldAdvanceStep = Math.random() < Goals.entries.get(getCurrentResearch().id).durationFactor;
 
-        possibleActions.removeAll(avoidActions);
-        getCurrentResearch().currentAction = possibleActions.get(npc.level().random.nextInt(possibleActions.size()));
+        if(shouldAdvanceStep){
+            if (!getCurrentResearch().inputChain.isEmpty())
+                getCurrentResearch().currentAction = ResearcherNPC.Action.COLLECT_MATERIALS;
+            else
+                getCurrentResearch().currentAction = ResearcherNPC.Action.COMPLETE_RESEARCH;
+        }else {
+            List<ResearcherNPC.Action> possibleActions = new LinkedList<>();
+            possibleActions.add(ResearcherNPC.Action.USE_CRAFTING_TABLE);
+            possibleActions.add(ResearcherNPC.Action.USE_SPYGLASS);
+            possibleActions.add(ResearcherNPC.Action.READ_BOOK);
+            possibleActions.remove(getCurrentResearch().currentAction); // prevent selecting same action again
+            getCurrentResearch().currentAction = possibleActions.get(npc.level().random.nextInt(possibleActions.size()));
+        }
         getStation().setChanged();
     }
 
@@ -77,7 +81,7 @@ public class ResearchGoal extends Goal {
 
     public void start() {
         if (getCurrentResearch().currentAction == ResearcherNPC.Action.SIT_ANGRY)
-            selectRandomNextAction(List.of());
+            selectRandomNextAction();
     }
 
     public void stop() {
@@ -116,8 +120,8 @@ public class ResearchGoal extends Goal {
                 npc.getEntityData().set(ResearcherNPC.SITTING, true);
         }
         npc.getEntityData().set(ResearcherNPC.READING_BOOK, true);
-        if (Math.random() < 1.0 / (20 * 10 * Goals.entries.get(c.id).durationFactor)) {
-            selectRandomNextAction(List.of(ResearcherNPC.Action.READ_BOOK));
+        if (Math.random() < 1.0 / (20 * 10)) {
+            selectRandomNextAction();
             npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             npc.getEntityData().set(ResearcherNPC.SITTING, false);
             npc.getEntityData().set(ResearcherNPC.READING_BOOK, false);
@@ -133,8 +137,8 @@ public class ResearchGoal extends Goal {
         if (Math.random() < 0.05) {
             npc.swing(InteractionHand.MAIN_HAND);
         }
-        if (Math.random() < 1.0 / (20 * 10 * Goals.entries.get(c.id).durationFactor)) {
-            selectRandomNextAction(List.of());
+        if (Math.random() < 1.0 / (20 * 5)) {
+            selectRandomNextAction();
             npc.getEntityData().set(ResearcherNPC.SITTING, false);
             return;
         }
@@ -146,8 +150,8 @@ public class ResearchGoal extends Goal {
         } else {
             npc.stopUsingItem();
         }
-        if (Math.random() < 1.0 / (20 * 15 * Goals.entries.get(c.id).durationFactor)) {
-            selectRandomNextAction(List.of(ResearcherNPC.Action.USE_SPYGLASS));
+        if (Math.random() < 1.0 / (20 * 10)) {
+            selectRandomNextAction();
             npc.stopUsingItem();
             npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             spyGlassLookVec = null;
@@ -188,14 +192,13 @@ public class ResearchGoal extends Goal {
             if (Math.random() < chancePositionChance && !skyVisiblePositions.isEmpty() && npc.getNavigation().isDone()) {
                 BlockPos target = new ArrayList<>(skyVisiblePositions).get(npc.level().random.nextInt(skyVisiblePositions.size()));
                 npc.moveTo(target, 1, 0.8f);
-                spyGlassLookVec = null;
             }
         }
     }
 
     void collectMaterials(CurrentResearchRecipe c) {
         if (c.inputChain.isEmpty()) {
-            selectRandomNextAction(List.of());
+            selectRandomNextAction();
             return;
         }
         ItemStack required = c.inputChain.getFirst();
@@ -248,6 +251,10 @@ public class ResearchGoal extends Goal {
             npc.getLookControl().setLookAt(p.getCenter().add(0, 0.5, 0));
             npc.lookAt(EntityAnchorArgument.Anchor.FEET, p.getCenter());
             lastCraftingTable = p;
+            if (Math.random() < 1.0 / (20 * 10)) {
+                selectRandomNextAction();
+                return;
+            }
             if (busyTicks == 0) {
                 if (Math.random() < 0.7) {
                     npc.swing(InteractionHand.MAIN_HAND);
@@ -272,7 +279,7 @@ public class ResearchGoal extends Goal {
                             null,
                             knockbackOnlyCalculator,
                             p.getCenter().x,
-                            p.getCenter().y,
+                            p.getCenter().y+0.6,
                             p.getCenter().z,
                             3,
                             false,
@@ -284,10 +291,6 @@ public class ResearchGoal extends Goal {
                     return;
                 }
             }
-            if (Math.random() < 1.0 / (20 * 10 * Goals.entries.get(c.id).durationFactor)) {
-                selectRandomNextAction(List.of(ResearcherNPC.Action.USE_CRAFTING_TABLE));
-                return;
-            }
         } else {
             busyTicks = 20;
         }
@@ -295,25 +298,25 @@ public class ResearchGoal extends Goal {
 
     void completeResearch(CurrentResearchRecipe c) {
         if (!c.inputChain.isEmpty()) {
-            selectRandomNextAction(List.of());
+            selectRandomNextAction();
             return;
         }
         if (npc.moveTo(npc.homePosition.below(), 3, 0.9f)) {
             npc.getLookControl().setLookAt(npc.homePosition.getCenter().add(0, 0.5, 0));
             npc.lookAt(EntityAnchorArgument.Anchor.FEET, npc.homePosition.getCenter());
+            if (Math.random() < 1.0 / (20 * 10)) {
+                EntityResearchStation station = getStation();
+                station.tryCompleteReserch();
+                return;
+            }
             if (busyTicks == 0) {
                 npc.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.FEATHER));
-                npc.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WRITABLE_BOOK));
+                npc.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PAPER));
                 if (Math.random() < 0.2)
                     npc.swing(InteractionHand.MAIN_HAND);
                 else
                     npc.swing(InteractionHand.OFF_HAND);
                 busyTicks = 10;
-            }
-            if (Math.random() < 1.0 / (20 * 10 * Goals.entries.get(c.id).durationFactor)) {
-                EntityResearchStation station = getStation();
-                station.tryCompleteReserch();
-                return;
             }
         } else {
             busyTicks = 20;

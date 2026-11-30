@@ -14,6 +14,7 @@ public class Goals {
         rocketAssembler.researchRequirements.add(new ItemStack(net.minecraft.world.item.Items.REDSTONE, 6));
         rocketAssembler.researchRequirements.add(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 2));
         rocketAssembler.successProb = 0.2f;
+        rocketAssembler.durationFactor = 0.5f;
         entries.put(rocketAssembler.id, rocketAssembler);
 
 
@@ -24,7 +25,7 @@ public class Goals {
         asteroidMiner.researchRequirements.add(new ItemStack(net.minecraft.world.item.Items.DIAMOND_BLOCK, 2));
         asteroidMiner.dependencies.add(rocketAssembler.id);
         asteroidMiner.successProb = 0.1f;
-        asteroidMiner.durationFactor = 2;
+        asteroidMiner.durationFactor = 0.2f;
         entries.put(asteroidMiner.id, asteroidMiner);
     }
 }
