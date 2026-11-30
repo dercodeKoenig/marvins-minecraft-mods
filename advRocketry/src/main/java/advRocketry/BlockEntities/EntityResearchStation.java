@@ -4,21 +4,20 @@ import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.modules.*;
 import ARLib.network.INetworkTagReceiver;
 import advRocketry.Blocks.ResearchStation;
+import advRocketry.Items.ResearchBook;
 import advRocketry.Registry.BlockEntities;
 import advRocketry.Registry.GeneralRegistry;
 import advRocketry.Research.*;
-import advRocketry.Research.NpcGoals.WorkGoal;
+import advRocketry.Utils.FloodscanBlockSearch;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
@@ -50,13 +49,15 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
     public Set<BlockPos> knownInventories;
     public Set<BlockPos> knownCraftingTables;
+    public Set<BlockPos> knownSkyVisiblePositions;
     public FloodscanBlockSearch floodscanBlockSearch;
 
 
     public UUID researcherUUID;
     public ItemStackHandler hireResearcherPaymentInventory;
     public ItemStackHandler researchBookInventory;
-    public CurrentResearch currentResearch;
+    public CurrentResearchRecipe currentResearch;
+    public List<CurrentResearchRecipe> currentCraftingRecipes;
     public String selectedEntry;
     public ItemStackHandler inputsPreviewInventory;
 
@@ -80,6 +81,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
         knownInventories = new HashSet<>();
         knownCraftingTables = new HashSet<>();
+        knownSkyVisiblePositions = new HashSet<>();
 
         floodscanBlockSearch = new FloodscanBlockSearch() {
             public void checkTargetBlocksAround(Level l, BlockPos pos) {
@@ -107,6 +109,18 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                     if (l.getBlockState(target).is(Blocks.CRAFTING_TABLE))
                         targetPositions.add(target);
                 }
+                // check if nearby blocks can see sky
+                boolean allCanSeeSky = true;
+                for (int z = -1; z <= 1; z++) {
+                    for (int x = -1; x <= 1; x++) {
+                        BlockPos target = pos.offset(x, 1, z);
+                        if(!level.canSeeSky(target)){
+                            allCanSeeSky = false;
+                        }
+                    }
+                }
+                if(allCanSeeSky)
+                    targetPositions.add(pos);
             }
         };
 
@@ -478,11 +492,14 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 if (!floodscanBlockSearch.hasWork()) {
                     knownInventories.clear();
                     knownCraftingTables.clear();
+                    knownSkyVisiblePositions.clear();
                     for (BlockPos p : floodscanBlockSearch.targetPositions) {
                         if (level.getBlockState(p).is(Blocks.CRAFTING_TABLE))
                             knownCraftingTables.add(p);
                         if (level.getCapability(Capabilities.ItemHandler.BLOCK, p, null, null, Direction.UP) instanceof IItemHandler)
                             knownInventories.add(p);
+                        if(level.canSeeSky(p.above()))
+                            knownSkyVisiblePositions.add(p);
                     }
                 }
             }
@@ -521,7 +538,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
                     }
                     if (selectedEntry != null && !ResearchBook.isUnlocked(selectedEntry, researchBook)) {
-                        currentResearch = new CurrentResearch(selectedEntry);
+                        currentResearch = new CurrentResearchRecipe(selectedEntry);
                         currentResearch.restart();
                     }
                 }
@@ -565,7 +582,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             researcherUUID = tag.getUUID("researcherUUID");
         researchBookInventory.deserializeNBT(registries, tag.getCompound("researchBookInventory"));
         if (tag.contains("currentResearch")) {
-            currentResearch = CurrentResearch.load(registries, tag.getCompound("currentResearch"));
+            currentResearch = CurrentResearchRecipe.load(registries, tag.getCompound("currentResearch"));
         }
         if (tag.contains("selectedEntry")) {
             selectedEntry = tag.getString("selectedEntry");

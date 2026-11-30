@@ -24,6 +24,7 @@ public class Goals {
         asteroidMiner.researchRequirements.add(new ItemStack(net.minecraft.world.item.Items.DIAMOND_BLOCK, 2));
         asteroidMiner.dependencies.add(rocketAssembler.id);
         asteroidMiner.successProb = 0.1f;
+        asteroidMiner.durationFactor = 2;
         entries.put(asteroidMiner.id, asteroidMiner);
     }
 }

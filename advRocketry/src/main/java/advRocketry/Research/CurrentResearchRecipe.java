@@ -1,34 +1,34 @@
 package advRocketry.Research;
 
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
-import org.checkerframework.checker.units.qual.C;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-public class CurrentResearch {
+public class CurrentResearchRecipe {
     public static final int MAX_STEP_CHUNK = 32;
 
     public String id = ""; // research id
     public List<ItemStack> inputChain = new ArrayList<>(); // generate a chain of inputs to consume in specific order
+    public ResearcherNPC.Action currentAction;
 
-    public CurrentResearch() {
+    public CurrentResearchRecipe() {
         this("");
     }
 
-    public CurrentResearch(String id) {
+    public CurrentResearchRecipe(String id) {
         this.id = id;
     }
 
-    public static CurrentResearch load(HolderLookup.Provider registryAccess, CompoundTag tag) {
-        CurrentResearch c = new CurrentResearch();
+    public static CurrentResearchRecipe load(HolderLookup.Provider registryAccess, CompoundTag tag) {
+        CurrentResearchRecipe c = new CurrentResearchRecipe();
         c.id = tag.getString("id");
+        c.currentAction = ResearcherNPC.Action.values()[tag.getInt("currentAction")];
         c.inputChain.clear();
         ListTag missingInputsTag = tag.getList("missingInputs", Tag.TAG_COMPOUND);
         for (int i = 0; i < missingInputsTag.size(); i++) {
@@ -43,6 +43,7 @@ public class CurrentResearch {
     public void restart() {
         List<ItemStack> allInputs = Goals.entries.get(id).researchRequirements;
         generateInputChain(allInputs);
+        currentAction = ResearcherNPC.Action.COLLECT_MATERIALS;
     }
 
     public void generateInputChain(List<ItemStack> requirements) {
@@ -89,6 +90,7 @@ public class CurrentResearch {
     public CompoundTag save(HolderLookup.Provider registryAccess) {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", id);
+        tag.putInt("currentAction", currentAction.ordinal());
         ListTag missingInputsTag = new ListTag();
         for (ItemStack stack : inputChain) {
             if(stack.isEmpty())continue;

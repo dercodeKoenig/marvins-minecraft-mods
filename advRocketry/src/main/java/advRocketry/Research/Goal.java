@@ -13,6 +13,7 @@ public class Goal {
     public List<ItemStack> researchRequirements = new ArrayList<>();
     public List<ItemStack> craftingRequirements = new ArrayList<>();
     public float successProb = 0.1f;
+    public float durationFactor = 1;
     public int forceSuccessAfterFailedAttempts = 20;
 
     public Goal(String id, Item target){

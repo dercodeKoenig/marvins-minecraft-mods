@@ -3,63 +3,29 @@ package advRocketry;
 import advRocketry.BlockEntityRenderers.RenderObservatory;
 import advRocketry.BlockEntityRenderers.RenderPressureTank;
 import advRocketry.BlockEntityRenderers.RenderRocketAssembler;
-import advRocketry.Dimension.*;
-import advRocketry.LifeSupport.LifeSupportSystem;
-import advRocketry.LifeSupport.SurvivalSystem;
-import advRocketry.Missions.AsteroidManager;
-import advRocketry.Missions.MissionManager;
 import advRocketry.Registry.BlockEntities;
-import advRocketry.Registry.GasRegistry;
 import advRocketry.Registry.GeneralRegistry;
 import advRocketry.Render.Particles.RocketCloudParticle;
 import advRocketry.Render.Particles.RocketFlameParticle;
 import advRocketry.Render.Particles.RocketSmokeNoPhysicsParticle;
 import advRocketry.Render.Particles.RocketSmokeParticle;
-import advRocketry.Render.SkyRenderer;
-import advRocketry.Render.shaderUtils;
-import advRocketry.Research.NPCRenderer;
-import advRocketry.Rocket.EntityRocket;
+import advRocketry.Render.Static;
+import advRocketry.Render.Npc.NPCRenderer;
 import advRocketry.Rocket.RendererRocket;
-import advRocketry.Satellites.SatelliteManager;
 import advRocketry.SpaceSuit.BackpackLayer;
-import advRocketry.Utils.ChunkUtils;
-import advRocketry.Utils.ClientUtils;
-import net.minecraft.client.GraphicsStatus;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.resources.PlayerSkin;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
-import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.level.block.CreateFluidSourceEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import org.joml.Matrix4f;
 
 import java.io.IOException;
-import java.util.List;
-import java.util.Set;
 
 public class ClientSetup {
 
@@ -75,35 +41,35 @@ public class ClientSetup {
 
     public static void registerShaders(RegisterShadersEvent event) {
         try {
-            shaderUtils.warpTravelShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "warp_travel_shader"), shaderUtils.POSITION);
-            event.registerShader(shaderUtils.warpTravelShader, x -> {});
+            Static.warpTravelShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "warp_travel_shader"), Static.POSITION);
+            event.registerShader(Static.warpTravelShader, x -> {});
 
-            shaderUtils.localAtmosphereShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "atmosphere_shader"), shaderUtils.POSITION);
-            event.registerShader(shaderUtils.localAtmosphereShader, x -> {});
+            Static.localAtmosphereShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "atmosphere_shader"), Static.POSITION);
+            event.registerShader(Static.localAtmosphereShader, x -> {});
 
-            shaderUtils.planetShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "planet_shader"), shaderUtils.POSITION_TEXTURE_NORMAL);
-            event.registerShader(shaderUtils.planetShader, x -> {});
+            Static.planetShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "planet_shader"), Static.POSITION_TEXTURE_NORMAL);
+            event.registerShader(Static.planetShader, x -> {});
 
-            shaderUtils.planetAtmShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "planet_atm_shader"), shaderUtils.POSITION_TEXTURE_NORMAL);
-            event.registerShader(shaderUtils.planetAtmShader, x -> {});
+            Static.planetAtmShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "planet_atm_shader"), Static.POSITION_TEXTURE_NORMAL);
+            event.registerShader(Static.planetAtmShader, x -> {});
 
-            shaderUtils.blitPostProcessingShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "blit_post_processing"), shaderUtils.POSITION);
-            event.registerShader(shaderUtils.blitPostProcessingShader, x -> {});
+            Static.blitPostProcessingShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "blit_post_processing"), Static.POSITION);
+            event.registerShader(Static.blitPostProcessingShader, x -> {});
 
-            shaderUtils.blitShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "blit"), shaderUtils.POSITION);
-            event.registerShader(shaderUtils.blitShader, x -> {});
+            Static.blitShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "blit"), Static.POSITION);
+            event.registerShader(Static.blitShader, x -> {});
 
-            shaderUtils.blitExtractBright = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "blit_extract_bright"), shaderUtils.POSITION);
-            event.registerShader(shaderUtils.blitExtractBright, x -> {});
+            Static.blitExtractBright = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "blit_extract_bright"), Static.POSITION);
+            event.registerShader(Static.blitExtractBright, x -> {});
 
-            shaderUtils.blitBlur = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "blit_blur"), shaderUtils.POSITION);
-            event.registerShader(shaderUtils.blitBlur, x -> {});
+            Static.blitBlur = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "blit_blur"), Static.POSITION);
+            event.registerShader(Static.blitBlur, x -> {});
 
-            shaderUtils.starBackgroundShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "star_background_shader"), shaderUtils.STAR_BACKGROUND);
-            event.registerShader(shaderUtils.starBackgroundShader, x -> {});
+            Static.starBackgroundShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "star_background_shader"), Static.STAR_BACKGROUND);
+            event.registerShader(Static.starBackgroundShader, x -> {});
 
-            shaderUtils.ringSystemShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "ring_system_shader"), shaderUtils.POSITION_NORMAL);
-            event.registerShader(shaderUtils.ringSystemShader, x -> {});
+            Static.ringSystemShader = new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Main.MODID, "ring_system_shader"), Static.POSITION_NORMAL);
+            event.registerShader(Static.ringSystemShader, x -> {});
 
         } catch (IOException e) {
             throw new RuntimeException(e);

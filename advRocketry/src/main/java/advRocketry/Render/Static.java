@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.minecraft.client.renderer.ShaderInstance;
 
-public class shaderUtils {
+public class Static {
 
     public static VertexFormat POSITION = VertexFormat.builder()
             .add("Position", VertexFormatElement.POSITION)

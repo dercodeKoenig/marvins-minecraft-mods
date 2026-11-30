@@ -1,6 +1,7 @@
-package advRocketry.Research;
+package advRocketry.Items;
 
 import advRocketry.Registry.Items;
+import advRocketry.Research.Goals;
 import advRocketry.Utils.ItemUtils;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;

@@ -2,12 +2,14 @@ package advRocketry.Research;
 
 import advRocketry.BlockEntities.EntityResearchStation;
 import advRocketry.Research.NpcGoals.ReturnHomeGoal;
-import advRocketry.Research.NpcGoals.WorkGoal;
+import advRocketry.Research.NpcGoals.ResearchGoal;
 import advRocketry.Utils.Utils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -31,11 +33,16 @@ public class ResearcherNPC extends PathfinderMob {
     public BlockPos homePosition;
     int ticksSinceLastRegen = 0;
 
+    public static EntityDataAccessor<Boolean> READING_BOOK = SynchedEntityData.defineId(ResearcherNPC.class, EntityDataSerializers.BOOLEAN);
+    public static EntityDataAccessor<Boolean> SITTING = SynchedEntityData.defineId(ResearcherNPC.class, EntityDataSerializers.BOOLEAN);
+
     public ResearcherNPC(EntityType<ResearcherNPC> entityType, Level level) {
         super(entityType, level);
         this.setPersistenceRequired();
         this.setCanPickUpLoot(false);
         this.noCulling = true;
+
+        this.setLeftHanded(getRandom().nextFloat() < 0.5F);
 
         super.getNavigation().getNodeEvaluator().setCanOpenDoors(true);
         super.getNavigation().getNodeEvaluator().setCanPassDoors(true);
@@ -62,13 +69,14 @@ public class ResearcherNPC extends PathfinderMob {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(READING_BOOK, false);
+        builder.define(SITTING, false);
     }
 
     @Override
     public void onAddedToLevel() {
         super.onAddedToLevel();
     }
-
 
     @Override
     protected void registerGoals() {
@@ -85,7 +93,7 @@ public class ResearcherNPC extends PathfinderMob {
         goalSelector.addGoal(priority++, new FloatGoal(this));
         goalSelector.addGoal(priority++, new OpenDoorGoal(this, true));
 
-        goalSelector.addGoal(priority++, new WorkGoal(this));
+        goalSelector.addGoal(priority++, new ResearchGoal(this));
         goalSelector.addGoal(priority++, new ReturnHomeGoal(this));
         goalSelector.addGoal(priority++, new RandomStrollGoal(this, 0.8, 120, false));
         goalSelector.addGoal(priority++, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -123,7 +131,7 @@ public class ResearcherNPC extends PathfinderMob {
                     }
                 }
             }
-            hunger -= 0.0005;
+            hunger -= 0.0002;
             hunger = Math.max(0, hunger);
             if (hunger < 0.1) {
                 this.discard(); // despawn, researcher left cause he had no food!
@@ -195,5 +203,21 @@ public class ResearcherNPC extends PathfinderMob {
                 0.2,    // z spread
                 0.0     // speed
         );
+    }
+
+    public boolean moveTo(BlockPos pos, int distance, float speed) {
+        if (getNavigation().getTargetPos() != pos) {
+            getNavigation().moveTo(pos.getCenter().x, pos.getCenter().y, pos.getCenter().z, distance, speed);
+        }
+        return getNavigation().isDone();
+    }
+
+    public enum Action {
+        COLLECT_MATERIALS,
+        USE_CRAFTING_TABLE,
+        READ_BOOK,
+        SIT_ANGRY,
+        USE_SPYGLASS,
+        COMPLETE_RESEARCH
     }
 }
