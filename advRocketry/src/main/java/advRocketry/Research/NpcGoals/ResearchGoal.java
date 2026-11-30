@@ -366,6 +366,8 @@ public class ResearchGoal extends Goal {
             if (Math.random() < 1.0 / (20 * 10)) {
                 EntityResearchStation station = getStation();
                 station.tryCompleteReserch();
+                npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
                 return;
             }
             if (busyTicks == 0) {
