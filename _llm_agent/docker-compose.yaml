@@ -5,10 +5,13 @@ services:
     network_mode: "host"
     
     environment:
-      - OLLAMA_HOST=192.168.178.23
+      - OLLAMA_HOST=127.0.0.1
 
     volumes:
       - ..:/project
+
+    cpus: "6.0"
+    mem_limit: "12g"
 
     stdin_open: true
     tty: true
