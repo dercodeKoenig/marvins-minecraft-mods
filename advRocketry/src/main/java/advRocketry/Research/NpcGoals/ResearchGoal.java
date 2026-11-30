@@ -24,7 +24,7 @@ import java.util.*;
 import static advRocketry.Utils.NpcUtils.knockbackOnlyCalculator;
 
 public class ResearchGoal extends Goal {
-    private static final Logger log = LoggerFactory.getLogger(ResearchGoal.class);
+    
     public ResearcherNPC npc;
     int busyTicks;
     long lastAbortTime = 0;
