@@ -7,16 +7,17 @@ import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 
@@ -24,12 +25,13 @@ import static advRocketry.Utils.NpcUtils.knockbackOnlyCalculator;
 // todo: maybe add timeout to move and abort after 30s, let it random walk again and hopefully next time it as a chest it can reach? not sure how pathfinding handles this, maybe isDone is true on stuck / last node?
 
 public class ResearchGoal extends Goal {
+    private static final Logger log = LoggerFactory.getLogger(ResearchGoal.class);
     public ResearcherNPC npc;
     int busyTicks;
     long lastAbortTime = 0; // when something missing, do not run this goal again for some time
     int abortTimeout = 20 * 20;
     BlockPos lastCraftingTable = null;
-    Vec3 spyGlassLookVec = null;
+    Vec3 lookVec = null;
 
     public ResearchGoal(ResearcherNPC npc) {
         this.npc = npc;
@@ -59,12 +61,12 @@ public class ResearchGoal extends Goal {
     public void selectRandomNextAction() {
         boolean shouldAdvanceStep = Math.random() < Goals.entries.get(getCurrentResearch().id).durationFactor;
 
-        if(shouldAdvanceStep){
+        if (shouldAdvanceStep) {
             if (!getCurrentResearch().inputChain.isEmpty())
                 getCurrentResearch().currentAction = ResearcherNPC.Action.COLLECT_MATERIALS;
             else
                 getCurrentResearch().currentAction = ResearcherNPC.Action.COMPLETE_RESEARCH;
-        }else {
+        } else {
             List<ResearcherNPC.Action> possibleActions = new LinkedList<>();
             possibleActions.add(ResearcherNPC.Action.USE_CRAFTING_TABLE);
             possibleActions.add(ResearcherNPC.Action.USE_SPYGLASS);
@@ -114,6 +116,25 @@ public class ResearchGoal extends Goal {
     }
 
     void readBook(CurrentResearchRecipe c) {
+        if (lookVec != null)
+            npc.getLookControl().setLookAt(lookVec);
+        if (busyTicks == 0)
+            lookVec = null;
+        if (Math.random() < 0.08) {
+            Vec3 forward = npc.getLookAngle().normalize();
+            Vec3 side = new Vec3(-forward.z, 0.0D, forward.x).normalize();
+            double forwardDist = 1.5D + Math.random() * 2.5D;
+            double sideOffset = (Math.random() - 0.5D) * 1.0D;
+            double yOffset = (Math.random() - 0.35D) * 0.8D;
+
+            lookVec = npc.getEyePosition()
+                    .add(forward.scale(forwardDist))
+                    .add(side.scale(sideOffset))
+                    .add(0.0D, yOffset, 0.0D);
+
+            busyTicks = npc.level().random.nextInt(20, 40);
+        }
+
         if (!npc.getItemInHand(InteractionHand.MAIN_HAND).is(advRocketry.Registry.Items.ITEM_OPEN_RESEARCH_BOOK_1.get())) {
             npc.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(advRocketry.Registry.Items.ITEM_OPEN_RESEARCH_BOOK_1.get()));
             if (Math.random() < 0.5)
@@ -121,6 +142,10 @@ public class ResearchGoal extends Goal {
         }
         npc.getEntityData().set(ResearcherNPC.READING_BOOK, true);
         npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        if (Math.random() < 0.005)
+            npc.playSound(SoundEvents.BOOK_PAGE_TURN, 1F, npc.getVoicePitch());
+        if (Math.random() < 0.01)
+            npc.playSound(SoundEvents.VILLAGER_AMBIENT, 1F, npc.getVoicePitch());
         if (Math.random() < 1.0 / (20 * 10)) {
             selectRandomNextAction();
             npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -131,9 +156,29 @@ public class ResearchGoal extends Goal {
     }
 
     void sitAngry(CurrentResearchRecipe c) {
+        if (lookVec != null)
+            npc.getLookControl().setLookAt(lookVec);
+        if (busyTicks == 0)
+            lookVec = null;
+        if (Math.random() < 0.08) {
+            Vec3 forward = npc.getLookAngle().normalize();
+            Vec3 side = new Vec3(-forward.z, 0.0D, forward.x).normalize();
+            double forwardDist = 1.5D + Math.random() * 2.5D;
+            double sideOffset = (Math.random() - 0.5D) * 2.0D;
+            double yOffset = (Math.random() - 0.35D) * 1.2D;
+
+            lookVec = npc.getEyePosition()
+                    .add(forward.scale(forwardDist))
+                    .add(side.scale(sideOffset))
+                    .add(0.0D, yOffset, 0.0D);
+
+            busyTicks = npc.level().random.nextInt(3, 10);
+        }
+
         npc.getEntityData().set(ResearcherNPC.SITTING, true);
         if (Math.random() < 0.05) {
             npc.angryParticles();
+            npc.playSound(SoundEvents.VILLAGER_NO, 1.0F, npc.getVoicePitch());
         }
         if (Math.random() < 0.05) {
             npc.swing(InteractionHand.MAIN_HAND);
@@ -146,8 +191,8 @@ public class ResearchGoal extends Goal {
     }
 
     void useSpyglass(CurrentResearchRecipe c) {
-        if (spyGlassLookVec != null) {
-            npc.getLookControl().setLookAt(spyGlassLookVec);
+        if (lookVec != null) {
+            npc.getLookControl().setLookAt(lookVec);
         } else {
             npc.stopUsingItem();
         }
@@ -155,7 +200,7 @@ public class ResearchGoal extends Goal {
             selectRandomNextAction();
             npc.stopUsingItem();
             npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            spyGlassLookVec = null;
+            lookVec = null;
             return;
         }
         npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
@@ -169,20 +214,24 @@ public class ResearchGoal extends Goal {
             float chancePositionChance = 0.4f;
             if (lastCraftingTable != null && lastCraftingTable.distToCenterSqr(npc.position()) < 3 && (Math.random() < 0.9 || skyVisiblePositions.isEmpty() || !npc.level().canSeeSky(npc.blockPosition().above()))) {
                 npc.startUsingItem(InteractionHand.MAIN_HAND);
-                spyGlassLookVec = lastCraftingTable.getCenter().add((Math.random() - 0.5) * 0.3, 0.5, (Math.random() - 0.5) * 0.3);
+                lookVec = lastCraftingTable.getCenter().add((Math.random() - 0.5) * 0.3, 0.5, (Math.random() - 0.5) * 0.3);
                 busyTicks = npc.level().random.nextIntBetweenInclusive(20, 50);
                 chancePositionChance = 0.2f;
+                if (Math.random() < 0.5)
+                    npc.playSound(SoundEvents.VILLAGER_AMBIENT, 1F, npc.getVoicePitch());
             } else if (Math.random() < 0.8 && npc.level().canSeeSky(npc.blockPosition().above())) {
                 npc.startUsingItem(InteractionHand.MAIN_HAND);
-                spyGlassLookVec = npc.position();
-                spyGlassLookVec = spyGlassLookVec.add(new Vec3(
+                lookVec = npc.position();
+                lookVec = lookVec.add(new Vec3(
                         Math.random() - 0.5,
                         Math.random() * 10 + 2,
                         Math.random() - 0.5
                 ));
                 busyTicks = npc.level().random.nextIntBetweenInclusive(50, 100);
+                if (Math.random() < 0.5)
+                    npc.playSound(SoundEvents.VILLAGER_AMBIENT, 1F, npc.getVoicePitch());
             } else {
-                spyGlassLookVec = null;
+                lookVec = null;
                 busyTicks = npc.level().random.nextIntBetweenInclusive(30, 70);
                 chancePositionChance = 0.8f;
                 if (skyVisiblePositions.isEmpty()) {
@@ -220,7 +269,7 @@ public class ResearchGoal extends Goal {
                             if (busyTicks == 0) {
                                 npc.swing(InteractionHand.MAIN_HAND);
                                 npc.setItemInHand(InteractionHand.MAIN_HAND, required.copy());
-
+                                npc.playSound(SoundEvents.ITEM_PICKUP, 0.3F, npc.getVoicePitch());
                                 itemhandler.extractItem(i, 1, false);
                                 c.inputChain.getFirst().shrink(1);
                                 getStation().setChanged();
@@ -259,12 +308,16 @@ public class ResearchGoal extends Goal {
             if (busyTicks == 0) {
                 if (Math.random() < 0.7) {
                     npc.swing(InteractionHand.MAIN_HAND);
+                    if (Math.random() < 0.6)
+                        npc.playSound(SoundEvents.WOOD_HIT, 1F, npc.getVoicePitch());
                     if (Math.random() < 0.2) {
                         ItemStack target = Goals.entries.get(c.id).researchRequirements.get(npc.level().random.nextInt(Goals.entries.get(c.id).researchRequirements.size()));
                         npc.setItemInHand(InteractionHand.MAIN_HAND, target);
                     }
                 } else {
                     npc.swing(InteractionHand.OFF_HAND);
+                    if (Math.random() < 0.6)
+                        npc.playSound(SoundEvents.ANVIL_HIT, 1F, npc.getVoicePitch());
                     if (Math.random() < 0.2) {
                         ItemStack target = Goals.entries.get(c.id).researchRequirements.get(npc.level().random.nextInt(Goals.entries.get(c.id).researchRequirements.size()));
                         npc.setItemInHand(InteractionHand.OFF_HAND, target);
@@ -280,7 +333,7 @@ public class ResearchGoal extends Goal {
                             null,
                             knockbackOnlyCalculator,
                             p.getCenter().x,
-                            p.getCenter().y+0.6,
+                            p.getCenter().y + 0.6,
                             p.getCenter().z,
                             3,
                             false,
