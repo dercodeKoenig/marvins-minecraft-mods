@@ -403,7 +403,10 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 infoText.setTextAndSync("Chance of success: " + entry.successProb);
             }
         } else {
-            infoText.setTextAndSync("current crafting queue:");
+            if (customErrorTimeout > 0)
+                infoText.setTextAndSync(customErrorString);
+            else
+                infoText.setTextAndSync("current crafting queue:");
             for (int i = 0; i < currentCraftingRecipes.size(); i++) {
                 inputsPreviewInventory.setStackInSlot(i, new ItemStack(GoalManager.get(currentCraftingRecipes.get(i).id).target));
             }
