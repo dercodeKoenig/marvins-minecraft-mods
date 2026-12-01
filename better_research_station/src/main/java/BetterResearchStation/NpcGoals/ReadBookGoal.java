@@ -65,12 +65,13 @@ public class ReadBookGoal extends Goal {
         if (busyTicks > 0) busyTicks--;
         useDuration--;
 
+        if(!npc.getNavigation().isDone())
+            return;
         if (lookVec != null)
             npc.getLookControl().setLookAt(lookVec);
         if (busyTicks == 0)
             lookVec = null;
 
-        npc.getNavigation().stop();
         if (Math.random() < 0.08) {
             Vec3 forward = npc.getLookAngle().normalize();
             Vec3 side = new Vec3(-forward.z, 0.0D, forward.x).normalize();
