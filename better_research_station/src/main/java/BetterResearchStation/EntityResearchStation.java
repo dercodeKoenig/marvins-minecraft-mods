@@ -36,7 +36,7 @@ import static BetterResearchStation.Registry.*;
 public class EntityResearchStation extends BlockEntity implements INetworkTagReceiver {
 
     public static final int hireResearcherCost = 2;
-    public static final int inventoryRadius = 8;
+    public static final int inventoryRadius = 16;
 
     public String customErrorString = "";
     public int customErrorTimeout = 0;
