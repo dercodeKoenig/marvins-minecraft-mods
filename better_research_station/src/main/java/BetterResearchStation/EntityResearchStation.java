@@ -513,10 +513,10 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             }
 
             if (Math.random() < 0.002 && !floodscanBlockSearch.hasWork()) {
-                floodscanBlockSearch.reset(getBlockPos(), level, blockScanRadius);
                 tmp_knownCraftingTables.clear();
                 tmp_knownInventories.clear();
                 tmp_knownSkyVisiblePositions.clear();
+                floodscanBlockSearch.reset(getBlockPos(), level, blockScanRadius);
             }
             if (floodscanBlockSearch.hasWork()) {
                 floodscanBlockSearch.tick();

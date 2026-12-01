@@ -1,5 +1,6 @@
 package BetterResearchStation;
 
+import BetterResearchStation.NpcGoals.EatGoal;
 import BetterResearchStation.NpcGoals.ReturnHomeGoal;
 import BetterResearchStation.NpcGoals.ResearchGoal;
 import net.minecraft.core.BlockPos;
@@ -27,14 +28,12 @@ import java.util.List;
 
 public class ResearcherNPC extends PathfinderMob {
 
-    public int regenerateOneAfterTicks = 20 * 10;
-    public double hunger = 10;
-    public double maxHunger = 20;
-    public BlockPos homePosition;
-    int ticksSinceLastRegen = 0;
-
     public static EntityDataAccessor<Boolean> READING_BOOK = SynchedEntityData.defineId(ResearcherNPC.class, EntityDataSerializers.BOOLEAN);
     public static EntityDataAccessor<Boolean> SITTING = SynchedEntityData.defineId(ResearcherNPC.class, EntityDataSerializers.BOOLEAN);
+    public int regenerateOneAfterTicks = 20 * 10;
+    public double hunger = 10;
+    public BlockPos homePosition;
+    int ticksSinceLastRegen = 0;
 
     public ResearcherNPC(EntityType<ResearcherNPC> entityType, Level level) {
         super(entityType, level);
@@ -93,8 +92,10 @@ public class ResearcherNPC extends PathfinderMob {
         goalSelector.addGoal(priority++, new FloatGoal(this));
         goalSelector.addGoal(priority++, new OpenDoorGoal(this, true));
 
+        goalSelector.addGoal(priority++, new EatGoal(this));
         goalSelector.addGoal(priority++, new ResearchGoal(this));
         goalSelector.addGoal(priority++, new ReturnHomeGoal(this));
+
         goalSelector.addGoal(priority++, new RandomStrollGoal(this, 0.8, 120, false));
         goalSelector.addGoal(priority++, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(priority++, new RandomLookAroundGoal(this));
@@ -111,7 +112,7 @@ public class ResearcherNPC extends PathfinderMob {
             // delete home pos when block was deleted or has a different researcher for whatever reason
             if (homePosition != null && level().isLoaded(homePosition)) {
                 if ((level().getBlockEntity(homePosition) instanceof EntityResearchStation researchStation)) {
-                    if (!getUUID() .equals(researchStation.researcherUUID)) {
+                    if (!getUUID().equals(researchStation.researcherUUID)) {
                         homePosition = null;
                     }
                 } else {
@@ -169,8 +170,8 @@ public class ResearcherNPC extends PathfinderMob {
             public void clientTick() {
                 // avoid body rotation due to small head tilts while reading book
                 if (ResearcherNPC.this.getEntityData().get(ResearcherNPC.READING_BOOK)) {
-                   ResearcherNPC.this.yBodyRot = Mth.rotateIfNecessary(ResearcherNPC.this.yBodyRot, ResearcherNPC.this.yHeadRot, 20f);
-                   return;
+                    ResearcherNPC.this.yBodyRot = Mth.rotateIfNecessary(ResearcherNPC.this.yBodyRot, ResearcherNPC.this.yHeadRot, 20f);
+                    return;
                 }
                 super.clientTick();
             }
@@ -210,7 +211,7 @@ public class ResearcherNPC extends PathfinderMob {
         }
     }
 
-    public void angryParticles(){
+    public void angryParticles() {
         ((ServerLevel) level()).sendParticles(
                 ParticleTypes.ANGRY_VILLAGER,
                 getX(),
