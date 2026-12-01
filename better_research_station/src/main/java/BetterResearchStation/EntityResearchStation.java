@@ -4,6 +4,7 @@ import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.modules.*;
 import ARLib.network.INetworkTagReceiver;
 import it.unimi.dsi.fastutil.ints.IntList;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -219,7 +220,12 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
         researchBookSlot = new guiModuleItemHandlerSlot(323, researchBookInventory, 0, 0, 1, guiHandler, 160, 10);
         guiHandler.modules.add(researchBookSlot);
-        guiModuleItemPreview researchBookIcon = new guiModuleItemPreview(guiHandler, 140, 10, new ItemStack(ITEM_RESEARCH_BOOK.get(), 1));
+        guiModuleItemPreview researchBookIcon = new guiModuleItemPreview(guiHandler, 140, 10, new ItemStack(ITEM_RESEARCH_BOOK.get(), 1)) {
+            public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+                if (researchBookSlot.client_getItemStackToRender().isEmpty())
+                    super.render(guiGraphics, mouseX, mouseY, partialTick); // gui space management
+            }
+        };
         guiHandler.modules.add(researchBookIcon);
 
         goalsContainer = new guiModuleScrollContainer(-9, new ArrayList<>(), 0xffd0d0d0, guiHandler, 10, 35, 50, 120);
