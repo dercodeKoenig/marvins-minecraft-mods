@@ -237,6 +237,6 @@ public class ResearcherNPC extends PathfinderMob {
         READ_BOOK,
         SIT_ANGRY,
         USE_SPYGLASS,
-        COMPLETE_RESEARCH
+        FINALIZE
     }
 }

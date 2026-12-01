@@ -93,7 +93,7 @@ public class ResearchGoal extends Goal {
             if (!getCurrentResearch().inputChain.isEmpty())
                 setAction(ResearcherNPC.Action.COLLECT_MATERIALS);
             else
-                setAction(ResearcherNPC.Action.COMPLETE_RESEARCH);
+                setAction(ResearcherNPC.Action.FINALIZE);
         } else {
             setAction(pickWeightedAction(getCurrentResearch().currentAction));
         }
@@ -127,7 +127,7 @@ public class ResearchGoal extends Goal {
             collectMaterials(c);
         if (c.currentAction == ResearcherNPC.Action.USE_CRAFTING_TABLE)
             useCraftingTable(c);
-        if (c.currentAction == ResearcherNPC.Action.COMPLETE_RESEARCH)
+        if (c.currentAction == ResearcherNPC.Action.FINALIZE)
             completeResearch(c);
         if (c.currentAction == ResearcherNPC.Action.USE_SPYGLASS)
             useSpyglass(c);

@@ -9,6 +9,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -36,7 +38,7 @@ import static BetterResearchStation.Registry.*;
 public class EntityResearchStation extends BlockEntity implements INetworkTagReceiver {
 
     public static final int hireResearcherCost = 2;
-    public static final int inventoryRadius = 16;
+    public static final int blockScanRadius = 16;
 
     public String customErrorString = "";
     public int customErrorTimeout = 0;
@@ -44,6 +46,9 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
     public Set<BlockPos> knownInventories;
     public Set<BlockPos> knownCraftingTables;
     public Set<BlockPos> knownSkyVisiblePositions;
+    public Set<BlockPos> tmp_knownInventories;
+    public Set<BlockPos> tmp_knownCraftingTables;
+    public Set<BlockPos> tmp_knownSkyVisiblePositions;
     public FloodscanBlockSearch floodscanBlockSearch;
 
 
@@ -76,6 +81,9 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         knownInventories = new HashSet<>();
         knownCraftingTables = new HashSet<>();
         knownSkyVisiblePositions = new HashSet<>();
+        tmp_knownInventories = new HashSet<>();
+        tmp_knownCraftingTables = new HashSet<>();
+        tmp_knownSkyVisiblePositions = new HashSet<>();
 
         floodscanBlockSearch = new FloodscanBlockSearch() {
             public void checkTargetBlocksAround(Level l, BlockPos pos) {
@@ -84,24 +92,24 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                     for (int x = -1; x <= 1; x++) {
                         BlockPos target = pos.offset(x, y, 0);
                         if (l.getCapability(Capabilities.ItemHandler.BLOCK, target, null, null, Direction.UP) instanceof IItemHandler)
-                            targetPositions.add(target);
+                            tmp_knownInventories.add(target);
                     }
                     for (int z = -1; z <= 1; z++) {
                         BlockPos target = pos.offset(0, y, z);
                         if (l.getCapability(Capabilities.ItemHandler.BLOCK, target, null, null, Direction.UP) instanceof IItemHandler)
-                            targetPositions.add(target);
+                            tmp_knownInventories.add(target);
                     }
                 }
                 // check crafting stations at y
                 for (int x = -1; x <= 1; x++) {
                     BlockPos target = pos.offset(x, 0, 0);
                     if (l.getBlockState(target).is(Blocks.CRAFTING_TABLE))
-                        targetPositions.add(target);
+                        tmp_knownCraftingTables.add(target);
                 }
                 for (int z = -1; z <= 1; z++) {
                     BlockPos target = pos.offset(0, 0, z);
                     if (l.getBlockState(target).is(Blocks.CRAFTING_TABLE))
-                        targetPositions.add(target);
+                        tmp_knownCraftingTables.add(target);
                 }
                 // check if nearby blocks can see sky
                 boolean allCanSeeSky = true;
@@ -114,7 +122,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                     }
                 }
                 if (allCanSeeSky)
-                    targetPositions.add(pos);
+                    tmp_knownSkyVisiblePositions.add(pos);
             }
         };
 
@@ -170,6 +178,8 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             }
         };
 
+        currentCraftingRecipes = new LinkedList<>();
+
         makeGui();
     }
 
@@ -217,7 +227,19 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
         for (int y = 0; y < 4; y++) {
             for (int x = 0; x < 5; x++) {
-                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(12000 + x + y * 5, inputsPreviewInventory, x + y * 5, -1, -1, guiHandler, 80 + 20 * x, 35 + 20 * y);
+                int targetSlot = x + y * 5;
+                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(12000 + targetSlot, inputsPreviewInventory, targetSlot, -1, -1, guiHandler, 80 + 20 * x, 35 + 20 * y){
+                    public void client_onMouseClick(double mx, double my, int button) {
+                        if (this.isEnabled) {
+                            if (this.isMouseOver(mx, my, this.onGuiX, this.onGuiY, this.w, this.h)) {
+                                CompoundTag tag = new CompoundTag();
+                                tag.putInt("preview_slot_clicked", targetSlot);
+                                this.guiHandler.sendToServer(tag);
+                            }
+                        }
+
+                    }
+                };
                 guiHandler.modules.add(slot);
                 inputPreviewSlots.add(slot);
             }
@@ -257,7 +279,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
     @Override
     public void onLoad() {
         super.onLoad();
-        floodscanBlockSearch.reset(getBlockPos(), level, inventoryRadius);
+        floodscanBlockSearch.reset(getBlockPos(), level, blockScanRadius);
     }
 
     public void guiSetNoResearchBook() {
@@ -360,8 +382,17 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             boolean isUnlocked = ResearchBook.isUnlocked(selectedEntry, researchBook);
             if (isUnlocked) {
                 // show crafting inputs
+                List<ItemStack> reqs = entry.craftingRequirements;
+                for (int i = 0; i < reqs.size(); i++) {
+                    inputsPreviewInventory.setStackInSlot(i, reqs.get(i));
+                }
+                int inQueue = 0;
+                for(CurrentResearchRecipe r : currentCraftingRecipes){
+                    if(r.id.equals(selectedEntry))
+                        inQueue++;
+                }
                 researchOrCraftButton.setTextAndSync("craft");
-                infoText.setTextAndSync("");
+                infoText.setTextAndSync("In crafting queue: "+inQueue);
             } else {
                 // show research inputs
                 List<ItemStack> reqs = entry.researchRequirements;
@@ -372,7 +403,10 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 infoText.setTextAndSync("Chance of success: " + entry.successProb);
             }
         } else {
-            infoText.setTextAndSync("showing crafting queue:");
+            infoText.setTextAndSync("current crafting queue:");
+            for (int i = 0; i < currentCraftingRecipes.size(); i++) {
+                inputsPreviewInventory.setStackInSlot(i, new ItemStack(GoalManager.get(currentCraftingRecipes.get(i).id).target));
+            }
         }
     }
 
@@ -479,22 +513,20 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             }
 
             if (Math.random() < 0.002 && !floodscanBlockSearch.hasWork()) {
-                floodscanBlockSearch.reset(getBlockPos(), level, inventoryRadius);
+                floodscanBlockSearch.reset(getBlockPos(), level, blockScanRadius);
+                tmp_knownCraftingTables.clear();
+                tmp_knownInventories.clear();
+                tmp_knownSkyVisiblePositions.clear();
             }
             if (floodscanBlockSearch.hasWork()) {
                 floodscanBlockSearch.tick();
                 if (!floodscanBlockSearch.hasWork()) {
                     knownInventories.clear();
+                    knownInventories.addAll(tmp_knownInventories);
                     knownCraftingTables.clear();
+                    knownCraftingTables.addAll(tmp_knownCraftingTables);
                     knownSkyVisiblePositions.clear();
-                    for (BlockPos p : floodscanBlockSearch.targetPositions) {
-                        if (level.getBlockState(p).is(Blocks.CRAFTING_TABLE))
-                            knownCraftingTables.add(p);
-                        if (level.getCapability(Capabilities.ItemHandler.BLOCK, p, null, null, Direction.UP) instanceof IItemHandler)
-                            knownInventories.add(p);
-                        if (level.canSeeSky(p.above()))
-                            knownSkyVisiblePositions.add(p);
-                    }
+                    knownSkyVisiblePositions.addAll(tmp_knownSkyVisiblePositions);
                 }
             }
         }
@@ -510,6 +542,13 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 if (ResearchBook.hasDependenciesFilledFor(target, researchBook)) {
                     selectedEntry = target;
                 }
+            }
+            setChanged();
+        }
+        if(tag.contains("preview_slot_clicked")){
+            int slot = tag.getInt("preview_slot_clicked");
+            if(currentCraftingRecipes.size() > slot){
+                currentCraftingRecipes.remove(slot);
             }
             setChanged();
         }
@@ -529,7 +568,11 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 // research or craft button clicked
                 if (currentResearch == null) {
                     if (selectedEntry != null && ResearchBook.isUnlocked(selectedEntry, researchBook)) {
-
+                        if(currentCraftingRecipes.size() < inputsPreviewInventory.getSlots()){
+                            CurrentResearchRecipe r = new CurrentResearchRecipe(selectedEntry);
+                            r.restart();
+                            currentCraftingRecipes.add(r);
+                        }
                     }
                     if (selectedEntry != null && !ResearchBook.isUnlocked(selectedEntry, researchBook)) {
                         currentResearch = new CurrentResearchRecipe(selectedEntry);
@@ -567,6 +610,11 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         if (selectedEntry != null) {
             tag.putString("selectedEntry", selectedEntry);
         }
+        ListTag currentCraftingRecipesTag = new ListTag();
+        for (CurrentResearchRecipe i : currentCraftingRecipes){
+            currentCraftingRecipesTag.add(i.save(registries));
+        }
+        tag.put("currentCraftingRecipes", currentCraftingRecipesTag);
     }
 
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
@@ -580,6 +628,11 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         }
         if (tag.contains("selectedEntry")) {
             selectedEntry = tag.getString("selectedEntry");
+        }
+        ListTag currentCraftingRecipesTag = tag.getList("currentCraftingRecipes", Tag.TAG_COMPOUND);
+        currentCraftingRecipes.clear();
+        for (int i = 0; i < currentCraftingRecipesTag.size(); i++) {
+            currentCraftingRecipes.add(CurrentResearchRecipe.load(registries, currentCraftingRecipesTag.getCompound(i)));
         }
     }
 

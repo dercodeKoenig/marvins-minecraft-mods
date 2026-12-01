@@ -21,7 +21,7 @@
       "count": 4
     }
   ],
-  "success_prob": 0.1,
+  "success_prob": 0.5,
   "duration_factor": 0.2,
-  "force_success_after_failed_attempts": 15
+  "force_success_after_failed_attempts": 2
 }
