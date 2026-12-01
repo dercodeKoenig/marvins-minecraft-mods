@@ -48,6 +48,7 @@ public class CraftingGoal extends Goal {
         List<CurrentResearchRecipe> craftingRecipes = npc.getStation().currentCraftingRecipes;
         if (craftingRecipes.isEmpty()) return;
         craftingRecipes.removeFirst();
+        lastAbortTime = npc.level().getGameTime() - abortTimeout + 20 * 2; // make it pause for a short time before starting next recipe
     }
 
     public void abort() {
@@ -93,17 +94,19 @@ public class CraftingGoal extends Goal {
     }
 
     void readBook(CurrentResearchRecipe c) {
-        npc.sharedReadBookGoal.tick();
-        if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
-            if (!getCurrentRecipe().inputChain.isEmpty()) {
-                setAction(ResearcherNPC.Action.COLLECT_MATERIALS);
-            } else {
-                setAction(ResearcherNPC.Action.USE_CRAFTING_TABLE);
+        if (npc.moveTo(npc.getStation().getBlockPos(), 5, 0.9f)) {
+            npc.sharedReadBookGoal.tick();
+            if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
+                if (!getCurrentRecipe().inputChain.isEmpty()) {
+                    setAction(ResearcherNPC.Action.COLLECT_MATERIALS);
+                } else {
+                    setAction(ResearcherNPC.Action.USE_CRAFTING_TABLE);
+                }
+                npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                npc.getEntityData().set(ResearcherNPC.SITTING, false);
+                npc.getEntityData().set(ResearcherNPC.READING_BOOK, false);
+                return;
             }
-            npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            npc.getEntityData().set(ResearcherNPC.SITTING, false);
-            npc.getEntityData().set(ResearcherNPC.READING_BOOK, false);
-            return;
         }
     }
 
@@ -218,7 +221,7 @@ public class CraftingGoal extends Goal {
                     throw new RuntimeException("unable to insert output item into output inventory");
             }
         } else {
-            busyTicks = 50;
+            busyTicks = 30;
         }
     }
 
