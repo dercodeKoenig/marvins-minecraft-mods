@@ -116,7 +116,6 @@ public class ResearchGoal extends Goal {
             readBook(c);
         if (c.currentAction == ResearcherNPC.Action.SIT_ANGRY)
             sitAngry(c);
-
     }
 
     void readBook(CurrentResearchRecipe c) {
@@ -129,7 +128,7 @@ public class ResearchGoal extends Goal {
             Vec3 side = new Vec3(-forward.z, 0.0D, forward.x).normalize();
             double forwardDist = 1.5D + Math.random() * 2.5D;
             double sideOffset = (Math.random() - 0.5D) * 1.0D;
-            double yOffset = (Math.random() - 0.35D) * 0.8D;
+            double yOffset = (Math.random() - 0.5D) * 0.6D;
 
             lookVec = npc.getEyePosition()
                     .add(forward.scale(forwardDist))

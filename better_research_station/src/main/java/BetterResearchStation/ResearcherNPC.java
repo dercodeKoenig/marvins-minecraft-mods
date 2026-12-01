@@ -169,7 +169,7 @@ public class ResearcherNPC extends PathfinderMob {
             public void clientTick() {
                 // avoid body rotation due to small head tilts while reading book
                 if (ResearcherNPC.this.getEntityData().get(ResearcherNPC.READING_BOOK)) {
-                   ResearcherNPC.this.yBodyRot = Mth.rotateIfNecessary(ResearcherNPC.this.yBodyRot, ResearcherNPC.this.yHeadRot, (float)ResearcherNPC.this.getMaxHeadYRot());
+                   ResearcherNPC.this.yBodyRot = Mth.rotateIfNecessary(ResearcherNPC.this.yBodyRot, ResearcherNPC.this.yHeadRot, 20f);
                    return;
                 }
                 super.clientTick();
