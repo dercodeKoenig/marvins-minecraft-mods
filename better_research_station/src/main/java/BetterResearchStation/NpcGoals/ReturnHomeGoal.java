@@ -7,6 +7,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 public class ReturnHomeGoal extends Goal {
+
     public ResearcherNPC npc;
 
     public ReturnHomeGoal(ResearcherNPC npc) {
@@ -38,7 +39,7 @@ public class ReturnHomeGoal extends Goal {
     }
 
     public void tick() {
-        if (npc.getNavigation().isDone() || npc.getRandom().nextFloat() < 0.002)
+        if (npc.getRandom().nextFloat() < 0.001)
             start();
     }
 }

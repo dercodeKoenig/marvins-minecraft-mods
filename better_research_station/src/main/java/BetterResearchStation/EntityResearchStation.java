@@ -439,7 +439,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 entry.isComplete = Math.random() < GoalManager.get(currentResearch.id).successProb;
             ResearchBook.setResearchEntry(currentResearch.id, entry, book);
             if (entry.isComplete) currentResearch = null;
-            else currentResearch.restart();
+            else currentResearch.restart(true, ResearcherNPC.Action.COLLECT_MATERIALS);
 
             if (entry.isComplete) {
                 if (level instanceof ServerLevel serverLevel) {
@@ -570,13 +570,13 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                     if (selectedEntry != null && ResearchBook.isUnlocked(selectedEntry, researchBook)) {
                         if(currentCraftingRecipes.size() < inputsPreviewInventory.getSlots()){
                             CurrentResearchRecipe r = new CurrentResearchRecipe(selectedEntry);
-                            r.restart();
+                            r.restart(false, ResearcherNPC.Action.READ_BOOK);
                             currentCraftingRecipes.add(r);
                         }
                     }
                     if (selectedEntry != null && !ResearchBook.isUnlocked(selectedEntry, researchBook)) {
                         currentResearch = new CurrentResearchRecipe(selectedEntry);
-                        currentResearch.restart();
+                        currentResearch.restart(true, ResearcherNPC.Action.COLLECT_MATERIALS);
                     }
                 }
             }

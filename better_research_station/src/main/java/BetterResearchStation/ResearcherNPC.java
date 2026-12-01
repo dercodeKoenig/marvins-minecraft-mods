@@ -1,8 +1,6 @@
 package BetterResearchStation;
 
-import BetterResearchStation.NpcGoals.EatGoal;
-import BetterResearchStation.NpcGoals.ReturnHomeGoal;
-import BetterResearchStation.NpcGoals.ResearchGoal;
+import BetterResearchStation.NpcGoals.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -33,7 +31,10 @@ public class ResearcherNPC extends PathfinderMob {
     public int regenerateOneAfterTicks = 20 * 10;
     public double hunger = 10;
     public BlockPos homePosition;
-    int ticksSinceLastRegen = 0;
+    public int ticksSinceLastRegen = 0;
+
+    public ReadBookGoal sharedReadBookGoal;
+    public UseSpyglassGoal sharedUseSpyglassGoal;
 
     public ResearcherNPC(EntityType<ResearcherNPC> entityType, Level level) {
         super(entityType, level);
@@ -93,8 +94,14 @@ public class ResearcherNPC extends PathfinderMob {
         goalSelector.addGoal(priority++, new OpenDoorGoal(this, true));
 
         goalSelector.addGoal(priority++, new EatGoal(this));
+        goalSelector.addGoal(priority++, new CraftingGoal(this));
         goalSelector.addGoal(priority++, new ResearchGoal(this));
         goalSelector.addGoal(priority++, new ReturnHomeGoal(this));
+
+        sharedReadBookGoal = new ReadBookGoal(this);
+        goalSelector.addGoal(priority++, sharedReadBookGoal);
+        sharedUseSpyglassGoal = new UseSpyglassGoal(this);
+        goalSelector.addGoal(priority++, sharedUseSpyglassGoal);
 
         goalSelector.addGoal(priority++, new RandomStrollGoal(this, 0.8, 120, false));
         goalSelector.addGoal(priority++, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -230,6 +237,13 @@ public class ResearcherNPC extends PathfinderMob {
             getNavigation().moveTo(pos.getCenter().x, pos.getCenter().y, pos.getCenter().z, distance, speed);
         }
         return getNavigation().isDone();
+    }
+
+    public EntityResearchStation getStation() {
+        if (homePosition == null) return null;
+        if (!(level().getBlockEntity(homePosition) instanceof EntityResearchStation researchStation))
+            return null;
+        return researchStation;
     }
 
     public enum Action {

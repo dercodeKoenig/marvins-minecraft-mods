@@ -35,13 +35,6 @@ public class EatGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
-    public EntityResearchStation getStation() {
-        if (npc.homePosition == null) return null;
-        if (!(npc.level().getBlockEntity(npc.homePosition) instanceof EntityResearchStation researchStation))
-            return null;
-        return researchStation;
-    }
-
     public void abort() {
         lastAbortTime = npc.level().getGameTime();
     }
@@ -51,7 +44,7 @@ public class EatGoal extends Goal {
             return false;
         if (npc.level().getGameTime() < lastAbortTime + abortTimeout)
             return false;
-        if (getStation() == null)
+        if (npc.getStation() == null)
             return false;
         if (npc.hunger > 10)
             return false;
@@ -81,7 +74,7 @@ public class EatGoal extends Goal {
     }
 
     public BlockPos getNearestInventoryWithFood() {
-        EntityResearchStation station = getStation();
+        EntityResearchStation station = npc.getStation();
         if (station == null) return null;
         for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(station.knownInventories, npc.position())) {
             if (tryTakeFood(p, true) != null) {

@@ -15,7 +15,7 @@ public class CurrentResearchRecipe {
 
     public String id = ""; // research id
     public List<ItemStack> inputChain = new ArrayList<>(); // generate a chain of inputs to consume in specific order
-    public ResearcherNPC.Action currentAction;
+    public ResearcherNPC.Action currentAction = ResearcherNPC.Action.COLLECT_MATERIALS;
 
     public CurrentResearchRecipe() {
         this("");
@@ -40,10 +40,15 @@ public class CurrentResearchRecipe {
         return c;
     }
 
-    public void restart() {
+    public void restart(boolean randomizeInputChain, ResearcherNPC.Action initialAction) {
         List<ItemStack> allInputs = GoalManager.get(id).researchRequirements;
-        generateInputChain(allInputs);
-        currentAction = ResearcherNPC.Action.COLLECT_MATERIALS;
+        if(randomizeInputChain) {
+            generateInputChain(allInputs);
+        } else {
+            this.inputChain.clear();
+            this.inputChain.addAll(allInputs);
+        }
+        currentAction = initialAction;
     }
 
     public void generateInputChain(List<ItemStack> requirements) {
