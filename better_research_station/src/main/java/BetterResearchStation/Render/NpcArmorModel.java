@@ -18,13 +18,13 @@ public class NpcArmorModel extends HumanoidArmorModel<ResearcherNPC> {
         super.setupAnim(entity, swing, swingAmount, ageInTicks, netHeadYaw, headPitch);
 
         if (sittingOnFloor) {
-            this.rightLeg.xRot = -1.4137167F;
+            this.rightLeg.xRot = -1.5f;
             this.rightLeg.yRot = ((float) Math.PI / 10F);
-            this.rightLeg.zRot = 0.07853982F;
+            this.rightLeg.zRot = 0.07f;
 
-            this.leftLeg.xRot = -1.4137167F;
+            this.leftLeg.xRot = -1.5f;
             this.leftLeg.yRot = -((float) Math.PI / 10F);
-            this.leftLeg.zRot = -0.07853982F;
+            this.leftLeg.zRot = -0.07f;
         }
     }
 }
