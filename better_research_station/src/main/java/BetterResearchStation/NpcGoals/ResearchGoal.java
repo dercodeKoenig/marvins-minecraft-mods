@@ -30,10 +30,34 @@ public class ResearchGoal extends Goal {
     int actionTickTime = 0;
     BlockPos lastCraftingTable = null;
     Vec3 lookVec = null;
+    Map<ResearcherNPC.Action, Integer> ACTION_WEIGHTS = new HashMap<>();
 
     public ResearchGoal(ResearcherNPC npc) {
         this.npc = npc;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+
+        ACTION_WEIGHTS.put(ResearcherNPC.Action.USE_CRAFTING_TABLE, 2);
+        ACTION_WEIGHTS.put(ResearcherNPC.Action.USE_SPYGLASS, 1);
+        ACTION_WEIGHTS.put(ResearcherNPC.Action.READ_BOOK, 2);
+    }
+
+    public ResearcherNPC.Action pickWeightedAction(ResearcherNPC.Action exclude) {
+        int totalWeight = 0;
+        for (Map.Entry<ResearcherNPC.Action, Integer> entry : ACTION_WEIGHTS.entrySet()) {
+            if (entry.getKey() != exclude) {
+                totalWeight += entry.getValue();
+            }
+        }
+        int roll = npc.level().random.nextInt(totalWeight);
+        for (Map.Entry<ResearcherNPC.Action, Integer> entry : ACTION_WEIGHTS.entrySet()) {
+            if (entry.getKey() == exclude) continue;
+            roll -= entry.getValue();
+            if (roll < 0) {
+                return entry.getKey();
+            }
+        }
+
+        throw new IllegalStateException("Unreachable: weights exhausted");
     }
 
     public void setAction(ResearcherNPC.Action action) {
@@ -71,12 +95,7 @@ public class ResearchGoal extends Goal {
             else
                 setAction(ResearcherNPC.Action.COMPLETE_RESEARCH);
         } else {
-            List<ResearcherNPC.Action> possibleActions = new LinkedList<>();
-            possibleActions.add(ResearcherNPC.Action.USE_CRAFTING_TABLE);
-            possibleActions.add(ResearcherNPC.Action.USE_SPYGLASS);
-            possibleActions.add(ResearcherNPC.Action.READ_BOOK);
-            possibleActions.remove(getCurrentResearch().currentAction); // prevent selecting same action again
-            setAction(possibleActions.get(npc.level().random.nextInt(possibleActions.size())));
+            setAction(pickWeightedAction(getCurrentResearch().currentAction));
         }
     }
 
