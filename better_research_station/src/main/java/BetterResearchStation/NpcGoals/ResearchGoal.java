@@ -191,7 +191,7 @@ public class ResearchGoal extends Goal {
                                 itemhandler.extractItem(i, 1, false);
                                 c.inputChain.getFirst().shrink(1);
                                 npc.getStation().setChanged();
-                                busyTicks = 20;
+                                busyTicks = 7;
                             }
                         } else {
                             npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
