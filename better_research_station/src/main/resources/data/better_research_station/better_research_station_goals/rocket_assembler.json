@@ -13,11 +13,11 @@
   ],
   "crafting_requirements": [
     {
-      "item": "minecraft:iron_block",
+      "item": "minecraft:redstone_block",
       "count": 1
     },
     {
-      "item": "minecraft:redstone",
+      "item": "minecraft:diamond_block",
       "count": 4
     }
   ],

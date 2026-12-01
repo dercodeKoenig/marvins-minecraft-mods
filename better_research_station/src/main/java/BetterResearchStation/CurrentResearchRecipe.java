@@ -40,18 +40,27 @@ public class CurrentResearchRecipe {
         return c;
     }
 
-    public void restart(boolean randomizeInputChain, ResearcherNPC.Action initialAction) {
-        List<ItemStack> allInputs = GoalManager.get(id).researchRequirements;
-        if(randomizeInputChain) {
-            generateInputChain(allInputs);
-        } else {
-            this.inputChain.clear();
-            this.inputChain.addAll(allInputs);
-        }
-        currentAction = initialAction;
+    public void restartForResearch() {
+        generateRandomInputChain(GoalManager.get(id).researchRequirements);
+        currentAction = ResearcherNPC.Action.COLLECT_MATERIALS;
     }
 
-    public void generateInputChain(List<ItemStack> requirements) {
+    public void restartForCrafting() {
+        copyInputChain(GoalManager.get(id).researchRequirements);
+        currentAction = ResearcherNPC.Action.READ_BOOK;
+    }
+
+    public void copyInputChain(List<ItemStack> requirements) {
+        this.inputChain.clear();
+        for (ItemStack req : requirements) {
+            if (req.getCount() > 0) {
+                ItemStack copy = req.copy();
+                inputChain.add(copy);
+            }
+        }
+    }
+
+    public void generateRandomInputChain(List<ItemStack> requirements) {
         this.inputChain.clear();
 
         List<ItemStack> pool = new ArrayList<>();
@@ -98,7 +107,7 @@ public class CurrentResearchRecipe {
         tag.putInt("currentAction", currentAction.ordinal());
         ListTag missingInputsTag = new ListTag();
         for (ItemStack stack : inputChain) {
-            if(stack.isEmpty())continue;
+            if (stack.isEmpty()) continue;
             CompoundTag t = new CompoundTag();
             t.putInt("count", stack.getCount());
             t.put("itemTag", stack.copyWithCount(1).save(registryAccess, new CompoundTag()));

@@ -228,7 +228,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         for (int y = 0; y < 4; y++) {
             for (int x = 0; x < 5; x++) {
                 int targetSlot = x + y * 5;
-                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(12000 + targetSlot, inputsPreviewInventory, targetSlot, -1, -1, guiHandler, 80 + 20 * x, 35 + 20 * y){
+                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(12000 + targetSlot, inputsPreviewInventory, targetSlot, -1, -1, guiHandler, 80 + 20 * x, 35 + 20 * y) {
                     public void client_onMouseClick(double mx, double my, int button) {
                         if (this.isEnabled) {
                             if (this.isMouseOver(mx, my, this.onGuiX, this.onGuiY, this.w, this.h)) {
@@ -387,12 +387,12 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                     inputsPreviewInventory.setStackInSlot(i, reqs.get(i));
                 }
                 int inQueue = 0;
-                for(CurrentResearchRecipe r : currentCraftingRecipes){
-                    if(r.id.equals(selectedEntry))
+                for (CurrentResearchRecipe r : currentCraftingRecipes) {
+                    if (r.id.equals(selectedEntry))
                         inQueue++;
                 }
                 researchOrCraftButton.setTextAndSync("craft");
-                infoText.setTextAndSync("In crafting queue: "+inQueue);
+                infoText.setTextAndSync("In crafting queue: " + inQueue);
             } else {
                 // show research inputs
                 List<ItemStack> reqs = entry.researchRequirements;
@@ -439,7 +439,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 entry.isComplete = Math.random() < GoalManager.get(currentResearch.id).successProb;
             ResearchBook.setResearchEntry(currentResearch.id, entry, book);
             if (entry.isComplete) currentResearch = null;
-            else currentResearch.restart(true, ResearcherNPC.Action.COLLECT_MATERIALS);
+            else currentResearch.restartForResearch();
 
             if (entry.isComplete) {
                 if (level instanceof ServerLevel serverLevel) {
@@ -545,9 +545,9 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             }
             setChanged();
         }
-        if(tag.contains("preview_slot_clicked")){
+        if (tag.contains("preview_slot_clicked")) {
             int slot = tag.getInt("preview_slot_clicked");
-            if(currentCraftingRecipes.size() > slot){
+            if (currentCraftingRecipes.size() > slot) {
                 currentCraftingRecipes.remove(slot);
             }
             setChanged();
@@ -568,15 +568,15 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 // research or craft button clicked
                 if (currentResearch == null) {
                     if (selectedEntry != null && ResearchBook.isUnlocked(selectedEntry, researchBook)) {
-                        if(currentCraftingRecipes.size() < inputsPreviewInventory.getSlots()){
+                        if (currentCraftingRecipes.size() < inputsPreviewInventory.getSlots()) {
                             CurrentResearchRecipe r = new CurrentResearchRecipe(selectedEntry);
-                            r.restart(false, ResearcherNPC.Action.READ_BOOK);
+                            r.restartForCrafting();
                             currentCraftingRecipes.add(r);
                         }
                     }
                     if (selectedEntry != null && !ResearchBook.isUnlocked(selectedEntry, researchBook)) {
                         currentResearch = new CurrentResearchRecipe(selectedEntry);
-                        currentResearch.restart(true, ResearcherNPC.Action.COLLECT_MATERIALS);
+                        currentResearch.restartForResearch();
                     }
                 }
             }
@@ -611,7 +611,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             tag.putString("selectedEntry", selectedEntry);
         }
         ListTag currentCraftingRecipesTag = new ListTag();
-        for (CurrentResearchRecipe i : currentCraftingRecipes){
+        for (CurrentResearchRecipe i : currentCraftingRecipes) {
             currentCraftingRecipesTag.add(i.save(registries));
         }
         tag.put("currentCraftingRecipes", currentCraftingRecipesTag);
