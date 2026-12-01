@@ -46,7 +46,7 @@ public class CurrentResearchRecipe {
     }
 
     public void restartForCrafting() {
-        copyInputChain(GoalManager.get(id).researchRequirements);
+        copyInputChain(GoalManager.get(id).craftingRequirements);
         currentAction = ResearcherNPC.Action.READ_BOOK;
     }
 

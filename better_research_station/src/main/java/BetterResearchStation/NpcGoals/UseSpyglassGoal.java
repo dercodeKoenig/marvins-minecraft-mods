@@ -35,7 +35,7 @@ public class UseSpyglassGoal extends Goal {
     }
 
     public boolean canContinueToUse() {
-        return useDuration <= 0;
+        return useDuration > 0;
     }
 
     public boolean requiresUpdateEveryTick() {
