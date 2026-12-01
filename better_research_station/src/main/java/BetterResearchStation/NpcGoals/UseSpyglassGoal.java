@@ -31,7 +31,7 @@ public class UseSpyglassGoal extends Goal {
     }
 
     public boolean canUse() {
-        return (Math.random() < 0.002 && npc.getStation() != null);
+        return (Math.random() < 0.001 && npc.getStation() != null);
     }
 
     public boolean canContinueToUse() {

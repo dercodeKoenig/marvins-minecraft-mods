@@ -57,7 +57,7 @@ public class EatGoal extends Goal {
     }
 
     public boolean canContinueToUse() {
-        return npc.level().getGameTime() > lastAbortTime + abortTimeout && npc.hunger < 10;
+        return npc.level().getGameTime() > lastAbortTime + abortTimeout && npc.hunger < 15;
     }
 
     public ItemStack tryTakeFood(BlockPos inventoryPos, boolean simulate) {

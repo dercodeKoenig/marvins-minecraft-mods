@@ -95,18 +95,22 @@ public class CraftingGoal extends Goal {
 
     void readBook(CurrentResearchRecipe c) {
         if (npc.moveTo(npc.getStation().getBlockPos(), 5, 0.9f)) {
-            npc.sharedReadBookGoal.tick();
-            if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
-                if (!getCurrentRecipe().inputChain.isEmpty()) {
-                    setAction(ResearcherNPC.Action.COLLECT_MATERIALS);
-                } else {
-                    setAction(ResearcherNPC.Action.USE_CRAFTING_TABLE);
+            if(busyTicks == 0) {
+                npc.sharedReadBookGoal.tick();
+                if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
+                    if (!getCurrentRecipe().inputChain.isEmpty()) {
+                        setAction(ResearcherNPC.Action.COLLECT_MATERIALS);
+                    } else {
+                        setAction(ResearcherNPC.Action.USE_CRAFTING_TABLE);
+                    }
+                    npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    npc.getEntityData().set(ResearcherNPC.SITTING, false);
+                    npc.getEntityData().set(ResearcherNPC.READING_BOOK, false);
+                    return;
                 }
-                npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                npc.getEntityData().set(ResearcherNPC.SITTING, false);
-                npc.getEntityData().set(ResearcherNPC.READING_BOOK, false);
-                return;
             }
+        }else{
+            busyTicks = 20;
         }
     }
 

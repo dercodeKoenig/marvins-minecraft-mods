@@ -33,11 +33,11 @@ public class NPCRenderer extends MobRenderer<ResearcherNPC, HumanoidModel<Resear
 
     @Override
     protected void scale(ResearcherNPC entity, PoseStack poseStack, float partialTickTime) {
-        float f = 0.9375F;
-        poseStack.scale(f, f, f);
         if (entity.getEntityData().get(ResearcherNPC.SITTING) && !entity.isPassenger()) {
             poseStack.translate(0.0D, 0.5D, 0.0D);
         }
+        float f = 0.9375F;
+        poseStack.scale(f, f, f);
     }
 
     @Override

@@ -35,7 +35,7 @@ public class ReadBookGoal extends Goal {
     }
 
     public boolean canUse() {
-        return (Math.random() < 0.002);
+        return (Math.random() < 0.001);
     }
 
     public boolean canContinueToUse() {
