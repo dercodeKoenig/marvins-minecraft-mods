@@ -110,8 +110,8 @@ public class CurrentRecipe {
                 break;
             }
 
-            int maxChunk = Math.min(chosenPoolStack.amount, MAX_STEP_CHUNK);
-            int chunkSize = new Random().nextInt(maxChunk) + 1;
+            int chunkSize = new Random().nextInt((int) (MAX_STEP_CHUNK * ResearchRecipeManager.get(id).durationFactor)) + 1;
+            chunkSize = Math.min(chosenPoolStack.amount, chunkSize);
 
             inputChain.add(new RecipePart(chosenPoolStack.id, chunkSize));
             chosenPoolStack.amount -= chunkSize;
