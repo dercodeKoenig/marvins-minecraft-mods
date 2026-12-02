@@ -1,16 +1,18 @@
 package BetterResearchStation.NpcGoals;
 
 
+import ARLib.utils.ItemUtils;
+import ARLib.utils.RecipePart;
 import BetterResearchStation.*;
+import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
+import BetterResearchStation.RecipeManagement.CurrentRecipe;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 
@@ -36,16 +38,16 @@ public class CraftingGoal extends Goal {
         npc.getStation().setChanged();
     }
 
-    public CurrentResearchRecipe getCurrentRecipe() {
+    public CurrentRecipe getCurrentRecipe() {
         if (npc.getStation() == null) return null;
-        List<CurrentResearchRecipe> craftingRecipes = npc.getStation().currentCraftingRecipes;
+        List<CurrentRecipe> craftingRecipes = npc.getStation().currentCraftingQueue;
         if (craftingRecipes.isEmpty()) return null;
         return craftingRecipes.getFirst();
     }
 
-    public void setFinishedCurrentRecipe(){
+    public void setFinishedCurrentRecipe() {
         if (npc.getStation() == null) return;
-        List<CurrentResearchRecipe> craftingRecipes = npc.getStation().currentCraftingRecipes;
+        List<CurrentRecipe> craftingRecipes = npc.getStation().currentCraftingQueue;
         if (craftingRecipes.isEmpty()) return;
         craftingRecipes.removeFirst();
         lastAbortTime = npc.level().getGameTime() - abortTimeout + 20 * 2; // make it pause for a short time before starting next recipe
@@ -78,7 +80,7 @@ public class CraftingGoal extends Goal {
         if (busyTicks > 0) busyTicks--;
         actionTickTime++;
 
-        CurrentResearchRecipe c = getCurrentRecipe();
+        CurrentRecipe c = getCurrentRecipe();
         if (c == null) return;
 
         if (c.currentAction == ResearcherNPC.Action.COLLECT_MATERIALS)
@@ -93,9 +95,9 @@ public class CraftingGoal extends Goal {
             setAction(ResearcherNPC.Action.READ_BOOK);
     }
 
-    void readBook(CurrentResearchRecipe c) {
+    void readBook(CurrentRecipe c) {
         if (npc.moveTo(npc.getStation().getBlockPos(), 5, 0.9f)) {
-            if(busyTicks == 0) {
+            if (busyTicks == 0) {
                 npc.sharedReadBookGoal.tick();
                 if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
                     if (!getCurrentRecipe().inputChain.isEmpty()) {
@@ -109,18 +111,18 @@ public class CraftingGoal extends Goal {
                     return;
                 }
             }
-        }else{
+        } else {
             busyTicks = 20;
         }
     }
 
-    void collectMaterials(CurrentResearchRecipe c) {
+    void collectMaterials(CurrentRecipe c) {
         if (c.inputChain.isEmpty()) {
             setAction(ResearcherNPC.Action.READ_BOOK);
             return;
         }
-        ItemStack required = c.inputChain.getFirst();
-        if (required.isEmpty()) {
+        RecipePart required = c.inputChain.getFirst();
+        if (required.amount <= 0) {
             c.inputChain.removeFirst();
             return;
         }
@@ -128,16 +130,18 @@ public class CraftingGoal extends Goal {
             IItemHandler itemhandler = npc.level().getCapability(Capabilities.ItemHandler.BLOCK, p, Direction.UP);
             if (itemhandler != null) {
                 for (int i = 0; i < itemhandler.getSlots(); i++) {
-                    if (ItemStack.isSameItemSameComponents(itemhandler.extractItem(i, 1, true), required)) {
+                    ItemStack canExtract = itemhandler.extractItem(i, 1, true);
+                    if (ItemUtils.matches(required.id, canExtract) && ItemStack.isSameItemSameComponents(canExtract, new ItemStack(canExtract.getItem()))) {
                         if (npc.moveTo(p.below(), 3, 0.9f)) {
                             npc.getLookControl().setLookAt(p.getCenter());
                             npc.lookAt(EntityAnchorArgument.Anchor.FEET, p.getCenter());
                             if (busyTicks == 0) {
+                                ItemStack extracted = itemhandler.extractItem(i, 1, false);
                                 npc.swing(InteractionHand.MAIN_HAND);
-                                npc.setItemInHand(InteractionHand.MAIN_HAND, required.copy());
+                                npc.setItemInHand(InteractionHand.MAIN_HAND, extracted.copy());
                                 npc.playSound(SoundEvents.ITEM_PICKUP, 0.3F, npc.getVoicePitch());
-                                itemhandler.extractItem(i, 1, false);
-                                c.inputChain.getFirst().shrink(1);
+                                c.inputChain.getFirst().amount--;
+                                c.addCollectedItem(extracted);
                                 npc.getStation().setChanged();
                                 busyTicks = 7;
                             }
@@ -152,10 +156,10 @@ public class CraftingGoal extends Goal {
             }
         }
         abort();
-        npc.getStation().setCustomInfo("Missing " + required.getItem(), 30 * 20);
+        npc.getStation().setCustomInfo("Missing " + required.id, 30 * 20);
     }
 
-    void useCraftingTable(CurrentResearchRecipe c) {
+    void useCraftingTable(CurrentRecipe c) {
         EntityResearchStation station = npc.getStation();
         if (station.knownCraftingTables.isEmpty()) {
             abort();
@@ -163,7 +167,7 @@ public class CraftingGoal extends Goal {
             return;
         }
         BlockPos p = NpcUtils.sortBlockPosByDistanceToVec(station.knownCraftingTables, npc.position()).getFirst();
-        List<ItemStack> recipeInputs = GoalManager.get(c.id).craftingRequirements;
+        List<ItemStack> recipeInputs = c.collectedItems;
         if (npc.moveTo(p.below(), 3, 0.9f)) {
             npc.getLookControl().setLookAt(p.getCenter().add(0, 0.5, 0));
             npc.lookAt(EntityAnchorArgument.Anchor.FEET, p.getCenter());
@@ -183,29 +187,29 @@ public class CraftingGoal extends Goal {
             ItemStack offHand = npc.getItemInHand(InteractionHand.OFF_HAND);
             boolean mainHandValid = false;
             boolean offHandValid = false;
-            for (ItemStack s : recipeInputs){
-                if(ItemStack.isSameItemSameComponents(s, mainHand))
+            for (ItemStack s : recipeInputs) {
+                if (ItemStack.isSameItemSameComponents(s, mainHand))
                     mainHandValid = true;
-                if(ItemStack.isSameItemSameComponents(s, offHand))
+                if (ItemStack.isSameItemSameComponents(s, offHand))
                     offHandValid = true;
             }
-            if(!mainHandValid)
+            if (!mainHandValid)
                 npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            if(!offHandValid)
+            if (!offHandValid)
                 npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             busyTicks = 20;
         }
     }
 
-    void finalize(CurrentResearchRecipe c) {
+    void finalize(CurrentRecipe c) {
         if (!c.inputChain.isEmpty()) {
             setAction(ResearcherNPC.Action.READ_BOOK);
             return;
         }
 
-        ItemStack output = new ItemStack(GoalManager.get(getCurrentRecipe().id).target);
+        ItemStack output = new ItemStack(CraftingRecipeManager.get(getCurrentRecipe().id).target);
         BlockPos outputInventoryPos = getNearestInventoryWithSpaceFor(output);
-        if(outputInventoryPos == null) {
+        if (outputInventoryPos == null) {
             abort();
             npc.getStation().setCustomInfo("No inventory space", 30 * 20);
             return;
@@ -220,8 +224,8 @@ public class CraftingGoal extends Goal {
                 npc.swing(InteractionHand.MAIN_HAND);
                 npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 setFinishedCurrentRecipe();
-                boolean res = tryInsertOutput(outputInventoryPos,false,output);
-                if(!res)
+                boolean res = tryInsertOutput(outputInventoryPos, false, output);
+                if (!res)
                     throw new RuntimeException("unable to insert output item into output inventory");
             }
         } else {

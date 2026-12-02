@@ -1,5 +1,7 @@
 package BetterResearchStation;
 
+import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
+import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -30,74 +32,41 @@ public class ResearchBook extends Item {
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 
-    public static boolean hasDependenciesFilledFor(String id, ItemStack stack) {
-        List<String> dependencies = GoalManager.get(id).dependencies;
+    public static boolean hasDependenciesFilledForResearch(String id, ItemStack stack) {
+        List<String> dependencies = ResearchRecipeManager.get(id).dependencies;
         for (String i : dependencies) {
-            if (!isUnlocked(i, stack))
+            if (!isResearchComplete(i, stack))
                 return false;
         }
         return true;
     }
 
-    public static boolean isUnlocked(String id, ItemStack stack) {
-        ResearchEntry e = getResearchEntry(id, stack);
-        if (e == null) return false;
-        return e.isComplete;
+    public static boolean isUnlockedForCrafting(String id, ItemStack stack) {
+        String dependency = CraftingRecipeManager.get(id).dependency;
+        if (dependency != null && !isResearchComplete(dependency, stack))
+            return false;
+        return true;
     }
 
-    public static int getAttemptsCompleted(String id, ItemStack stack) {
-        ResearchEntry e = getResearchEntry(id, stack);
-        if (e == null) return 0;
-        return e.attempts;
-    }
-
-    public static ResearchEntry getResearchEntry(String id, ItemStack stack) {
+    public static boolean isResearchComplete(String id, ItemStack stack) {
         if (stack.getItem().equals(ITEM_RESEARCH_BOOK.get())) {
             CompoundTag stackTag = getStacktagOrEmpty(stack);
-            if (stackTag.contains(id)) {
-                CompoundTag t = stackTag.getCompound(id);
-                return ResearchEntry.load(t);
-            }
-            return new ResearchEntry();
+            return stackTag.contains(id);
         }
-        return null;
+        return false;
     }
 
-    public static void setResearchEntry(String id, ResearchEntry entry, ItemStack stack) {
+    public static void setResearchComplete(String id, ItemStack stack) {
         if (stack.getItem().equals(ITEM_RESEARCH_BOOK.get())) {
             CompoundTag stackTag = getStacktagOrEmpty(stack);
-            stackTag.put(id, entry.save());
+            stackTag.putBoolean(id, true);
             setTag(stack, stackTag);
         }
     }
 
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        int completedResearches = 0;
-        for (String id : GoalManager.all()) {
-            if (getResearchEntry(id, stack).isComplete)
-                completedResearches++;
-        }
         tooltipComponents.add(Component.literal(
-                "Completed Researches: " + completedResearches
+                "Completed Researches: " + getStacktagOrEmpty(stack).getAllKeys().size()
         ));
-    }
-
-    public static class ResearchEntry {
-        public int attempts = 0;
-        public boolean isComplete = false;
-
-        public static ResearchEntry load(CompoundTag tag) {
-            ResearchEntry e = new ResearchEntry();
-            e.attempts = tag.getInt("attempts");
-            e.isComplete = tag.getBoolean("isComplete");
-            return e;
-        }
-
-        public CompoundTag save() {
-            CompoundTag tag = new CompoundTag();
-            tag.putInt("attempts", attempts);
-            tag.putBoolean("isComplete", isComplete);
-            return tag;
-        }
     }
 }

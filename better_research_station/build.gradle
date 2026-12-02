@@ -118,14 +118,6 @@ dependencies {
 
     implementation fileTree(dir: '../libs', include: ['*.jar'])
 
-    implementation "curse.maven:dynamicdimension-ar-edition-1469680:7707789" // for AR
-    implementation "curse.maven:badpackets-615134:6067146" 
-
-    implementation "curse.maven:biomes-o-plenty-220318:7251965" // for AR
-    implementation "curse.maven:terrablender-neoforge-940057:6054947"
-    implementation "curse.maven:glitchcore-955399:5660740"
-
-
     implementation "curse.maven:jei-238222:7181665"
 
     //implementation "curse.maven:distant-horizons-508933:6791190" // appears to crash in dynamicdimensions

@@ -1,0 +1,10 @@
+{
+  "id": "rocket_assembler",
+  "name": "Building a Rocket",
+  "dependencies": ["invention"],
+  "requirements": [
+    "c:dusts/redstone:32",
+    "minecraft:diamond:4"
+  ],
+  "duration_factor": 0.3
+}

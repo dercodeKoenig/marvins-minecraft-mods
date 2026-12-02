@@ -1,22 +1,12 @@
 package BetterResearchStation.NpcGoals;
 
 
-import BetterResearchStation.CurrentResearchRecipe;
-import BetterResearchStation.EntityResearchStation;
-import BetterResearchStation.NpcUtils;
 import BetterResearchStation.ResearcherNPC;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.EnumSet;
 

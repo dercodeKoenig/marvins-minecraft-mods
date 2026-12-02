@@ -1,7 +1,11 @@
 package BetterResearchStation.NpcGoals;
 
 
+import ARLib.utils.ItemUtils;
+import ARLib.utils.RecipePart;
 import BetterResearchStation.*;
+import BetterResearchStation.RecipeManagement.CurrentRecipe;
+import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,7 +48,7 @@ public class ResearchGoal extends Goal {
         npc.getStation().setChanged();
     }
 
-    public CurrentResearchRecipe getCurrentResearch() {
+    public CurrentRecipe getCurrentResearch() {
         if (npc.getStation() == null) return null;
         return npc.getStation().currentResearch;
     }
@@ -58,7 +62,8 @@ public class ResearchGoal extends Goal {
     }
 
     public void selectRandomNextAction() {
-        boolean shouldAdvanceStep = Math.random() < GoalManager.get(getCurrentResearch().id).durationFactor;
+        boolean shouldAdvanceStep = Math.random() < ResearchRecipeManager.get(getCurrentResearch().id).durationFactor;
+        System.out.println(ResearchRecipeManager.get(getCurrentResearch().id).durationFactor+":"+shouldAdvanceStep);
 
         if (shouldAdvanceStep) {
             if (!getCurrentResearch().inputChain.isEmpty())
@@ -91,7 +96,7 @@ public class ResearchGoal extends Goal {
         if (busyTicks > 0) busyTicks--;
         actionTickTime++;
 
-        CurrentResearchRecipe c = getCurrentResearch();
+        CurrentRecipe c = getCurrentResearch();
         if (c == null) return;
 
         if (c.currentAction == ResearcherNPC.Action.COLLECT_MATERIALS)
@@ -108,7 +113,7 @@ public class ResearchGoal extends Goal {
             sitAngry(c);
     }
 
-    void readBook(CurrentResearchRecipe c) {
+    void readBook(CurrentRecipe c) {
         npc.sharedReadBookGoal.tick();
         if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
             selectRandomNextAction();
@@ -119,7 +124,7 @@ public class ResearchGoal extends Goal {
         }
     }
 
-    void useSpyglass(CurrentResearchRecipe c) {
+    void useSpyglass(CurrentRecipe c) {
         npc.sharedUseSpyglassGoal.tick();
         if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 10 * 20) {
             selectRandomNextAction();
@@ -130,7 +135,7 @@ public class ResearchGoal extends Goal {
         }
     }
 
-    void sitAngry(CurrentResearchRecipe c) {
+    void sitAngry(CurrentRecipe c) {
         if (lookVec != null)
             npc.getLookControl().setLookAt(lookVec);
         if (busyTicks == 0)
@@ -165,31 +170,32 @@ public class ResearchGoal extends Goal {
         }
     }
 
-    void collectMaterials(CurrentResearchRecipe c) {
+    void collectMaterials(CurrentRecipe c) {
         if (c.inputChain.isEmpty()) {
             selectRandomNextAction();
             return;
         }
-        ItemStack required = c.inputChain.getFirst();
-        if (required.isEmpty()) {
+        RecipePart required = c.inputChain.getFirst();
+        if (required.amount <= 0) {
             c.inputChain.removeFirst();
-            setAction(ResearcherNPC.Action.USE_CRAFTING_TABLE);
             return;
         }
         for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(npc.getStation().knownInventories, npc.position())) {
             IItemHandler itemhandler = npc.level().getCapability(Capabilities.ItemHandler.BLOCK, p, Direction.UP);
             if (itemhandler != null) {
                 for (int i = 0; i < itemhandler.getSlots(); i++) {
-                    if (ItemStack.isSameItemSameComponents(itemhandler.extractItem(i, 1, true), required)) {
+                    ItemStack canExtract = itemhandler.extractItem(i, 1, true);
+                    if (ItemUtils.matches(required.id, canExtract)) {
                         if (npc.moveTo(p.below(), 3, 0.9f)) {
                             npc.getLookControl().setLookAt(p.getCenter());
                             npc.lookAt(EntityAnchorArgument.Anchor.FEET, p.getCenter());
                             if (busyTicks == 0) {
+                                ItemStack extracted = itemhandler.extractItem(i, 1, false);
                                 npc.swing(InteractionHand.MAIN_HAND);
-                                npc.setItemInHand(InteractionHand.MAIN_HAND, required.copy());
+                                npc.setItemInHand(InteractionHand.MAIN_HAND, extracted.copy());
                                 npc.playSound(SoundEvents.ITEM_PICKUP, 0.3F, npc.getVoicePitch());
-                                itemhandler.extractItem(i, 1, false);
-                                c.inputChain.getFirst().shrink(1);
+                                c.inputChain.getFirst().amount--;
+                                c.addCollectedItem(extracted);
                                 npc.getStation().setChanged();
                                 busyTicks = 7;
                             }
@@ -204,10 +210,10 @@ public class ResearchGoal extends Goal {
             }
         }
         abort();
-        npc.getStation().setCustomInfo("Missing " + required.getItem(), 30 * 20);
+        npc.getStation().setCustomInfo("Missing " + required.id, 30 * 20);
     }
 
-    void useCraftingTable(CurrentResearchRecipe c) {
+    void useCraftingTable(CurrentRecipe c) {
         EntityResearchStation station = npc.getStation();
         if (station.knownCraftingTables.isEmpty()) {
             abort();
@@ -215,7 +221,7 @@ public class ResearchGoal extends Goal {
             return;
         }
         BlockPos p = NpcUtils.sortBlockPosByDistanceToVec(station.knownCraftingTables, npc.position()).getFirst();
-        List<ItemStack> recipeInputs = GoalManager.get(c.id).researchRequirements;
+        List<ItemStack> recipeInputs = c.collectedItems;
         if (npc.moveTo(p.below(), 3, 0.9f)) {
             npc.getLookControl().setLookAt(p.getCenter().add(0, 0.5, 0));
             npc.lookAt(EntityAnchorArgument.Anchor.FEET, p.getCenter());
@@ -263,7 +269,7 @@ public class ResearchGoal extends Goal {
         }
     }
 
-    void completeResearch(CurrentResearchRecipe c) {
+    void completeResearch(CurrentRecipe c) {
         if (!c.inputChain.isEmpty()) {
             selectRandomNextAction();
             return;
@@ -273,7 +279,7 @@ public class ResearchGoal extends Goal {
             npc.lookAt(EntityAnchorArgument.Anchor.FEET, npc.homePosition.getCenter());
             if (Math.random() < 1.0 / (20 * 10)) {
                 EntityResearchStation station = npc.getStation();
-                station.tryCompleteReserch();
+                station.CompleteReserch();
                 npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
                 return;

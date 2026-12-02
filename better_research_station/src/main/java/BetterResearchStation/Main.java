@@ -1,6 +1,7 @@
 package BetterResearchStation;
 
-import net.minecraft.core.registries.Registries;
+import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
+import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -20,7 +21,8 @@ public class Main {
     public static final String MODID = "better_research_station";
 
     public Main(IEventBus modEventBus, ModContainer modContaine) {
-        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(GoalManager.INSTANCE));
+        NeoForge.EVENT_BUS.addListener(Main::addReloadListener);
+
         if (FMLLoader.getDist().isClient()) {
             modEventBus.addListener(ClientSetup::registerEntityRenderers);
         }
@@ -35,6 +37,11 @@ public class Main {
 
     public static void entityAttributeCreation(EntityAttributeCreationEvent event) {
         event.put(ENTITY_RESEARCHER.get(), ResearcherNPC.createAttributes().build());
+    }
+
+    public static void addReloadListener(AddReloadListenerEvent e) {
+        e.addListener(ResearchRecipeManager.INSTANCE);
+        e.addListener(CraftingRecipeManager.INSTANCE);
     }
 
     public static void addCreative(BuildCreativeModeTabContentsEvent e) {

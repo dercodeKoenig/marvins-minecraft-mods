@@ -1,0 +1,9 @@
+{
+  "id": "invention",
+  "name": "Invention",
+  "dependencies": [],
+  "requirements": [
+    "minecraft:string:4"
+  ],
+  "duration_factor": 0.3
+}

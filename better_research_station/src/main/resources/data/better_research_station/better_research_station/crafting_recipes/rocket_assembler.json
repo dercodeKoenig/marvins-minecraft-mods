@@ -1,0 +1,8 @@
+{
+  "target": "adv_rocketry:rocket_assembler",
+  "dependency": "rocket_assembler",
+  "requirements": [
+    "minecraft:iron_block:1",
+    "c:ingots/gold:1"
+  ]
+}
