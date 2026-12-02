@@ -176,7 +176,7 @@ public class ResearchGoal extends Goal {
         RecipePart required = c.inputChain.getFirst();
         if (required.amount <= 0) {
             c.inputChain.removeFirst();
-            selectRandomNextAction();
+            setAction(ResearcherNPC.Action.USE_CRAFTING_TABLE);
             return;
         }
         for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(npc.getStation().knownInventories, npc.position())) {
