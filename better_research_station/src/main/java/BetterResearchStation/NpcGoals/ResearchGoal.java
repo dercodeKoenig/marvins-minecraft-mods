@@ -63,8 +63,6 @@ public class ResearchGoal extends Goal {
 
     public void selectRandomNextAction() {
         boolean shouldAdvanceStep = Math.random() < ResearchRecipeManager.get(getCurrentResearch().id).durationFactor;
-        System.out.println(ResearchRecipeManager.get(getCurrentResearch().id).durationFactor+":"+shouldAdvanceStep);
-
         if (shouldAdvanceStep) {
             if (!getCurrentResearch().inputChain.isEmpty())
                 setAction(ResearcherNPC.Action.COLLECT_MATERIALS);
@@ -178,6 +176,7 @@ public class ResearchGoal extends Goal {
         RecipePart required = c.inputChain.getFirst();
         if (required.amount <= 0) {
             c.inputChain.removeFirst();
+            selectRandomNextAction();
             return;
         }
         for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(npc.getStation().knownInventories, npc.position())) {

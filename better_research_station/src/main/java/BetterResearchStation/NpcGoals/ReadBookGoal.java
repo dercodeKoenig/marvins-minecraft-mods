@@ -79,7 +79,7 @@ public class ReadBookGoal extends Goal {
 
         if (!npc.getItemInHand(InteractionHand.MAIN_HAND).is(ITEM_OPEN_RESEARCH_BOOK_1.get())) {
             npc.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ITEM_OPEN_RESEARCH_BOOK_1.get()));
-            if (Math.random() < 0.5)
+            if (Math.random() < 0.3)
                 npc.getEntityData().set(ResearcherNPC.SITTING, true);
         }
         npc.getEntityData().set(ResearcherNPC.READING_BOOK, true);
