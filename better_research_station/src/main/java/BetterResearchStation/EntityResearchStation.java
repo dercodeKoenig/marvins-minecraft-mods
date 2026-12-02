@@ -583,6 +583,9 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             if (currentResearch != null && !ResearchBook.hasDependenciesFilledForResearch(currentResearch.id, researchBook)) {
                 currentResearch = null;
             }
+            if(currentResearch != null && ResearchBook.isResearchComplete(currentResearch.id, researchBook)){
+                currentResearch = null;
+            }
             if (researchBook.isEmpty()) {
                 currentResearch = null;
             }
