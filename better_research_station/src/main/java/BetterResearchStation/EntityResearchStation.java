@@ -89,6 +89,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
     List<guiModuleItemHandlerSlot> craftingQueueInventorySlots;
     guiModuleButton openResearchMenuButton;
     guiModuleButton openCraftingMenuButton;
+    guiModuleButton cancelResearchBtn;
 
     public EntityResearchStation(BlockPos pos, BlockState state) {
         super(ENTITY_RESEARCH_STATION.get(), pos, state);
@@ -411,6 +412,9 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         openResearchMenuButton.color = 0xffffffff;
         guiHandler.modules.add(openResearchMenuButton);
 
+        cancelResearchBtn = new guiModuleButton(11, "X", guiHandler, 170, 138, 20, 20, BTN_BLACK, BTN_W, BTN_H);
+        guiHandler.modules.add(cancelResearchBtn);
+
         craftingQueueInventorySlots = new ArrayList<>();
         for (int y = 0; y < 4; y++) {
             for (int x = 0; x < 4; x++) {
@@ -513,6 +517,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 researchProgress.setProgressAndSync((double) itemsCollected / total);
             }
             researchProgress.setIsEnabledAndBroadcastUpdate(currentResearch != null);
+            cancelResearchBtn.setIsEnabledAndBroadcastUpdate(currentResearch != null);
 
             if (customErrorTimeout > 0)
                 infoText.setTextAndSync(customErrorString);
@@ -643,6 +648,10 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                     researcher.homePosition = getBlockPos();
                     researcherUUID = researcher.getUUID();
                 }
+            }
+            if (btn == 11) {
+                // stop research
+                currentResearch = null;
             }
             setChanged();
         }
