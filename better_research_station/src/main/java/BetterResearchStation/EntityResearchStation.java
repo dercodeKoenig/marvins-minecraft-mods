@@ -412,7 +412,8 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         openResearchMenuButton.color = 0xffffffff;
         guiHandler.modules.add(openResearchMenuButton);
 
-        cancelResearchBtn = new guiModuleButton(11, "X", guiHandler, 170, 138, 20, 20, BTN_BLACK, BTN_W, BTN_H);
+        cancelResearchBtn = new guiModuleButton(11, "x", guiHandler, 171, 138, 16, 16, BTN_BLACK, BTN_W, BTN_H);
+        cancelResearchBtn.color=0xffffffff;
         guiHandler.modules.add(cancelResearchBtn);
 
         craftingQueueInventorySlots = new ArrayList<>();
