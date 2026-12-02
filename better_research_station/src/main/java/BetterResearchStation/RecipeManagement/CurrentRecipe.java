@@ -11,7 +11,6 @@ import net.minecraft.world.item.ItemStack;
 import java.util.*;
 
 public class CurrentRecipe {
-    public static final int MAX_STEP_CHUNK = 32;
 
     public String id = ""; // research id
     public List<RecipePart> inputChain = new ArrayList<>(); // generate a chain of remaining inputs to consume in specific order
@@ -59,9 +58,9 @@ public class CurrentRecipe {
         currentAction = ResearcherNPC.Action.READ_BOOK;
     }
 
-    public void addCollectedItem(ItemStack collected){
-        for(ItemStack i : collectedItems){
-            if(ItemStack.isSameItemSameComponents(collected,i)){
+    public void addCollectedItem(ItemStack collected) {
+        for (ItemStack i : collectedItems) {
+            if (ItemStack.isSameItemSameComponents(collected, i)) {
                 i.grow(collected.getCount());
                 return;
             }
@@ -110,7 +109,13 @@ public class CurrentRecipe {
                 break;
             }
 
-            int chunkSize = new Random().nextInt((int) (MAX_STEP_CHUNK * ResearchRecipeManager.get(id).durationFactor)) + 1;
+            int baseAmount = 0;
+            for (RecipePart req : requirements) {
+                if (req.id.equals(chosenPoolStack.id)) {
+                    baseAmount = req.amount;
+                }
+            }
+            int chunkSize = new Random().nextInt((int) (baseAmount * ResearchRecipeManager.get(id).durationFactor)) + 1;
             chunkSize = Math.min(chosenPoolStack.amount, chunkSize);
 
             inputChain.add(new RecipePart(chosenPoolStack.id, chunkSize));
