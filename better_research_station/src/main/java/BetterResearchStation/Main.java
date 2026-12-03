@@ -1,5 +1,6 @@
 package BetterResearchStation;
 
+import ARLib.network.SimpleNetworkPacket;
 import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
 import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -10,6 +11,7 @@ import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 
 import static BetterResearchStation.Registry.*;
@@ -22,6 +24,7 @@ public class Main {
 
     public Main(IEventBus modEventBus, ModContainer modContaine) {
         NeoForge.EVENT_BUS.addListener(Main::addReloadListener);
+        NeoForge.EVENT_BUS.addListener(Main::onDatapackSync);
 
         if (FMLLoader.getDist().isClient()) {
             modEventBus.addListener(ClientSetup::registerEntityRenderers);
@@ -33,6 +36,9 @@ public class Main {
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
         ENTITIES.register(modEventBus);
+
+        SimpleNetworkPacket.registerReceiver(ResearchRecipeManager.PACKET_ID, ResearchRecipeManager.INSTANCE);
+        SimpleNetworkPacket.registerReceiver(CraftingRecipeManager.PACKET_ID, CraftingRecipeManager.INSTANCE);
     }
 
     public static void entityAttributeCreation(EntityAttributeCreationEvent event) {
@@ -42,6 +48,11 @@ public class Main {
     public static void addReloadListener(AddReloadListenerEvent e) {
         e.addListener(ResearchRecipeManager.INSTANCE);
         e.addListener(CraftingRecipeManager.INSTANCE);
+    }
+
+    public static void onDatapackSync(OnDatapackSyncEvent event) {
+        CraftingRecipeManager.INSTANCE.syncRecipesToPlayer(event.getPlayer());
+        ResearchRecipeManager.INSTANCE.syncRecipesToPlayer(event.getPlayer());
     }
 
     public static void addCreative(BuildCreativeModeTabContentsEvent e) {

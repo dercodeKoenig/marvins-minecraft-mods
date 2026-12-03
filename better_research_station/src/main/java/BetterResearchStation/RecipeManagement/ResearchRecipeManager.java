@@ -1,16 +1,22 @@
 package BetterResearchStation.RecipeManagement;
 
+import ARLib.network.SimpleNetworkPacket;
 import ARLib.utils.RecipePart;
+import BetterResearchStation.Main;
 import com.google.gson.*;
+import com.google.gson.reflect.TypeToken;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.*;
 
-public class ResearchRecipeManager extends SimpleJsonResourceReloadListener {
+public class ResearchRecipeManager extends SimpleJsonResourceReloadListener implements SimpleNetworkPacket.SimpleNetworkDataReceiver {
+    public static final String PACKET_ID = Main.MODID + "_ResearchRecipeManager";
     public static final ResearchRecipeManager INSTANCE = new ResearchRecipeManager();
 
     private Map<String, ResearchRecipe> research_recipes = new HashMap<>();
@@ -62,5 +68,20 @@ public class ResearchRecipeManager extends SimpleJsonResourceReloadListener {
             }
         });
         research_recipes = new HashMap<>(loaded);
+    }
+
+    public void readClient(String data) {
+        TypeToken<List<ResearchRecipe>> t = new TypeToken<>() {};
+        Map<String, ResearchRecipe> new_recipes = new HashMap<>();
+        for (ResearchRecipe r : new Gson().fromJson(data, t)) {
+            new_recipes.put(r.id, r);
+        }
+        research_recipes = new_recipes;
+        System.out.println("client synced " + research_recipes.size() + " research recipes");
+    }
+
+    public void syncRecipesToPlayer(ServerPlayer p) {
+        String data = new Gson().toJson(research_recipes.values());
+        PacketDistributor.sendToPlayer(p, new SimpleNetworkPacket(PACKET_ID, data));
     }
 }

@@ -285,7 +285,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                     int x = n % itemsInRow * 20 + baseX;
                     int y = n / itemsInRow * 20 + baseY;
                     if (r.dependency != null && r.dependency.equals(selectedId)) {
-                        detailsContainer.modules.add(new guiModuleItemPreview(guiHandler, x, y, new ItemStack(r.target)));
+                        detailsContainer.modules.add(new guiModuleItemPreview(guiHandler, x, y, new ItemStack(r.getItem())));
                         n++;
                     }
                 }
@@ -360,7 +360,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         List<String> sortedRecipeIds = new ArrayList<>(CraftingRecipeManager.all());
         sortedRecipeIds.sort(Comparator.comparingInt((recipeId) -> {
             for (int i = 0; i < allItems.size(); i++) {
-                if (allItems.get(i).getItem().equals(CraftingRecipeManager.get(recipeId).target)) {
+                if (allItems.get(i).getItem().equals(CraftingRecipeManager.get(recipeId).getItem())) {
                     return i;
                 }
             }
@@ -377,7 +377,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 int y = yBase + n / numXSlots * 18;
                 n++;
                 CraftingRecipe r = CraftingRecipeManager.get(recipeId);
-                guiModuleItemPreview slot1 = new guiModuleItemPreview(guiHandlerCraftingView, x, y, new ItemStack(r.target));
+                guiModuleItemPreview slot1 = new guiModuleItemPreview(guiHandlerCraftingView, x, y, new ItemStack(r.getItem()));
                 guiModuleImage slot2 = new guiModuleImage(guiHandlerCraftingView, x, y, 18, 18, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/slot.png"), 18, 18) {
                     public void client_onMouseClick(double mx, double my, int button) {
                         if (this.isEnabled) {
@@ -405,7 +405,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 int baseY = 30;
 
                 //title
-                detailsContainer.modules.add(new guiModuleText(id++, selected.target.getName(new ItemStack(selected.target)).getString(), guiHandler, baseX, baseY - 25, 0xFF000000, false));
+                detailsContainer.modules.add(new guiModuleText(id++, selected.getItem().getName(new ItemStack(selected.getItem())).getString(), guiHandler, baseX, baseY - 25, 0xFF000000, false));
 
                 // requirements
                 int ty = baseY;
@@ -577,7 +577,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
     public List<ItemStack> getStackedCraftingOrders() {
         HashMap<Item, Integer> stacks = new HashMap<>();
         for (CurrentRecipe r : currentCraftingQueue) {
-            Item target = CraftingRecipeManager.get(r.id).target;
+            Item target = CraftingRecipeManager.get(r.id).getItem();
             stacks.putIfAbsent(target, 0);
             stacks.put(target, stacks.get(target) + 1);
         }

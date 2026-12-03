@@ -1,22 +1,25 @@
 package BetterResearchStation.RecipeManagement;
 
+import ARLib.network.SimpleNetworkPacket;
 import ARLib.utils.RecipePart;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonSyntaxException;
+import BetterResearchStation.Main;
+import com.google.gson.*;
+import com.google.gson.reflect.TypeToken;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.*;
 
-public class CraftingRecipeManager extends SimpleJsonResourceReloadListener {
+public class CraftingRecipeManager extends SimpleJsonResourceReloadListener implements SimpleNetworkPacket.SimpleNetworkDataReceiver {
+    public static final String PACKET_ID = Main.MODID + "_CraftingRecipeManager";
     public static final CraftingRecipeManager INSTANCE = new CraftingRecipeManager();
 
     private Map<String, CraftingRecipe> crafting_recipes = new HashMap<>();
@@ -35,7 +38,7 @@ public class CraftingRecipeManager extends SimpleJsonResourceReloadListener {
 
     public static String getIdFor(Item item) {
         for (CraftingRecipe i : INSTANCE.crafting_recipes.values()) {
-            if (i.target.equals(item)) {
+            if (i.getItem().equals(item)) {
                 return i.id;
             }
         }
@@ -44,14 +47,14 @@ public class CraftingRecipeManager extends SimpleJsonResourceReloadListener {
 
     private static CraftingRecipe parse(JsonObject json) {
         CraftingRecipe goal = new CraftingRecipe();
-        goal.target = BuiltInRegistries.ITEM.get(ResourceLocation.parse(GsonHelper.getAsString(json, "target")));
+        goal.targetItemId = GsonHelper.getAsString(json, "target");
         if (json.has("dependency")) {
             goal.dependency = GsonHelper.getAsString(json, "dependency");
         }
         for (JsonElement e : GsonHelper.getAsJsonArray(json, "requirements")) {
             goal.requirements.add(RecipePart.loadFromString(e.getAsString()));
         }
-        goal.speedFactor = GsonHelper.getAsFloat(json, "speedfactor",goal.speedFactor);
+        goal.speedFactor = GsonHelper.getAsFloat(json, "speedfactor", goal.speedFactor);
         if (json.has("exclude_from_crafting_animation")) {
             for (JsonElement e : GsonHelper.getAsJsonArray(json, "exclude_from_crafting_animation")) {
                 goal.excludeFromCraftingAnimation.add(e.getAsString());
@@ -68,12 +71,28 @@ public class CraftingRecipeManager extends SimpleJsonResourceReloadListener {
                 System.out.println("loading crafting recipe " + id);
                 CraftingRecipe r = parse(GsonHelper.convertToJsonObject(element, id.toString()));
                 r.id = id.toString();
-                if (getIdFor(r.target) != null)
+                if (getIdFor(r.getItem()) != null)
                     throw new RuntimeException("target item for " + r.id + "is already defined in another recipe");
                 crafting_recipes.put(r.id, r);
             } catch (Exception e) {
                 System.out.println(e.getMessage());
             }
         });
+    }
+
+    public void readClient(String data) {
+        TypeToken<List<CraftingRecipe>> t = new TypeToken<>() {
+        };
+        Map<String, CraftingRecipe> new_recipes = new HashMap<>();
+        for (CraftingRecipe r : new Gson().fromJson(data, t)) {
+            new_recipes.put(r.id, r);
+        }
+        crafting_recipes = new_recipes;
+        System.out.println("client synced " + crafting_recipes.size() + " crafting recipes");
+    }
+
+    public void syncRecipesToPlayer(ServerPlayer p) {
+        String data = new Gson().toJson(crafting_recipes.values());
+        PacketDistributor.sendToPlayer(p, new SimpleNetworkPacket(PACKET_ID, data));
     }
 }
