@@ -16,7 +16,9 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedList;
 import java.util.List;
 
 public class CraftingGoal extends Goal {
@@ -167,19 +169,21 @@ public class CraftingGoal extends Goal {
             return;
         }
         BlockPos p = NpcUtils.sortBlockPosByDistanceToVec(station.knownCraftingTables, npc.position()).getFirst();
-        List<ItemStack> recipeInputs = c.collectedItems;
+        List<String> excludes = CraftingRecipeManager.get(c.id).excludeFromCraftingAnimation;
+        List<ItemStack> craftingInputs = c.collectedItems.stream().filter(i -> excludes.stream().noneMatch(s -> ItemUtils.matches(s, i))).toList();
+
         if (npc.moveTo(p.below(), 3, 0.9f)) {
             npc.getLookControl().setLookAt(p.getCenter().add(0, 0.5, 0));
             npc.lookAt(EntityAnchorArgument.Anchor.FEET, p.getCenter());
             if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
-                if (Math.random() < 0.3)
+                if (Math.random() < CraftingRecipeManager.get(c.id).speedFactor)
                     setAction(ResearcherNPC.Action.FINALIZE);
                 else
                     setAction(ResearcherNPC.Action.READ_BOOK);
                 return;
             }
             if (busyTicks == 0) {
-                NpcUtils.useCraftingTableAnimationTick(npc, recipeInputs, p);
+                NpcUtils.useCraftingTableAnimationTick(npc, craftingInputs, p);
                 busyTicks = npc.level().random.nextIntBetweenInclusive(5, 15);
             }
         } else {
@@ -187,7 +191,7 @@ public class CraftingGoal extends Goal {
             ItemStack offHand = npc.getItemInHand(InteractionHand.OFF_HAND);
             boolean mainHandValid = false;
             boolean offHandValid = false;
-            for (ItemStack s : recipeInputs) {
+            for (ItemStack s : craftingInputs) {
                 if (ItemStack.isSameItemSameComponents(s, mainHand))
                     mainHandValid = true;
                 if (ItemStack.isSameItemSameComponents(s, offHand))

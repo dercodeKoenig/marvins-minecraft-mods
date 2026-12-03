@@ -51,6 +51,12 @@ public class CraftingRecipeManager extends SimpleJsonResourceReloadListener {
         for (JsonElement e : GsonHelper.getAsJsonArray(json, "requirements")) {
             goal.requirements.add(RecipePart.loadFromString(e.getAsString()));
         }
+        goal.speedFactor = GsonHelper.getAsFloat(json, "speedfactor",goal.speedFactor);
+        if (json.has("exclude_from_crafting_animation")) {
+            for (JsonElement e : GsonHelper.getAsJsonArray(json, "exclude_from_crafting_animation")) {
+                goal.excludeFromCraftingAnimation.add(e.getAsString());
+            }
+        }
         return goal;
     }
 

@@ -1,0 +1,12 @@
+{
+  "target": "adv_rocketry:space_station_assembler",
+  "dependency": "rocket_assembler",
+  "requirements": [
+    "minecraft:iron_block:1",
+    "c:ingots/gold:1"
+  ],
+  "exclude_from_crafting_animation": [
+    "c:ingots/gold"
+  ],
+  "speedfactor": 0.8
+}

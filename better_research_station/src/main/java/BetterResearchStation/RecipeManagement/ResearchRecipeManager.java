@@ -2,14 +2,11 @@ package BetterResearchStation.RecipeManagement;
 
 import ARLib.utils.RecipePart;
 import com.google.gson.*;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
 
@@ -34,7 +31,6 @@ public class ResearchRecipeManager extends SimpleJsonResourceReloadListener {
         ResearchRecipe goal = new ResearchRecipe();
         goal.id = GsonHelper.getAsString(json, "id");
         goal.name = GsonHelper.getAsString(json, "name");
-
         if (json.has("dependencies")) {
             for (JsonElement e : GsonHelper.getAsJsonArray(json, "dependencies")) {
                 goal.dependencies.add(e.getAsString());
@@ -43,7 +39,12 @@ public class ResearchRecipeManager extends SimpleJsonResourceReloadListener {
         for (JsonElement e : GsonHelper.getAsJsonArray(json, "requirements")) {
             goal.requirements.add(RecipePart.loadFromString(e.getAsString()));
         }
-        goal.durationFactor = GsonHelper.getAsFloat(json, "duration_factor");
+        goal.speedfactor = GsonHelper.getAsFloat(json, "speedfactor", goal.speedfactor);
+        if (json.has("exclude_from_crafting_animation")) {
+            for (JsonElement e : GsonHelper.getAsJsonArray(json, "exclude_from_crafting_animation")) {
+                goal.excludeFromCraftingAnimation.add(e.getAsString());
+            }
+        }
 
         return goal;
     }

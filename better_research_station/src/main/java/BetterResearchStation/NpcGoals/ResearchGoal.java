@@ -4,6 +4,7 @@ package BetterResearchStation.NpcGoals;
 import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
 import BetterResearchStation.*;
+import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
 import BetterResearchStation.RecipeManagement.CurrentRecipe;
 import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -24,6 +25,9 @@ import java.util.*;
 import static BetterResearchStation.NpcUtils.knockbackOnlyCalculator;
 
 public class ResearchGoal extends Goal {
+
+
+    // TODO; implement take notes action and replace finalize with it. improve animation
 
     public ResearcherNPC npc;
     int busyTicks;
@@ -62,7 +66,7 @@ public class ResearchGoal extends Goal {
     }
 
     public void selectRandomNextAction() {
-        boolean shouldAdvanceStep = Math.random() < ResearchRecipeManager.get(getCurrentResearch().id).durationFactor;
+        boolean shouldAdvanceStep = Math.random() < ResearchRecipeManager.get(getCurrentResearch().id).speedfactor;
         if (shouldAdvanceStep) {
             if (!getCurrentResearch().inputChain.isEmpty())
                 setAction(ResearcherNPC.Action.COLLECT_MATERIALS);
@@ -220,7 +224,9 @@ public class ResearchGoal extends Goal {
             return;
         }
         BlockPos p = NpcUtils.sortBlockPosByDistanceToVec(station.knownCraftingTables, npc.position()).getFirst();
-        List<ItemStack> recipeInputs = c.collectedItems;
+        List<String> excludes = ResearchRecipeManager.get(c.id).excludeFromCraftingAnimation;
+        List<ItemStack> craftingInputs = c.collectedItems.stream().filter(i -> excludes.stream().noneMatch(s -> ItemUtils.matches(s, i))).toList();
+
         if (npc.moveTo(p.below(), 3, 0.9f)) {
             npc.getLookControl().setLookAt(p.getCenter().add(0, 0.5, 0));
             npc.lookAt(EntityAnchorArgument.Anchor.FEET, p.getCenter());
@@ -229,7 +235,7 @@ public class ResearchGoal extends Goal {
                 return;
             }
             if (busyTicks == 0) {
-                NpcUtils.useCraftingTableAnimationTick(npc, recipeInputs, p);
+                NpcUtils.useCraftingTableAnimationTick(npc, craftingInputs, p);
                 if (Math.random() < 0.02) {
                     npc.level().explode(
                             null,
@@ -254,7 +260,7 @@ public class ResearchGoal extends Goal {
             ItemStack offHand = npc.getItemInHand(InteractionHand.OFF_HAND);
             boolean mainHandValid = false;
             boolean offHandValid = false;
-            for (ItemStack s : recipeInputs){
+            for (ItemStack s : craftingInputs){
                 if(ItemStack.isSameItemSameComponents(s, mainHand))
                     mainHandValid = true;
                 if(ItemStack.isSameItemSameComponents(s, offHand))

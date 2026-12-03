@@ -4,5 +4,6 @@
   "requirements": [
     "minecraft:iron_block:1",
     "c:ingots/gold:1"
-  ]
+  ],
+  "speedfactor": 0.8
 }

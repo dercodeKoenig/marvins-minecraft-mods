@@ -115,7 +115,7 @@ public class CurrentRecipe {
                     baseAmount = req.amount;
                 }
             }
-            int chunkSize = new Random().nextInt((int) (baseAmount * ResearchRecipeManager.get(id).durationFactor * requirements.size())) + 1;
+            int chunkSize = new Random().nextInt((int) (baseAmount * ResearchRecipeManager.get(id).speedfactor * requirements.size())) + 1;
             chunkSize = Math.min(chosenPoolStack.amount, chunkSize);
 
             inputChain.add(new RecipePart(chosenPoolStack.id, chunkSize));

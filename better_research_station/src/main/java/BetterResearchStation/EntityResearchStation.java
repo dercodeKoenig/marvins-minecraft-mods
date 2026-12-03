@@ -354,7 +354,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         guiHandlerCraftingView.modules.add(itemSlotContainer);
 
         int id = 0;
-        
+
         CreativeModeTabs.tryRebuildTabContents(FeatureFlags.DEFAULT_FLAGS, false, level.registryAccess());
         List<ItemStack> allItems = new ArrayList<>(CreativeModeTabs.searchTab().getDisplayItems());
         List<String> sortedRecipeIds = new ArrayList<>(CraftingRecipeManager.all());

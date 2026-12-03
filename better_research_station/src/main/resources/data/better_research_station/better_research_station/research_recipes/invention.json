@@ -3,7 +3,12 @@
   "name": "Invention",
   "dependencies": [],
   "requirements": [
-    "minecraft:string:4"
+    "minecraft:string:4",
+    "minecraft:paper:4",
+    "minecraft:torch:16"
+  ],
+  "exclude_from_crafting_animation": [
+    "minecraft:torch"
   ],
   "duration_factor": 0.3
 }

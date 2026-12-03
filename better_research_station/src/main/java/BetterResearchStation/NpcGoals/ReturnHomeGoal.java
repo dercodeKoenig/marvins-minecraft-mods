@@ -25,8 +25,7 @@ public class ReturnHomeGoal extends Goal {
 
     public void start() {
         if (npc.homePosition != null) {
-            Vec3 home = npc.homePosition.getCenter();
-            npc.getNavigation().moveTo(home.x, home.y, home.z, 5, 1);
+            npc.moveTo(npc.homePosition, 5, 0.9f);
         }
     }
 
