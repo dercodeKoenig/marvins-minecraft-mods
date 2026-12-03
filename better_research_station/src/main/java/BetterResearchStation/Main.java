@@ -3,6 +3,7 @@ package BetterResearchStation;
 import ARLib.network.SimpleNetworkPacket;
 import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
 import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -51,9 +52,9 @@ public class Main {
     }
 
     public static void onDatapackSync(OnDatapackSyncEvent event) {
-        if (event.getPlayer() != null) {
-            CraftingRecipeManager.INSTANCE.syncRecipesToPlayer(event.getPlayer());
-            ResearchRecipeManager.INSTANCE.syncRecipesToPlayer(event.getPlayer());
+        for (ServerPlayer p : event.getPlayerList().getPlayers()) {
+            CraftingRecipeManager.INSTANCE.syncRecipesToPlayer(p);
+            ResearchRecipeManager.INSTANCE.syncRecipesToPlayer(p);
         }
     }
 
