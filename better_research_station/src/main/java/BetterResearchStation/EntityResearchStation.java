@@ -306,7 +306,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
                 for (String r : selected.dependencies) {
                     if (!ResearchBook.isResearchComplete(r, book)) {
-                        detailsContainer.modules.add(new guiModuleText(id++, r, guiHandler, baseX, ty + 3, 0xFF000000, false));
+                        detailsContainer.modules.add(new guiModuleText(id++, ResearchRecipeManager.get(r).name, guiHandler, baseX, ty + 3, 0xFF000000, false));
                         guiModuleButton btn1 = new guiModuleButton(id++, "?", guiHandler, baseX + 120, ty, 12, 12, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/btn.png"), 10, 10) {
                             @Override
                             public void onButtonClicked() {
@@ -315,7 +315,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                         };
                         btn1.color = 0xFFFFFFFF;
                         detailsContainer.modules.add(btn1);
-                        ty += 10;
+                        ty += 13;
                     }
                 }
 
