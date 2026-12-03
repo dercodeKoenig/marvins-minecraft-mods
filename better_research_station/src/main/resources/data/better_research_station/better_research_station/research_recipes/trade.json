@@ -1,7 +1,7 @@
 {
   "id": "trade",
   "name": "Trade",
-  "dependencies": [],
+  "dependencies": ["invention"],
   "requirements": [
     "minecraft:string:8",
     "minecraft:coal:16",
