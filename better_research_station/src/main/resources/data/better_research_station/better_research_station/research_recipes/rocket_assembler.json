@@ -1,7 +1,7 @@
 {
   "id": "rocket_assembler",
   "name": "Building a Rocket",
-  "dependencies": ["invention"],
+  "dependencies": ["trade", "invention"],
   "requirements": [
     "c:dusts/redstone:32",
     "minecraft:diamond:4"
