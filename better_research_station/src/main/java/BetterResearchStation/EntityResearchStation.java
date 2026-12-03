@@ -29,6 +29,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -352,7 +354,8 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         guiHandlerCraftingView.modules.add(itemSlotContainer);
 
         int id = 0;
-
+        
+        CreativeModeTabs.tryRebuildTabContents(FeatureFlags.DEFAULT_FLAGS, false, level.registryAccess());
         List<ItemStack> allItems = new ArrayList<>(CreativeModeTabs.searchTab().getDisplayItems());
         List<String> sortedRecipeIds = new ArrayList<>(CraftingRecipeManager.all());
         sortedRecipeIds.sort(Comparator.comparingInt((recipeId) -> {
@@ -365,8 +368,8 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         }));
 
         int yBase = 5;
-        int xBase = 10;
-        int numXSlots = 6;
+        int xBase = 0;
+        int numXSlots = 8;
         int n = 0;
         for (String recipeId : sortedRecipeIds) {
             if (ResearchBook.isUnlockedForCrafting(recipeId, book)) {
@@ -420,7 +423,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 ty += (n / itemsInRow + 1) * 18;
 
                 ty += 10;
-                guiModuleButton craftBtn = new guiModuleDefaultButton(id++, "+", guiHandlerResearchView, baseX, ty, 50, 16) {
+                guiModuleButton craftBtn = new guiModuleButton(id++, "+", guiHandlerResearchView, baseX, ty, 50, 16, BTN_BLACK, BTN_W, BTN_H) {
                     @Override
                     public void onButtonClicked() {
                         CompoundTag info = new CompoundTag();
@@ -430,7 +433,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                     }
                 };
                 detailsContainer.modules.add(craftBtn);
-                guiModuleButton removeCraftBtn = new guiModuleDefaultButton(id++, "-", guiHandlerResearchView, baseX + 60, ty, 50, 16) {
+                guiModuleButton removeCraftBtn = new guiModuleButton(id++, "-", guiHandlerResearchView, baseX + 60, ty, 50, 16, BTN_BLACK, BTN_W, BTN_H) {
                     @Override
                     public void onButtonClicked() {
                         CompoundTag info = new CompoundTag();
@@ -536,9 +539,9 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 int targetSlot = x + y * 4;
                 guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(100 + targetSlot, craftingQueueInventory, targetSlot, -1, -1, guiHandler, 10 + 20 * x, 35 + 20 * y) {
                     public void client_onMouseClick(double mx, double my, int button) {
-                        if (this.isEnabled) {
+                        ItemStack current = client_getItemStackToRender();
+                        if (this.isEnabled && !current.isEmpty()) {
                             if (this.isMouseOver(mx, my, this.onGuiX, this.onGuiY, this.w, this.h)) {
-                                ItemStack current = client_getItemStackToRender();
                                 CompoundTag info = new CompoundTag();
                                 info.putString("remove_queue", CraftingRecipeManager.getIdFor(current.getItem()));
                                 this.guiHandler.sendToServer(info);
@@ -625,8 +628,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
             List<ItemStack> queue = getStackedCraftingOrders();
             for (int i = 0; i < craftingQueueInventory.getSlots(); i++) {
-                if (i < queue.size())
-                    craftingQueueInventory.setStackInSlot(i, queue.get(i));
+                if (i < queue.size()) craftingQueueInventory.setStackInSlot(i, queue.get(i));
                 else craftingQueueInventory.setStackInSlot(i, ItemStack.EMPTY);
                 craftingQueueInventorySlots.get(i).setIsEnabledAndBroadcastUpdate(researcher != null);
             }
