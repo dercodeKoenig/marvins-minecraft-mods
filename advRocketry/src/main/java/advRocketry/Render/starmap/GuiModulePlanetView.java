@@ -6,7 +6,7 @@ import advRocketry.Dimension.Dimension;
 import advRocketry.Dimension.DimensionManager;
 import advRocketry.Dimension.PlanetDimension;
 import advRocketry.Render.SkyRenderer;
-import advRocketry.Render.shaderUtils;
+import advRocketry.Render.Static;
 import advRocketry.Utils.CelestialUtils;
 import advRocketry.Utils.ClientUtils;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -25,7 +25,6 @@ import org.lwjgl.opengl.GL30;
 import java.util.Objects;
 
 import static advRocketry.Render.SkyRenderer.*;
-import static net.minecraft.client.renderer.RenderStateShard.NO_DEPTH_TEST;
 
 public class GuiModulePlanetView extends GuiModuleBase {
     public int w;
@@ -211,7 +210,7 @@ public class GuiModulePlanetView extends GuiModuleBase {
         // blit extract bright regions
         bloomExtractBrightTarget.bindWrite(true);
         RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT | GL30.GL_DEPTH_BUFFER_BIT, false);
-        RenderSystem.setShader(shaderUtils::getBlitExtractBrightShader);
+        RenderSystem.setShader(Static::getBlitExtractBrightShader);
         shader = RenderSystem.getShader();
         shader.setSampler("frame", PlanetsAndStarsTarget.getColorTextureId());
         shader.getUniform("threshold").set(1f);
@@ -221,7 +220,7 @@ public class GuiModulePlanetView extends GuiModuleBase {
         shader.clear();
 
         // blit blur
-        RenderSystem.setShader(shaderUtils::getBlitBlurShader);
+        RenderSystem.setShader(Static::getBlitBlurShader);
         shader = RenderSystem.getShader();
 
         bloomBlurHorizontal.bindWrite(true);
@@ -248,7 +247,7 @@ public class GuiModulePlanetView extends GuiModuleBase {
 
         Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
         RenderSystem.clear(GL30.GL_DEPTH_BUFFER_BIT, false); // always render on top
-        RenderSystem.setShader(shaderUtils::getBlitPostProcessingShader);
+        RenderSystem.setShader(Static::getBlitPostProcessingShader);
         shader = RenderSystem.getShader();
         shader.setSampler("Frame", PlanetsAndStarsTarget.getColorTextureId());
         shader.setSampler("Bloom", bloomBlurVertical.getColorTextureId());

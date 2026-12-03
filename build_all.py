@@ -12,15 +12,13 @@ MOD_FOLDERS = [
     "advRocketry",
     "aos_basic_fluid",
     "aos_core",
-    #"ar_machines",
+    "better_research_station",
     "aos_workshop_expansion",
     "aw_generators",
-    #"aw_npc",
     "aw_vehicles",
-    #"aw_worksite",
     "better_pipes",
     "finite_water",
-    #"research_station",
+    "research_station",
 ]
 
 
