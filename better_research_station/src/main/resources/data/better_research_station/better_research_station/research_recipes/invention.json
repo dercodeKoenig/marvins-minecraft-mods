@@ -1,7 +1,7 @@
 {
   "id": "invention",
   "name": "Invention",
-  "dependencies": [],
+  "dependencies": ["trade"],
   "requirements": [
     "minecraft:string:4",
     "minecraft:paper:4",
