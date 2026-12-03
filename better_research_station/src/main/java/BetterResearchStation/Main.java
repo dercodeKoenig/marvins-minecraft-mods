@@ -51,8 +51,10 @@ public class Main {
     }
 
     public static void onDatapackSync(OnDatapackSyncEvent event) {
-        CraftingRecipeManager.INSTANCE.syncRecipesToPlayer(event.getPlayer());
-        ResearchRecipeManager.INSTANCE.syncRecipesToPlayer(event.getPlayer());
+        if (event.getPlayer() != null) {
+            CraftingRecipeManager.INSTANCE.syncRecipesToPlayer(event.getPlayer());
+            ResearchRecipeManager.INSTANCE.syncRecipesToPlayer(event.getPlayer());
+        }
     }
 
     public static void addCreative(BuildCreativeModeTabContentsEvent e) {
