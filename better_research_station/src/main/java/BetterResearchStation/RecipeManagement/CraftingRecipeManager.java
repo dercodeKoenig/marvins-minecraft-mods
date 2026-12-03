@@ -33,6 +33,15 @@ public class CraftingRecipeManager extends SimpleJsonResourceReloadListener {
         return INSTANCE.crafting_recipes.get(id);
     }
 
+    public static String getIdFor(Item item) {
+        for (CraftingRecipe i : INSTANCE.crafting_recipes.values()) {
+            if (i.target.equals(item)) {
+                return i.id;
+            }
+        }
+        return null;
+    }
+
     private static CraftingRecipe parse(JsonObject json) {
         CraftingRecipe goal = new CraftingRecipe();
         goal.target = BuiltInRegistries.ITEM.get(ResourceLocation.parse(GsonHelper.getAsString(json, "target")));
@@ -47,17 +56,18 @@ public class CraftingRecipeManager extends SimpleJsonResourceReloadListener {
 
     @Override
     protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager rm, ProfilerFiller profiler) {
-        Map<String, CraftingRecipe> loaded = new HashMap<>();
+        crafting_recipes.clear();
         files.forEach((id, element) -> {
             try {
                 System.out.println("loading crafting recipe " + id);
                 CraftingRecipe r = parse(GsonHelper.convertToJsonObject(element, id.toString()));
                 r.id = id.toString();
-                loaded.put(r.id, r);
+                if (getIdFor(r.target) != null)
+                    throw new RuntimeException("target item for " + r.id + "is already defined in another recipe");
+                crafting_recipes.put(r.id, r);
             } catch (Exception e) {
                 System.out.println(e.getMessage());
             }
         });
-        crafting_recipes = new HashMap<>(loaded);
     }
 }

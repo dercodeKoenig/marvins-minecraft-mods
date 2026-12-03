@@ -1,12 +1,4 @@
 package BetterResearchStation.RecipeManagement;
-// TODO: entirely rework this
-//         split into research and crafting
-//          every research can unlock multiple crafting recipes
-//          have a better item selection window with groups and ordering
-//          split gui in 2 halfs, left the queue, right the required items for crafting
-//          return the better research book gui with available researches left and requirements / unlocked items / researches on the right
-//          simplify research view using a blockentity gui manager
-//          add crafting params like speedfactor
 
 import ARLib.utils.RecipePart;
 import com.google.gson.*;

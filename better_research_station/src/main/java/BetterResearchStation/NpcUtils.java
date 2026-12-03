@@ -67,7 +67,8 @@ public class NpcUtils {
                 npc.playSound(SoundEvents.WOOD_HIT, 1F, npc.getVoicePitch());
             if (Math.random() < 0.7) {
                 ItemStack target = possibleInputs.get(npc.level().random.nextInt(possibleInputs.size()));
-                npc.setItemInHand(InteractionHand.MAIN_HAND, target);
+                if(!target.getItem().equals(npc.getItemInHand(InteractionHand.OFF_HAND).getItem()))
+                    npc.setItemInHand(InteractionHand.MAIN_HAND, target);
             }
         } else {
             npc.swing(InteractionHand.OFF_HAND);
@@ -75,7 +76,8 @@ public class NpcUtils {
                 npc.playSound(SoundEvents.ANVIL_HIT, 1F, npc.getVoicePitch());
             if (Math.random() < 0.7) {
                 ItemStack target = possibleInputs.get(npc.level().random.nextInt(possibleInputs.size()));
-                npc.setItemInHand(InteractionHand.OFF_HAND, target);
+                if(!target.getItem().equals(npc.getItemInHand(InteractionHand.MAIN_HAND).getItem()))
+                    npc.setItemInHand(InteractionHand.OFF_HAND, target);
             }
         }
         if (Math.random() < 0.1) {

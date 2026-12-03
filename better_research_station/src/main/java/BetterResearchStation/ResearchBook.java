@@ -41,6 +41,16 @@ public class ResearchBook extends Item {
         return true;
     }
 
+    public static boolean hasDependenciesFilledForViewing(String id, ItemStack stack) {
+        List<String> dependencies = ResearchRecipeManager.get(id).dependencies;
+        if (dependencies.isEmpty()) return true;
+        for (String i : dependencies) {
+            if (hasDependenciesFilledForResearch(i, stack))
+                return true;
+        }
+        return false;
+    }
+
     public static boolean isUnlockedForCrafting(String id, ItemStack stack) {
         String dependency = CraftingRecipeManager.get(id).dependency;
         if (dependency != null && !isResearchComplete(dependency, stack))

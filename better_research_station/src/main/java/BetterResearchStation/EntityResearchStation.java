@@ -10,6 +10,9 @@ import ARLib.network.PacketBlockEntity;
 import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
 import BetterResearchStation.RecipeManagement.*;
+import com.mojang.blaze3d.platform.InputConstants;
+import it.unimi.dsi.fastutil.ints.IntComparator;
+import it.unimi.dsi.fastutil.ints.IntComparators;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -24,7 +27,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.FireworkExplosion;
@@ -62,16 +68,14 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
     public Set<BlockPos> tmp_knownSkyVisiblePositions;
     public FloodscanBlockSearch floodscanBlockSearch;
 
-
     public UUID researcherUUID;
     public ItemStackHandler hireResearcherPaymentInventory;
     public ItemStackHandler researchBookInventory;
 
     public CurrentRecipe currentResearch;
-    public List<CurrentRecipe> currentCraftingQueue;
+    public List<CurrentRecipe> currentCraftingQueue; // TODO: stack same item recipes together in gui and allow bulk crafting
     public ItemStackHandler requirementsInventory;
     public ItemStackHandler craftingQueueInventory;
-
 
     public GuiHandlerBlockEntity guiHandler; // main gui handler
     public EmptyGuiHandler guiHandlerResearchView;
@@ -90,6 +94,9 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
     guiModuleButton openResearchMenuButton;
     guiModuleButton openCraftingMenuButton;
     guiModuleButton cancelResearchBtn;
+
+    guiModuleText pendingOrdersText;
+    String selectedForCraftingId;
 
     public EntityResearchStation(BlockPos pos, BlockState state) {
         super(ENTITY_RESEARCH_STATION.get(), pos, state);
@@ -119,13 +126,11 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 // check crafting stations at y
                 for (int x = -1; x <= 1; x++) {
                     BlockPos target = pos.offset(x, 0, 0);
-                    if (l.getBlockState(target).is(Blocks.CRAFTING_TABLE))
-                        tmp_knownCraftingTables.add(target);
+                    if (l.getBlockState(target).is(Blocks.CRAFTING_TABLE)) tmp_knownCraftingTables.add(target);
                 }
                 for (int z = -1; z <= 1; z++) {
                     BlockPos target = pos.offset(0, 0, z);
-                    if (l.getBlockState(target).is(Blocks.CRAFTING_TABLE))
-                        tmp_knownCraftingTables.add(target);
+                    if (l.getBlockState(target).is(Blocks.CRAFTING_TABLE)) tmp_knownCraftingTables.add(target);
                 }
                 // check if nearby blocks can see sky
                 boolean allCanSeeSky = true;
@@ -137,8 +142,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                         }
                     }
                 }
-                if (allCanSeeSky)
-                    tmp_knownSkyVisiblePositions.add(pos);
+                if (allCanSeeSky) tmp_knownSkyVisiblePositions.add(pos);
             }
         };
 
@@ -149,8 +153,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 if (state.is(RESEARCH_STATION.get())) {
                     if (getStackInSlot(0).isEmpty())
                         level.setBlock(getBlockPos(), state.setValue(ResearchStation.HAS_BOOK, false), 3);
-                    else
-                        level.setBlock(getBlockPos(), state.setValue(ResearchStation.HAS_BOOK, true), 3);
+                    else level.setBlock(getBlockPos(), state.setValue(ResearchStation.HAS_BOOK, true), 3);
                 }
                 setChanged();
             }
@@ -233,20 +236,24 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 if (ResearchBook.hasDependenciesFilledForResearch(researchId, book)) {
                     ResearchRecipe r = ResearchRecipeManager.get(researchId);
                     guiModuleButton selectBtn = new guiModuleDefaultButton(id++, r.name, guiHandlerResearchView, 2, 5 + py * 20, 140, 14) {
-                        public void onButtonClicked() {makeResearchViewGui(book, researchId);}
+                        public void onButtonClicked() {
+                            makeResearchViewGui(book, researchId);
+                        }
                     };
                     researchViewContainer.modules.add(selectBtn);
                     py++;
                 }
             }
         }
-        // add unavailable researches
+        // add unavailable researches that are about to become available
         for (String researchId : ResearchRecipeManager.all()) {
             if (!ResearchBook.isResearchComplete(researchId, book)) {
-                if (!ResearchBook.hasDependenciesFilledForResearch(researchId, book)) {
+                if (!ResearchBook.hasDependenciesFilledForResearch(researchId, book) && ResearchBook.hasDependenciesFilledForViewing(researchId, book)) {
                     ResearchRecipe r = ResearchRecipeManager.get(researchId);
                     guiModuleButton selectBtn = new guiModuleDefaultButton(id++, r.name, guiHandlerResearchView, 2, 5 + py * 20, 140, 14) {
-                        public void onButtonClicked() {makeResearchViewGui(book, researchId);}
+                        public void onButtonClicked() {
+                            makeResearchViewGui(book, researchId);
+                        }
                     };
                     researchViewContainer.modules.add(selectBtn);
                     py++;
@@ -264,14 +271,10 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 int baseY = 30;
 
                 //title
-                detailsContainer.modules.add(
-                        new guiModuleText(id++, selected.name, guiHandler, baseX, baseY - 25, 0xFF000000, false)
-                );
+                detailsContainer.modules.add(new guiModuleText(id++, selected.name, guiHandler, baseX, baseY - 25, 0xFF000000, false));
 
                 //unlocked items
-                detailsContainer.modules.add(
-                        new guiModuleText(id++, "Unlocked Items:", guiHandler, baseX, baseY - 15, 0xFF000000, false)
-                );
+                detailsContainer.modules.add(new guiModuleText(id++, "Unlocked Items:", guiHandler, baseX, baseY - 15, 0xFF000000, false));
 
                 int itemsInRow = 5;
                 int n = 0;
@@ -287,9 +290,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
                 // requirements
                 int ty = 30 + n / itemsInRow * 18 + baseY;
-                detailsContainer.modules.add(
-                        new guiModuleText(id++, "requirements:", guiHandler, baseX, ty, 0xFF000000, false)
-                );
+                detailsContainer.modules.add(new guiModuleText(id++, "requirements:", guiHandler, baseX, ty, 0xFF000000, false));
                 ty += 10;
 
                 n = 0;
@@ -299,13 +300,11 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                     detailsContainer.modules.add(new guiModuleItemPreview(guiHandler, x, y, ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, Minecraft.getInstance().player.level().registryAccess())));
                     n++;
                 }
-                ty += (n / itemsInRow+1) * 18;
+                ty += (n / itemsInRow + 1) * 18;
 
                 for (String r : selected.dependencies) {
                     if (!ResearchBook.isResearchComplete(r, book)) {
-                        detailsContainer.modules.add(
-                                new guiModuleText(id++, r, guiHandler, baseX, ty + 3, 0xFF000000, false)
-                        );
+                        detailsContainer.modules.add(new guiModuleText(id++, r, guiHandler, baseX, ty + 3, 0xFF000000, false));
                         guiModuleButton btn1 = new guiModuleButton(id++, "?", guiHandler, baseX + 120, ty, 12, 12, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/btn.png"), 10, 10) {
                             @Override
                             public void onButtonClicked() {
@@ -319,15 +318,14 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                 }
 
                 ty += 10;
-                if(ResearchBook.hasDependenciesFilledForResearch(selectedId,book)) {
-                    guiModuleButton startResearchBtn = new guiModuleDefaultButton(id++, "research", guiHandlerResearchView, baseX, ty, 135, 16){
+                if (ResearchBook.hasDependenciesFilledForResearch(selectedId, book)) {
+                    guiModuleButton startResearchBtn = new guiModuleDefaultButton(id++, "research", guiHandlerResearchView, baseX, ty, 135, 16) {
                         @Override
-                        public void onButtonClicked(){
+                        public void onButtonClicked() {
                             CompoundTag info = new CompoundTag();
                             info.putString("start_research", selectedId);
-                            PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(EntityResearchStation.this,info));
-                            if (guiHandlerResearchView.screen instanceof ModularScreen m)
-                                m.onClose();
+                            PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(EntityResearchStation.this, info));
+                            if (guiHandlerResearchView.screen instanceof ModularScreen m) m.onClose();
                         }
                     };
                     detailsContainer.modules.add(startResearchBtn);
@@ -335,18 +333,134 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             }
         }
 
-        if (guiHandlerResearchView.screen instanceof ModularScreen m)
-            m.calculateGuiOffsetAndNotifyModules();
+        if (guiHandlerResearchView.screen instanceof ModularScreen m) m.calculateGuiOffsetAndNotifyModules();
     }
 
-    void makeCraftingViewGui(ItemStack book) {
+    void requestOrderAmountForCraftingGui(String id) {
+        CompoundTag info = new CompoundTag();
+        info.putString("request_order_amount", id);
+        PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(EntityResearchStation.this, info));
+    }
 
+    void makeCraftingViewGui(ItemStack book, String selectedId) {
+        selectedForCraftingId = selectedId;
+
+        guiHandlerCraftingView.modules.clear();
+        guiHandlerCraftingView.modules.add(new guiModuleImage(guiHandlerCraftingView, 0, 0, 380, 250, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/book_background.png"), 288, 180));
+
+        guiModuleScrollContainer itemSlotContainer = new guiModuleScrollContainer(new LinkedList<>(), 0x20000000, guiHandlerResearchView, 23, 28, 145, 189);
+        guiHandlerCraftingView.modules.add(itemSlotContainer);
+
+        int id = 0;
+
+        List<ItemStack> allItems = new ArrayList<>(CreativeModeTabs.searchTab().getDisplayItems());
+        List<String> sortedRecipeIds = new ArrayList<>(CraftingRecipeManager.all());
+        sortedRecipeIds.sort(Comparator.comparingInt((recipeId) -> {
+            for (int i = 0; i < allItems.size(); i++) {
+                if (allItems.get(i).getItem().equals(CraftingRecipeManager.get(recipeId).target)) {
+                    return i;
+                }
+            }
+            return 0;
+        }));
+
+        int yBase = 5;
+        int xBase = 10;
+        int numXSlots = 6;
+        int n = 0;
+        for (String recipeId : sortedRecipeIds) {
+            if (ResearchBook.isUnlockedForCrafting(recipeId, book)) {
+                int x = xBase + n % numXSlots * 18;
+                int y = yBase + n / numXSlots * 18;
+                n++;
+                CraftingRecipe r = CraftingRecipeManager.get(recipeId);
+                guiModuleItemPreview slot1 = new guiModuleItemPreview(guiHandlerCraftingView, x, y, new ItemStack(r.target));
+                guiModuleImage slot2 = new guiModuleImage(guiHandlerCraftingView, x, y, 18, 18, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/slot.png"), 18, 18) {
+                    public void client_onMouseClick(double mx, double my, int button) {
+                        if (this.isEnabled) {
+                            if (this.isMouseOver(mx, my, this.onGuiX, this.onGuiY, this.w, this.h)) {
+                                makeCraftingViewGui(book, r.id);
+                            }
+                        }
+                    }
+                };
+                itemSlotContainer.modules.add(slot2);
+                itemSlotContainer.modules.add(slot1);
+            }
+        }
+
+
+        guiModuleScrollContainer detailsContainer = new guiModuleScrollContainer(new LinkedList<>(), 0x20000000, guiHandlerResearchView, 212, 28, 145, 189);
+        guiHandlerCraftingView.modules.add(detailsContainer);
+
+        if (selectedId != null) {
+            CraftingRecipe selected = CraftingRecipeManager.get(selectedId);
+            if (selected != null) {
+                requestOrderAmountForCraftingGui(selectedId);
+
+                int baseX = 5;
+                int baseY = 30;
+
+                //title
+                detailsContainer.modules.add(new guiModuleText(id++, selected.target.getName(new ItemStack(selected.target)).getString(), guiHandler, baseX, baseY - 25, 0xFF000000, false));
+
+                // requirements
+                int ty = baseY;
+                detailsContainer.modules.add(new guiModuleText(id++, "requirements:", guiHandler, baseX, ty, 0xFF000000, false));
+                ty += 10;
+
+                n = 0;
+                int itemsInRow = 5;
+                for (RecipePart r : selected.requirements) {
+                    int x = n % itemsInRow * 20 + baseX;
+                    int y = n / itemsInRow * 20 + ty;
+                    detailsContainer.modules.add(new guiModuleItemPreview(guiHandler, x, y, ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, Minecraft.getInstance().player.level().registryAccess())));
+                    n++;
+                }
+                ty += (n / itemsInRow + 1) * 18;
+
+                ty += 10;
+                guiModuleButton craftBtn = new guiModuleDefaultButton(id++, "+", guiHandlerResearchView, baseX, ty, 50, 16) {
+                    @Override
+                    public void onButtonClicked() {
+                        CompoundTag info = new CompoundTag();
+                        info.putString("add_queue", selectedId);
+                        PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(EntityResearchStation.this, info));
+                        requestOrderAmountForCraftingGui(selectedId);
+                    }
+                };
+                detailsContainer.modules.add(craftBtn);
+                guiModuleButton removeCraftBtn = new guiModuleDefaultButton(id++, "-", guiHandlerResearchView, baseX + 60, ty, 50, 16) {
+                    @Override
+                    public void onButtonClicked() {
+                        CompoundTag info = new CompoundTag();
+                        info.putString("remove_queue", selectedId);
+                        PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(EntityResearchStation.this, info));
+                        requestOrderAmountForCraftingGui(selectedId);
+                    }
+                };
+                detailsContainer.modules.add(removeCraftBtn);
+
+                ty += 20;
+                pendingOrdersText = new guiModuleText(id++, "", guiHandlerCraftingView, baseX, ty, 0xff000000, false);
+                detailsContainer.modules.add(pendingOrdersText);
+            }
+        }
+
+        if (guiHandlerCraftingView.screen instanceof ModularScreen m) m.calculateGuiOffsetAndNotifyModules();
     }
 
     public void makeGui() {
 
         guiHandler = new GuiHandlerBlockEntity(this);
         guiHandlerCraftingView = new EmptyGuiHandler() {
+            @Override
+            public void onGuiClientTick(Player p) {
+                if (level.getGameTime() % 20 == 0 && selectedForCraftingId != null) {
+                    requestOrderAmountForCraftingGui(selectedForCraftingId);
+                }
+            }
+
             @Override
             public void onGuiClose() {
                 EntityResearchStation.this.openGui();
@@ -392,7 +506,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             public void onButtonClicked() {
                 ItemStack book = researchBookSlot.client_getItemStackToRender();
                 if (!book.isEmpty()) {
-                    makeCraftingViewGui(book);
+                    makeCraftingViewGui(book, null);
                     guiHandlerCraftingView.openGui(380, 250, false);
                 }
             }
@@ -413,7 +527,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         guiHandler.modules.add(openResearchMenuButton);
 
         cancelResearchBtn = new guiModuleButton(11, "x", guiHandler, 171, 138, 16, 16, BTN_BLACK, BTN_W, BTN_H);
-        cancelResearchBtn.color=0xffffffff;
+        cancelResearchBtn.color = 0xffffffff;
         guiHandler.modules.add(cancelResearchBtn);
 
         craftingQueueInventorySlots = new ArrayList<>();
@@ -424,9 +538,10 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                     public void client_onMouseClick(double mx, double my, int button) {
                         if (this.isEnabled) {
                             if (this.isMouseOver(mx, my, this.onGuiX, this.onGuiY, this.w, this.h)) {
-                                CompoundTag tag = new CompoundTag();
-                                tag.putInt("remove_from_crafting_queue", targetSlot);
-                                this.guiHandler.sendToServer(tag);
+                                ItemStack current = client_getItemStackToRender();
+                                CompoundTag info = new CompoundTag();
+                                info.putString("remove_queue", CraftingRecipeManager.getIdFor(current.getItem()));
+                                this.guiHandler.sendToServer(info);
                             }
                         }
                     }
@@ -456,6 +571,20 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
         floodscanBlockSearch.reset(getBlockPos(), level, blockScanRadius);
     }
 
+    public List<ItemStack> getStackedCraftingOrders() {
+        HashMap<Item, Integer> stacks = new HashMap<>();
+        for (CurrentRecipe r : currentCraftingQueue) {
+            Item target = CraftingRecipeManager.get(r.id).target;
+            stacks.putIfAbsent(target, 0);
+            stacks.put(target, stacks.get(target) + 1);
+        }
+        List<ItemStack> res = new ArrayList<>();
+        for (Map.Entry<Item, Integer> item : stacks.entrySet()) {
+            res.add(new ItemStack(item.getKey(), item.getValue()));
+        }
+        return res;
+    }
+
     public List<ItemStack> getRequirementsItems() {
         List<ItemStack> reqs = new LinkedList<>();
         if (currentResearch != null) {
@@ -475,8 +604,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
                     exists = true;
                 }
             }
-            if (!exists)
-                fin.add(i);
+            if (!exists) fin.add(i);
         }
         return fin;
     }
@@ -490,24 +618,22 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
             List<ItemStack> requirements = getRequirementsItems();
             for (int i = 0; i < requirementsInventory.getSlots(); i++) {
-                if (i < requirements.size())
-                    requirementsInventory.setStackInSlot(i, requirements.get(i));
-                else
-                    requirementsInventory.setStackInSlot(i, ItemStack.EMPTY);
+                if (i < requirements.size()) requirementsInventory.setStackInSlot(i, requirements.get(i));
+                else requirementsInventory.setStackInSlot(i, ItemStack.EMPTY);
                 requirementsInventorySlots.get(i).setIsEnabledAndBroadcastUpdate(researcher != null);
             }
 
+            List<ItemStack> queue = getStackedCraftingOrders();
             for (int i = 0; i < craftingQueueInventory.getSlots(); i++) {
-                if (i < currentCraftingQueue.size())
-                    craftingQueueInventory.setStackInSlot(i, new ItemStack(CraftingRecipeManager.get(currentCraftingQueue.get(i).id).target));
-                else
-                    craftingQueueInventory.setStackInSlot(i, ItemStack.EMPTY);
+                if (i < queue.size())
+                    craftingQueueInventory.setStackInSlot(i, queue.get(i));
+                else craftingQueueInventory.setStackInSlot(i, ItemStack.EMPTY);
                 craftingQueueInventorySlots.get(i).setIsEnabledAndBroadcastUpdate(researcher != null);
             }
             craftQueueText.setIsEnabledAndBroadcastUpdate(researcher != null);
             requirementsText.setIsEnabledAndBroadcastUpdate(researcher != null);
 
-            if(currentResearch != null) {
+            if (currentResearch != null) {
                 int itemsMissing = 0;
                 int itemsCollected = 0;
                 for (RecipePart r : currentResearch.inputChain)
@@ -520,18 +646,14 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             researchProgress.setIsEnabledAndBroadcastUpdate(currentResearch != null);
             cancelResearchBtn.setIsEnabledAndBroadcastUpdate(currentResearch != null);
 
-            if (customErrorTimeout > 0)
-                infoText.setTextAndSync(customErrorString);
-            else if (researchBook.isEmpty())
-                infoText.setTextAndSync("missing research book");
-            else if (researcher == null)
-                infoText.setTextAndSync("no researcher available");
+            if (customErrorTimeout > 0) infoText.setTextAndSync(customErrorString);
+            else if (researchBook.isEmpty()) infoText.setTextAndSync("missing research book");
+            else if (researcher == null) infoText.setTextAndSync("no researcher available");
             else if (currentResearch != null)
-                infoText.setTextAndSync("Research: "+ResearchRecipeManager.get(currentResearch.id).name);
+                infoText.setTextAndSync("Research: " + ResearchRecipeManager.get(currentResearch.id).name);
             else if (!currentCraftingQueue.isEmpty())
                 infoText.setTextAndSync(currentCraftingQueue.size() + " items requested");
-            else
-                infoText.setTextAndSync("idle");
+            else infoText.setTextAndSync("idle");
         }
     }
 
@@ -546,29 +668,16 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
 
             ItemStack fireworkStack = new ItemStack(Items.FIREWORK_ROCKET);
 
-            FireworkExplosion explosion = new FireworkExplosion(
-                    FireworkExplosion.Shape.SMALL_BALL,
-                    IntList.of(0x00FFFF, 0xFF00FF),
-                    IntList.of(0xFFFFFF),
-                    false,
-                    true
-            );
+            FireworkExplosion explosion = new FireworkExplosion(FireworkExplosion.Shape.SMALL_BALL, IntList.of(0x00FFFF, 0xFF00FF), IntList.of(0xFFFFFF), false, true);
             fireworkStack.set(DataComponents.FIREWORKS, new Fireworks(1, List.of(explosion)));
 
             double offsetX = (serverLevel.random.nextDouble() - 0.5) * 0.6;
             double offsetZ = (serverLevel.random.nextDouble() - 0.5) * 0.6;
 
-            FireworkRocketEntity firework = new FireworkRocketEntity(
-                    serverLevel,
-                    baseX + offsetX,
-                    baseY,
-                    baseZ + offsetZ,
-                    fireworkStack
-            );
+            FireworkRocketEntity firework = new FireworkRocketEntity(serverLevel, baseX + offsetX, baseY, baseZ + offsetZ, fireworkStack);
             serverLevel.addFreshEntity(firework);
         }
     }
-
 
     public void tick() {
         if (!level.isClientSide) {
@@ -583,7 +692,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
             if (currentResearch != null && !ResearchBook.hasDependenciesFilledForResearch(currentResearch.id, researchBook)) {
                 currentResearch = null;
             }
-            if(currentResearch != null && ResearchBook.isResearchComplete(currentResearch.id, researchBook)){
+            if (currentResearch != null && ResearchBook.isResearchComplete(currentResearch.id, researchBook)) {
                 currentResearch = null;
             }
             if (researchBook.isEmpty()) {
@@ -628,16 +737,38 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
     @Override
     public void readServer(CompoundTag tag, ServerPlayer player) {
         guiHandler.readServer(tag);
+        if (tag.contains("request_order_amount")) {
+            String id = tag.getString("request_order_amount");
+            int n = 0;
+            for (CurrentRecipe currentRecipe : currentCraftingQueue) {
+                if (currentRecipe.id.equals(id)) {
+                    n++;
+                }
+            }
+            CompoundTag info = new CompoundTag();
+            info.putInt("order_amount", n);
+            PacketDistributor.sendToPlayer(player, PacketBlockEntity.getBlockEntityPacket(this, info));
+        }
+        if (tag.contains("add_queue")) {
+            String id = tag.getString("add_queue");
+            CurrentRecipe c = new CurrentRecipe(id);
+            c.restartForCrafting();
+            currentCraftingQueue.add(c);
+            setChanged();
+        }
         if (tag.contains("start_research")) {
             String id = tag.getString("start_research");
             currentResearch = new CurrentRecipe(id);
             currentResearch.restartForResearch();
             setChanged();
         }
-        if (tag.contains("remove_from_crafting_queue")) {
-            int slot = tag.getInt("remove_from_crafting_queue");
-            if (currentCraftingQueue.size() > slot) {
-                currentCraftingQueue.remove(slot);
+        if (tag.contains("remove_queue")) {
+            String id = tag.getString("remove_queue");
+            for (int i = 0; i < currentCraftingQueue.size(); i++) {
+                if (currentCraftingQueue.get(i).id.equals(id)) {
+                    currentCraftingQueue.remove(i);
+                    break;
+                }
             }
             setChanged();
         }
@@ -664,6 +795,10 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
     @Override
     public void readClient(CompoundTag tag) {
         guiHandler.readClient(tag);
+        if (tag.contains("order_amount")) {
+            int amount = tag.getInt("order_amount");
+            pendingOrdersText.text = "Pending Orders: " + amount;
+        }
     }
 
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
@@ -686,8 +821,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         hireResearcherPaymentInventory.deserializeNBT(registries, tag.getCompound("hireResearcherPaymentInventory"));
-        if (tag.contains("researcherUUID"))
-            researcherUUID = tag.getUUID("researcherUUID");
+        if (tag.contains("researcherUUID")) researcherUUID = tag.getUUID("researcherUUID");
         researchBookInventory.deserializeNBT(registries, tag.getCompound("researchBookInventory"));
         if (tag.contains("currentResearch")) {
             currentResearch = CurrentRecipe.load(registries, tag.getCompound("currentResearch"));
