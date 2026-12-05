@@ -373,7 +373,7 @@ public class PlanetDimension extends Dimension {
     public Set<String> getGasMiningOptions() {
         HashSet<String> set = new HashSet<>();
         for (String gas : GasRegistry.gases.keySet()) {
-            if (getGasProperty(gas).in_atm > 2)
+            if (getGasProperty(gas).in_atm > 1)
                 set.add(gas);
         }
         return set;

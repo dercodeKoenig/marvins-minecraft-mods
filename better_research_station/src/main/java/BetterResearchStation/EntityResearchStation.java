@@ -51,6 +51,8 @@ import org.checkerframework.checker.units.qual.C;
 
 import java.util.*;
 
+///  TODO: persistent scroll container offset + search bar + large & manual station
+
 import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.*;
 import static BetterResearchStation.Registry.*;
 
