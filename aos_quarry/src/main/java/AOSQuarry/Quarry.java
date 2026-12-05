@@ -27,6 +27,11 @@ import java.util.Map;
 import static AOSQuarry.Registry.ENTITY_QUARRY;
 
 public class Quarry extends Block implements EntityBlock {
+    VoxelShape SHAPE_NORTH = Shapes.box(0.0, 0.0, 0.0, 1.0, 1.0, 2.0);
+    VoxelShape SHAPE_SOUTH = Shapes.box(0.0, 0.0, -1.0, 1.0, 1.0, 1.0);
+    VoxelShape SHAPE_WEST = Shapes.box(0.0, 0.0, 0.0, 2.0, 1.0, 1.0);
+    VoxelShape SHAPE_EAST = Shapes.box(-1.0, 0.0, 0.0, 1.0, 1.0, 1.0);
+
     public Quarry() {
         super(Properties.of());
     }
@@ -38,7 +43,14 @@ public class Quarry extends Block implements EntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
-        return Shapes.block();
+        Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+        return switch (facing) {
+            case NORTH -> SHAPE_NORTH;
+            case SOUTH -> SHAPE_SOUTH;
+            case WEST -> SHAPE_WEST;
+            case EAST -> SHAPE_EAST;
+            default -> Shapes.block();
+        };
     }
 
     @Override
