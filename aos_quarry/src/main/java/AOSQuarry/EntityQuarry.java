@@ -34,11 +34,12 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
 
     static double RESISTANCE_FACTOR = 50;  // resistance = energyIn * this
     static double ENERGY_FACTOR = 1; // energyIn = rotationSpeed * this
-    static double MAX_ENERGY_IN = 5; // caps energy input
+    static double MAX_ENERGY_IN = 10; // caps energy input
+    static double MAX_ENERGY_IN_MOVE = 0.5; // caps energy input for movement
     static double ENERGY_STRUCTURE_CLEAR_BLOCK = 50;
     static double ENERGY_STRUCTURE_PLACE = 20;
-    static double ENERGY_MOVE_BLOCK = 20;
-    static double ENERGY_BREAK_ADVANCE = 20;
+    static double ENERGY_MOVE_BLOCK = 5;
+    static double ENERGY_BREAK_ADVANCE = 30;
 
     public BoundingBox bounds = new BoundingBox();
     public TreeSet<BlockPos> workPositions = null;
@@ -319,7 +320,11 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
 
             if (shouldAcceptEnergy) {
                 double energyIn = Math.abs(myMechanicalBlock.internalVelocity) * ENERGY_FACTOR;
-                energyIn = Math.min(energyIn, MAX_ENERGY_IN);
+                if(!isAtTargetPos())
+                    energyIn = Math.min(energyIn, MAX_ENERGY_IN_MOVE);
+                else
+                    energyIn = Math.min(energyIn, MAX_ENERGY_IN);
+
                 energy += energyIn;
                 currentResistance = energyIn * RESISTANCE_FACTOR;
             } else {
