@@ -107,13 +107,13 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
                 findBoundsAfterPlacement();
             }
             setupBlockScanners();
-            if(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == Direction.Axis.X) {
+            if (getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == Direction.Axis.X) {
                 workPositions = new TreeSet<>(
                         Comparator.comparingInt((Vec3i p) -> -p.getY())
                                 .thenComparingInt(Vec3i::getX)
                                 .thenComparingInt(Vec3i::getZ)
                 );
-            }else{
+            } else {
                 workPositions = new TreeSet<>(
                         Comparator.comparingInt((Vec3i p) -> -p.getY())
                                 .thenComparingInt(Vec3i::getZ)
@@ -320,7 +320,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
 
             if (shouldAcceptEnergy) {
                 double energyIn = Math.abs(myMechanicalBlock.internalVelocity) * ENERGY_FACTOR;
-                if(!isAtTargetPos())
+                if (!isAtTargetPos())
                     energyIn = Math.min(energyIn, MAX_ENERGY_IN_MOVE);
                 else
                     energyIn = Math.min(energyIn, MAX_ENERGY_IN);
@@ -343,6 +343,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
 
                 boolean isAtTarget = isAtTargetPos();
                 if (!isAtTarget && energy > ENERGY_MOVE_BLOCK / 100) {
+                    energy = Math.min(energy, MAX_ENERGY_IN_MOVE);
                     Vec3 toTarget = targetPos.subtract(currentPos);
                     double canMoveDist = energy / ENERGY_MOVE_BLOCK;
                     if (toTarget.length() > canMoveDist)
