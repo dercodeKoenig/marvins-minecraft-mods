@@ -74,7 +74,8 @@ public class Quarry extends Block implements EntityBlock {
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (level.getBlockEntity(pos) instanceof EntityQuarry quarry) {
             for (BlockPos i : quarry.getStructurePositions()) {
-                level.destroyBlock(i, false);
+                if(level.getBlockState(i).is(STRUCTURE.get()))
+                    level.destroyBlock(i, false);
             }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);

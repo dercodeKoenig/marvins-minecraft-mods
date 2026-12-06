@@ -33,7 +33,7 @@ public class Main {
 
     public void addCreative(BuildCreativeModeTabContentsEvent e) {
         if (e.getTab().equals(AgeOfSteam.Registry.AOS_CREATIVETAB.get())) {
-            e.accept(Registry.STRUCTURE.get());
+            //e.accept(Registry.STRUCTURE.get());
             e.accept(Registry.QUARRY.get());
         }
     }
