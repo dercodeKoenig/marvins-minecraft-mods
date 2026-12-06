@@ -184,7 +184,7 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         stack.translate(r1.x, r1.y, r1.z);
         GroupObject ropeObj = structure.groupObjects.get("rope");
         for (Face i : ropeObj.faces) {
-            i.scaleUV(0, 0, 1, 1);
+            i.scaleUV(0, -h, 1, 0);
         }
         stack.pushPose();
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));

@@ -4,7 +4,6 @@ import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -18,7 +17,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -31,7 +29,6 @@ import static AOSQuarry.Registry.ENTITY_QUARRY;
 
 public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvider, INetworkTagReceiver {
 
-    static int MAX_ENERGY = 21; // max energy buffer
     static double RESISTANCE_FACTOR = 50;  // resistance = energyIn * this
     static double ENERGY_FACTOR = 1; // energyIn = rotationSpeed * this
     static double MAX_ENERGY_IN = 5; // caps energy input
@@ -97,7 +94,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         }
 
         Direction facing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
-        dockingPos = Vec3.atLowerCornerOf(getBlockPos().relative(facing.getOpposite(), 2)).subtract(0,0.5,0);
+        dockingPos = Vec3.atLowerCornerOf(getBlockPos().relative(facing.getOpposite(), 2)).subtract(0, 0.5, 0);
         currentPos = dockingPos;
         targetPos = dockingPos;
     }
@@ -149,7 +146,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         return cachedIsStructureComplete;
     }
 
-    public boolean isAtTargetPos(){
+    public boolean isAtTargetPos() {
         return currentPos.distanceToSqr(targetPos) < 0.001 * 0.001;
     }
 
@@ -202,43 +199,68 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         myMechanicalBlock.mechanicalTick();
 
         if (!level.isClientSide) {
-            double energySpace = Math.max(0, MAX_ENERGY - energy);
-            double energyIn = Math.abs(myMechanicalBlock.internalVelocity) * ENERGY_FACTOR;
-            energyIn = Math.min(energyIn, MAX_ENERGY_IN);
-            energyIn = Math.min(energyIn, energySpace);
-            energy += energyIn;
-            currentResistance = energyIn * RESISTANCE_FACTOR;
+            boolean shouldAcceptEnergy = !isStructureComplete() || !isAtTargetPos();
+
+            if (shouldAcceptEnergy) {
+                double energyIn = Math.abs(myMechanicalBlock.internalVelocity) * ENERGY_FACTOR;
+                energyIn = Math.min(energyIn, MAX_ENERGY_IN);
+                energy += energyIn;
+                currentResistance = energyIn * RESISTANCE_FACTOR;
+            } else {
+                currentResistance = 0;
+                energy = 0;
+            }
+
+            // testing
+            if (Math.random() < 0.02) {
+                targetPos = bounds.center().add(0, -6, 0);
+            }
+            if (Math.random() < 0.02) {
+                targetPos = dockingPos;
+            }
+
             boolean structureComplete = completeStructureTick();
 
-
-            targetPos = bounds.center().add(0,  -5, 0);
-targetPos = dockingPos;
-
-
-            if(structureComplete) {
+            if (structureComplete) {
                 if (!isAtTargetPos() && energy > ENERGY_MOVE_BLOCK / 100) {
                     Vec3 toTarget = targetPos.subtract(currentPos);
                     double canMoveDist = energy / ENERGY_MOVE_BLOCK;
                     if (toTarget.length() > canMoveDist)
                         toTarget = toTarget.normalize().scale(canMoveDist);
                     currentPos = currentPos.add(toTarget);
-                    energy-=toTarget.length() * ENERGY_MOVE_BLOCK;
-                    sendUpdateTag(null);
+                    energy -= toTarget.length() * ENERGY_MOVE_BLOCK;
+                    sendPositionUpdate();
                 }
             }
+        } else {
+            Vec3 diff = currentPosServer.subtract(currentPos);
+            currentPos = currentPos.add(diff.scale(0.1));
         }
     }
 
+    public void sendPositionUpdate() {
+        if (level instanceof ServerLevel serverLevel) {
+            CompoundTag info = new CompoundTag();
+            info.put("currentPosServer", Utils.serializeVec3(currentPos));
+            PacketDistributor.sendToPlayersTrackingChunk(serverLevel, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, info));
+        }
+    }
+
+    public void readPositionUpdate(CompoundTag tag) {
+        if (tag.contains("currentPosServer")) {
+            currentPosServer = Utils.deSerializeVec3(tag.getCompound("currentPosServer"));
+        }
+    }
 
     public void sendUpdateTag(ServerPlayer player) {
         if (player == null) {
             if (level instanceof ServerLevel serverLevel)
-                PacketDistributor.sendToPlayersTrackingChunk(serverLevel, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, getUpdateTagToSync()));
+                PacketDistributor.sendToPlayersTrackingChunk(serverLevel, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
         } else
-            PacketDistributor.sendToPlayer(player, PacketBlockEntity.getBlockEntityPacket(this, getUpdateTagToSync()));
+            PacketDistributor.sendToPlayer(player, PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
     }
 
-    private CompoundTag getUpdateTagToSync() {
+    private CompoundTag getUpdateTag() {
         CompoundTag t = new CompoundTag();
         t.putBoolean("isStructureComplete", isStructureComplete());
         t.put("bounds", bounds.save());
@@ -252,17 +274,19 @@ targetPos = dockingPos;
             cachedIsStructureComplete = t.getBoolean("isStructureComplete");
         if (t.contains("bounds"))
             bounds.load(t.getCompound("bounds"));
-        if(t.contains("targetPos"))
+        if (t.contains("targetPos"))
             targetPos = Utils.deSerializeVec3(t.getCompound("targetPos"));
-        if(t.contains("currentPos"))
+        if (t.contains("currentPos")) {
             currentPos = Utils.deSerializeVec3(t.getCompound("currentPos"));
+            currentPosServer = currentPos;
+        }
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         myMechanicalBlock.mechanicalSaveAdditional(tag, registries);
-        tag.put("updateTag", getUpdateTagToSync()); // bounds / completion state
+        tag.put("updateTag", getUpdateTag()); // bounds / completion state / drill positioning
     }
 
     @Override
@@ -297,5 +321,6 @@ targetPos = dockingPos;
     public void readClient(CompoundTag compoundTag) {
         myMechanicalBlock.mechanicalReadClient(compoundTag);
         readUpdateTag(compoundTag);
+        readPositionUpdate(compoundTag);
     }
 }
