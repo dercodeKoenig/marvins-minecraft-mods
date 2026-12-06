@@ -41,11 +41,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     static double ENERGY_BREAK_ADVANCE = 20;
 
     public BoundingBox bounds = new BoundingBox();
-    public TreeSet<BlockPos> workPositions = new TreeSet<>(
-            Comparator.comparingInt((Vec3i p) -> -p.getY())
-                    .thenComparingInt(Vec3i::getX)
-                    .thenComparingInt(Vec3i::getZ)
-    );
+    public TreeSet<BlockPos> workPositions = null;
     public BoxBlockScanner topScanner;
     public BoxBlockScanner bottomScanner;
     public int minMiningLevel = 0; // todo: upgradeable with item
@@ -110,6 +106,19 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
                 findBoundsAfterPlacement();
             }
             setupBlockScanners();
+            if(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == Direction.Axis.X) {
+                workPositions = new TreeSet<>(
+                        Comparator.comparingInt((Vec3i p) -> -p.getY())
+                                .thenComparingInt(Vec3i::getX)
+                                .thenComparingInt(Vec3i::getZ)
+                );
+            }else{
+                workPositions = new TreeSet<>(
+                        Comparator.comparingInt((Vec3i p) -> -p.getY())
+                                .thenComparingInt(Vec3i::getZ)
+                                .thenComparingInt(Vec3i::getX)
+                );
+            }
         } else {
             CompoundTag tag = new CompoundTag();
             tag.putInt("request_update_tag", 0);
@@ -251,12 +260,12 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     }
 
     public void tickUnloading() {
-        while(!minedStacks.isEmpty() && level.getGameTime() % 3 == 0) {
+        while (!minedStacks.isEmpty() && level.getGameTime() % 3 == 0) {
             ItemStack stack = minedStacks.removeFirst();
             Block.popResource(level, getBlockPos().relative(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING)), stack);
             return;
         }
-        if(minedStacks.isEmpty())
+        if (minedStacks.isEmpty())
             isUnloading = false;
     }
 
@@ -285,7 +294,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
                 level.destroyBlock(currentlyBreakingBlock, false);
                 workPositions.removeFirst();
                 minedStacks.addAll(drops);
-                if(minedStacks.size() > itemsCapacity)
+                if (minedStacks.size() > itemsCapacity)
                     isUnloading = true;
             } else
                 level.destroyBlockProgress(getBlockPos().hashCode() + 62735, targetBlock, breakProgress);
@@ -395,7 +404,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             currentPos = Utils.deSerializeVec3(t.getCompound("currentPos"));
             currentPosServer = currentPos;
         }
-        if(t.contains("minMiningLevel"))
+        if (t.contains("minMiningLevel"))
             minMiningLevel = t.getInt("minMiningLevel");
     }
 
@@ -405,7 +414,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         myMechanicalBlock.mechanicalSaveAdditional(tag, registries);
         tag.put("updateTag", getUpdateTag()); // bounds / completion state / drill positioning
         ListTag minedStacksTag = new ListTag();
-        for(ItemStack i : minedStacks){
+        for (ItemStack i : minedStacks) {
             minedStacksTag.add(i.save(registries));
         }
         tag.put("minedStacks", minedStacksTag);
@@ -420,7 +429,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         minedStacks.clear();
         for (int i = 0; i < minedStacksTag.size(); i++) {
             minedStacks.add(ItemStack.parse(registries, minedStacksTag.get(i)).get());
-            System.out.println(minedStacks.get(minedStacks.size()-1));
+            System.out.println(minedStacks.get(minedStacks.size() - 1));
         }
     }
 
