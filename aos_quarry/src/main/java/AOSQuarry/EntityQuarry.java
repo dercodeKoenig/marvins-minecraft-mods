@@ -9,6 +9,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -46,14 +48,18 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     );
     public BoxBlockScanner topScanner;
     public BoxBlockScanner bottomScanner;
-    public int minMiningLevel = 0;
+    public int minMiningLevel = 0; // todo: upgradeable with item
+    public int itemsCapacity = 32; // todo: upgradeable with item
 
     public Vec3 targetPos = Vec3.ZERO; // where to go
     public Vec3 currentPos = Vec3.ZERO; // where we are
     public Vec3 lastPos = Vec3.ZERO; // where we were last tick for smooth rendering interpolation
     public Vec3 currentPosServer = Vec3.ZERO; // on client: where we are on server for interpolation
     public Vec3 dockingPos = Vec3.ZERO; // where to unload
+
     public boolean isUnloading = false;
+    public List<ItemStack> minedStacks = new LinkedList<>();
+
 
     boolean cachedIsStructureComplete = false;
     TreeSet<BlockPos> cachedStructurePositions = null;
@@ -245,7 +251,13 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     }
 
     public void tickUnloading() {
-
+        while(!minedStacks.isEmpty() && level.getGameTime() % 3 == 0) {
+            ItemStack stack = minedStacks.removeFirst();
+            Block.popResource(level, getBlockPos().relative(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING)), stack);
+            return;
+        }
+        if(minedStacks.isEmpty())
+            isUnloading = false;
     }
 
     public void tickMining() {
@@ -272,9 +284,9 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
                 List<ItemStack> drops = Utils.getDropsForPosition((ServerLevel) level, currentlyBreakingBlock, getTools());
                 level.destroyBlock(currentlyBreakingBlock, false);
                 workPositions.removeFirst();
-                for (ItemStack i : drops) {
-                    Block.popResource(level, getBlockPos().relative(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING)), i);
-                }
+                minedStacks.addAll(drops);
+                if(minedStacks.size() > itemsCapacity)
+                    isUnloading = true;
             } else
                 level.destroyBlockProgress(getBlockPos().hashCode() + 62735, targetBlock, breakProgress);
         }
@@ -286,7 +298,9 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         if (!level.isClientSide) {
 
             boolean shouldAcceptEnergy = false;
-            if (!isUnloading)
+            if (isUnloading)
+                shouldAcceptEnergy = !isAtTargetPos();
+            else
                 shouldAcceptEnergy = !isStructureComplete() || !isAtTargetPos() || !workPositions.isEmpty();
 
             boolean shouldScanBlocks = shouldAcceptEnergy || Math.abs(myMechanicalBlock.internalVelocity) > 0.0001;
@@ -366,6 +380,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         t.put("bounds", bounds.save());
         t.put("targetPos", Utils.serializeVec3(targetPos));
         t.put("currentPos", Utils.serializeVec3(currentPos));
+        t.putInt("minMiningLevel", minMiningLevel);
         return t;
     }
 
@@ -380,6 +395,8 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             currentPos = Utils.deSerializeVec3(t.getCompound("currentPos"));
             currentPosServer = currentPos;
         }
+        if(t.contains("minMiningLevel"))
+            minMiningLevel = t.getInt("minMiningLevel");
     }
 
     @Override
@@ -387,6 +404,11 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         super.saveAdditional(tag, registries);
         myMechanicalBlock.mechanicalSaveAdditional(tag, registries);
         tag.put("updateTag", getUpdateTag()); // bounds / completion state / drill positioning
+        ListTag minedStacksTag = new ListTag();
+        for(ItemStack i : minedStacks){
+            minedStacksTag.add(i.save(registries));
+        }
+        tag.put("minedStacks", minedStacksTag);
     }
 
     @Override
@@ -394,6 +416,12 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         super.loadAdditional(tag, registries);
         myMechanicalBlock.mechanicalLoadAdditional(tag, registries);
         readUpdateTag(tag.getCompound("updateTag"));
+        ListTag minedStacksTag = tag.getList("minedStacks", Tag.TAG_COMPOUND);
+        minedStacks.clear();
+        for (int i = 0; i < minedStacksTag.size(); i++) {
+            minedStacks.add(ItemStack.parse(registries, minedStacksTag.get(i)).get());
+            System.out.println(minedStacks.get(minedStacks.size()-1));
+        }
     }
 
 
