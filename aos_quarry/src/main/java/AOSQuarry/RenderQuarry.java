@@ -44,12 +44,12 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
 
     public AABB getRenderBoundingBox(EntityQuarry quarry) {
         return new AABB(
-                quarry.xMin,
-                quarry.yMin,
-                quarry.zMin,
-                quarry.xMax,
-                quarry.yMax,
-                quarry.zMax
+                quarry.bounds.xMin(),
+                quarry.bounds.yMin(),
+                quarry.bounds.zMin(),
+                quarry.bounds.xMax(),
+                quarry.bounds.yMax(),
+                quarry.bounds.zMax()
         );
     }
 
@@ -68,28 +68,28 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         if (facing == Direction.WEST)
             facingRot = 270;
 
-        Vec3 center = new Vec3(quarry.cx, quarry.yMax, quarry.cz).add(new Vec3(0.5, 0.5, 0.5));
-        Vec3 c = new Vec3(quarry.cx, quarry.cy, quarry.cz).add(new Vec3(0.5, 0.5, 0.5));
+        Vec3 center = new Vec3(quarry.currentPos.x, quarry.bounds.yMax(), quarry.currentPos.z).add(new Vec3(0.5, 0.5, 0.5));
+        Vec3 c = new Vec3(quarry.currentPos.x, quarry.currentPos.y, quarry.currentPos.z).add(new Vec3(0.5, 0.5, 0.5));
 
         ///  start with the sliders on the sides
         Direction right = facing.getClockWise();
         Vec3 rightEdge = Vec3.ZERO;
         Vec3 leftEdge = Vec3.ZERO;
         if (right.getStepX() > 0) {
-            rightEdge = new Vec3(quarry.xMax, quarry.yMax, quarry.cz);
-            leftEdge = new Vec3(quarry.xMin, quarry.yMax, quarry.cz);
+            rightEdge = new Vec3(quarry.bounds.xMax(), quarry.bounds.yMax(), quarry.currentPos.z);
+            leftEdge = new Vec3(quarry.bounds.xMin(), quarry.bounds.yMax(), quarry.currentPos.z);
         }
         if (right.getStepX() < 0) {
-            rightEdge = new Vec3(quarry.xMin, quarry.yMax, quarry.cz);
-            leftEdge = new Vec3(quarry.xMax, quarry.yMax, quarry.cz);
+            rightEdge = new Vec3(quarry.bounds.xMin(), quarry.bounds.yMax(), quarry.currentPos.z);
+            leftEdge = new Vec3(quarry.bounds.xMax(), quarry.bounds.yMax(), quarry.currentPos.z);
         }
         if (right.getStepZ() > 0) {
-            rightEdge = new Vec3(quarry.cx, quarry.yMax, quarry.zMax);
-            leftEdge = new Vec3(quarry.cx, quarry.yMax, quarry.zMin);
+            rightEdge = new Vec3(quarry.currentPos.x, quarry.bounds.yMax(), quarry.bounds.zMax());
+            leftEdge = new Vec3(quarry.currentPos.x, quarry.bounds.yMax(), quarry.bounds.zMin());
         }
         if (right.getStepZ() < 0) {
-            rightEdge = new Vec3(quarry.cx, quarry.yMax, quarry.zMin);
-            leftEdge = new Vec3(quarry.cx, quarry.yMax, quarry.zMax);
+            rightEdge = new Vec3(quarry.currentPos.x, quarry.bounds.yMax(), quarry.bounds.zMin());
+            leftEdge = new Vec3(quarry.currentPos.x, quarry.bounds.yMax(), quarry.bounds.zMax());
         }
 
         rightEdge = rightEdge.add(0.5, 0.5, 0.5); // to block center
@@ -118,24 +118,23 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         int w = 0; // quarry width / scale factor
         Vec3 wCenter = Vec3.ZERO; // holds center position to render from
         if (right.getStepX() != 0) {
-            w = quarry.xMax - quarry.xMin;
-            wCenter = new Vec3((float) (quarry.xMax + quarry.xMin) / 2, quarry.yMax, quarry.cz);
+            w = quarry.bounds.xMax() - quarry.bounds.xMin();
+            wCenter = new Vec3((float) (quarry.bounds.xMax() + quarry.bounds.xMin()) / 2, quarry.bounds.yMax(), quarry.currentPos.z);
         }
         if (right.getStepZ() != 0) {
-            w = quarry.zMax - quarry.zMin;
-            wCenter = new Vec3(quarry.cx, quarry.yMax, (float) (quarry.zMax + quarry.zMin) / 2);
+            w = quarry.bounds.zMax() - quarry.bounds.zMin();
+            wCenter = new Vec3(quarry.currentPos.x, quarry.bounds.yMax(), (float) (quarry.bounds.zMax() + quarry.bounds.zMin()) / 2);
         }
         wCenter = wCenter.add(0.5, 0.5, 0.5); // to block center
-
         stack.pushPose();
         Vector3f translationSegmentCenter = wCenter.subtract(quarry.getBlockPos().getCenter()).toVector3f();
         stack.translate(translationSegmentCenter.x, translationSegmentCenter.y, translationSegmentCenter.z);
-        stack.scale(1, 1, w);
+        stack.mulPose(Axis.YP.rotationDegrees(facingRot));
+        stack.scale(w - 0.875f, 1, 1);
         GroupObject segment = structure.groupObjects.get("arm_segment");
         for (Face i : segment.faces) {
             i.scaleUV(0, 0, w, 1);
         }
-        stack.mulPose(Axis.YP.rotationDegrees(facingRot));
         segment.render(stack, v, light, overlay, 0xffffffff);
         stack.popPose();
 
@@ -154,13 +153,13 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         Vector3f g1 = center.subtract(quarry.getBlockPos().getCenter()).toVector3f();
         stack.translate(g1.x, g1.y, g1.z);
         stack.pushPose();
-        stack.translate(0, -0.5, 0.48);
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));
+        stack.translate(0.48, -0.5, 0);
         structure.renderPart("arm_pulley", stack, v, light, overlay);
         stack.popPose();
         stack.pushPose();
-        stack.translate(0, -0.5, -0.48);
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));
+        stack.translate(-0.48, -0.5, 0);
         structure.renderPart("arm_pulley", stack, v, light, overlay);
         stack.popPose();
         stack.popPose();
@@ -169,31 +168,34 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         stack.pushPose();
         Vector3f drillTranslation = c.subtract(quarry.getBlockPos().getCenter()).toVector3f();
         stack.translate(drillTranslation.x, drillTranslation.y, drillTranslation.z);
-        stack.mulPose(Axis.YP.rotationDegrees(facingRot));
+        stack.mulPose(Axis.YP.rotationDegrees(facingRot + 180));
         structure.renderPart("drill_body", stack, v, light, overlay);
         stack.popPose();
 
         ///  render ropes
-        float h = quarry.yMax - quarry.cy - 2.5f;
-        float hcenter = (quarry.yMax + quarry.cy) / 2 + 0.5f;
+        double ropeBottom = quarry.currentPos.y + 2.5;
+        double ropeTop = quarry.bounds.yMax();
+        float h = (float) (ropeTop - ropeBottom);
+        float hcenter = (float) (ropeTop + ropeBottom) / 2f + 0.5f;
         v = multiBufferSource.getBuffer(RenderType.entityCutout(texRope));
         stack.pushPose();
         Vec3 ropeCenter = new Vec3(center.x, hcenter, center.z);
         Vector3f r1 = ropeCenter.subtract(quarry.getBlockPos().getCenter()).toVector3f();
-        stack.translate(r1.x, r1.y + 2, r1.z);
-        stack.scale(1, h, 1);
+        stack.translate(r1.x, r1.y, r1.z);
         GroupObject ropeObj = structure.groupObjects.get("rope");
         for (Face i : ropeObj.faces) {
             i.scaleUV(0, 0, 1, 1);
         }
         stack.pushPose();
-        stack.translate(0, 0, 0.33);
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));
+        stack.translate(0.33, 0, 0);
+        stack.scale(1, h, 1);
         structure.renderPart("rope", stack, v, light, overlay);
         stack.popPose();
         stack.pushPose();
-        stack.translate(0, 0, -0.33);
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));
+        stack.translate(-0.33, 0, 0);
+        stack.scale(1, h, 1);
         structure.renderPart("rope", stack, v, light, overlay);
         stack.popPose();
         stack.popPose();
@@ -217,7 +219,7 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));
 
         float DirectionMultiplier = facing == Direction.SOUTH || facing == Direction.WEST ? -1 : 1;
-        float rot = 0.5f * DirectionMultiplier * (float) (quarry.myMechanicalBlock.currentRotation + Static.rad_to_degree(quarry.myMechanicalBlock.internalVelocity));
+        float rot = 0.5f * DirectionMultiplier * (float) (quarry.myMechanicalBlock.currentRotation + partialtick / Static.TPS * Static.rad_to_degree(quarry.myMechanicalBlock.internalVelocity));
         float pistonY = 0.1f * (float) Math.sin(rot * Math.PI / 180);
 
         stack.pushPose();
