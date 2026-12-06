@@ -276,8 +276,12 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
 
         BlockPos targetBlock = workPositions.getFirst();
 
-        if (getMineState(targetBlock) != MineState.CAN_MINE) {
+        if (getMineState(targetBlock) == MineState.IGNORE) {
             workPositions.removeFirst();
+            return;
+        }
+
+        if (getMineState(targetBlock) == MineState.BLOCKING) {
             return;
         }
 
@@ -306,6 +310,9 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         myMechanicalBlock.mechanicalTick();
 
         if (!level.isClientSide) {
+
+            if (level.hasNeighborSignal(getBlockPos()))
+                isUnloading = true;
 
             boolean shouldAcceptEnergy = false;
             if (isUnloading)
