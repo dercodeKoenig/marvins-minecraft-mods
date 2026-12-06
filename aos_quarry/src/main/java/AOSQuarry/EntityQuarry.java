@@ -11,6 +11,8 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -21,29 +23,43 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Comparator;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 
 import static AOSQuarry.Registry.ENTITY_QUARRY;
+import static AOSQuarry.Registry.STRUCTURE;
 
 public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvider, INetworkTagReceiver {
 
     static double RESISTANCE_FACTOR = 50;  // resistance = energyIn * this
     static double ENERGY_FACTOR = 1; // energyIn = rotationSpeed * this
     static double MAX_ENERGY_IN = 5; // caps energy input
+    static double ENERGY_STRUCTURE_CLEAR_BLOCK = 50;
     static double ENERGY_STRUCTURE_PLACE = 20;
     static double ENERGY_MOVE_BLOCK = 20;
+    static double ENERGY_BREAK_ADVANCE = 20;
 
     public BoundingBox bounds = new BoundingBox();
+    public TreeSet<BlockPos> workPositions = new TreeSet<>(
+            Comparator.comparingInt((Vec3i p) -> -p.getY())
+                    .thenComparingInt(Vec3i::getX)
+                    .thenComparingInt(Vec3i::getZ)
+    );
+    public BoxBlockScanner topScanner;
+    public BoxBlockScanner bottomScanner;
+    public int minMiningLevel = 0;
 
     public Vec3 targetPos = Vec3.ZERO; // where to go
     public Vec3 currentPos = Vec3.ZERO; // where we are
+    public Vec3 lastPos = Vec3.ZERO; // where we were last tick for smooth rendering interpolation
     public Vec3 currentPosServer = Vec3.ZERO; // on client: where we are on server for interpolation
     public Vec3 dockingPos = Vec3.ZERO; // where to unload
+    public boolean isUnloading = false;
 
     boolean cachedIsStructureComplete = false;
     TreeSet<BlockPos> cachedStructurePositions = null;
+
+    BlockPos currentlyBreakingBlock = BlockPos.ZERO;
+    int breakProgress = 0;
 
     double energy;
     double currentResistance;
@@ -87,6 +103,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             if (!bounds.isCreated()) {
                 findBoundsAfterPlacement();
             }
+            setupBlockScanners();
         } else {
             CompoundTag tag = new CompoundTag();
             tag.putInt("request_update_tag", 0);
@@ -97,6 +114,58 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         dockingPos = Vec3.atLowerCornerOf(getBlockPos().relative(facing.getOpposite(), 2)).subtract(0, 0.5, 0);
         currentPos = dockingPos;
         targetPos = dockingPos;
+    }
+
+    public void markStructureIncomplete() {
+        cachedIsStructureComplete = false;
+        currentPos = dockingPos;
+        sendUpdateTag(null);
+    }
+
+    public boolean isStructureComplete() {
+        return cachedIsStructureComplete;
+    }
+
+    public boolean isAtTargetPos() {
+        return currentPos.distanceToSqr(targetPos) < 0.001 * 0.001;
+    }
+
+    public Set<BlockPos> getStructurePositions() {
+        if (cachedStructurePositions == null) {
+            BlockPos mainPos = getBlockPos();
+            cachedStructurePositions = new TreeSet<>(Comparator
+                    .comparingInt(Vec3i::getY)
+                    .thenComparingDouble((p) -> p.distManhattan(mainPos))
+                    .thenComparingInt(Vec3i::getZ)
+                    .thenComparingInt(Vec3i::getX)
+            );
+            cachedStructurePositions.addAll(bounds.edgePositions());
+        }
+        return cachedStructurePositions;
+    }
+
+    public List<ItemStack> getTools() {
+        List<ItemStack> mineItems = List.of(
+                new ItemStack(Items.IRON_PICKAXE),
+                new ItemStack(Items.IRON_AXE),
+                new ItemStack(Items.IRON_SHOVEL),
+                new ItemStack(Items.IRON_HOE),
+                new ItemStack(Items.IRON_SWORD)
+        );
+        return mineItems;
+    }
+
+    public void setupBlockScanners() {
+        topScanner = new BoxBlockScanner(bounds.allPositions(true));
+        List<BlockPos> mainBlocks = new LinkedList<>();
+        for (int x = bounds.xMin() + 1; x <= bounds.xMax() - 1; x++) {
+            for (int z = bounds.zMin() + 1; z <= bounds.zMax() - 1; z++) {
+                for (int y = bounds.yMin() - 1; y > minMiningLevel; y--) {
+                    mainBlocks.add(new BlockPos(x, y, z));
+                }
+            }
+        }
+        bottomScanner = new BoxBlockScanner(new ArrayList<>(mainBlocks));
     }
 
     public void findBoundsAfterPlacement() {
@@ -127,57 +196,23 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         int zMax = Math.max(Math.max(p1.getZ(), p2.getZ()), Math.max(p3.getZ(), p4.getZ()));
 
         bounds.set(xMax, yMax, zMax, xMin, yMin, zMin);
-
-        markStructurePositionsInvalid();
-    }
-
-    public void markStructureIncomplete() {
-        cachedIsStructureComplete = false;
-        currentPos = dockingPos;
-        sendUpdateTag(null);
-    }
-
-    public void markStructurePositionsInvalid() {
-        cachedStructurePositions = null;
-        markStructureIncomplete();
-    }
-
-    public boolean isStructureComplete() {
-        return cachedIsStructureComplete;
-    }
-
-    public boolean isAtTargetPos() {
-        return currentPos.distanceToSqr(targetPos) < 0.001 * 0.001;
-    }
-
-    public Set<BlockPos> getStructurePositions() {
-        if (cachedStructurePositions == null) {
-            BlockPos mainPos = getBlockPos();
-            cachedStructurePositions = new TreeSet<>(Comparator
-                    .comparingInt(Vec3i::getY)
-                    .thenComparingDouble((p) -> p.distManhattan(mainPos))
-                    .thenComparingInt(Vec3i::getZ)
-                    .thenComparingInt(Vec3i::getX)
-            );
-            for (int x = bounds.xMin(); x <= bounds.xMax(); x++) {
-                boolean edgeX = (x == bounds.xMin() || x == bounds.xMax());
-                for (int y = bounds.yMin(); y <= bounds.yMax(); y++) {
-                    boolean edgeY = (y == bounds.yMin() || y == bounds.yMax());
-                    for (int z = bounds.zMin(); z <= bounds.zMax(); z++) {
-                        boolean edgeZ = (z == bounds.zMin() || z == bounds.zMax());
-                        int boundaryCount = (edgeX ? 1 : 0) + (edgeY ? 1 : 0) + (edgeZ ? 1 : 0);
-                        if (boundaryCount >= 2) {
-                            cachedStructurePositions.add(new BlockPos(x, y, z));
-                        }
-                    }
-                }
-            }
-        }
-        return cachedStructurePositions;
     }
 
     public boolean completeStructureTick() {
         if (cachedIsStructureComplete) return true;
+        if (energy < ENERGY_STRUCTURE_CLEAR_BLOCK) return false;
+        while (!workPositions.isEmpty() && workPositions.getFirst().getY() >= bounds.yMin()) {
+            BlockPos p = workPositions.pollFirst();
+            if (getMineState(p) == MineState.BLOCKING)
+                return false;
+            if (getMineState(p) == MineState.IGNORE)
+                continue;
+            if (getMineState(p) == MineState.CAN_MINE) {
+                level.destroyBlock(p, false);
+                energy -= ENERGY_STRUCTURE_CLEAR_BLOCK;
+                return false;
+            }
+        }
         if (energy < ENERGY_STRUCTURE_PLACE) return false;
         for (BlockPos p : getStructurePositions()) {
             ChunkPos cp = new ChunkPos(p);
@@ -195,11 +230,69 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         return true;
     }
 
+    public void tickBlockScanners() {
+        for (int i = 0; i < 20; i++) {
+            for (BoxBlockScanner scanner : List.of(topScanner, bottomScanner)) {
+                BlockPos p = scanner.next();
+                if (getMineState(p) != MineState.IGNORE) {
+                    if (p.getY() >= bounds.yMin()) {
+                        markStructureIncomplete();
+                    }
+                    workPositions.add(p);
+                }
+            }
+        }
+    }
+
+    public void tickUnloading() {
+
+    }
+
+    public void tickMining() {
+        if (workPositions.isEmpty())
+            return;
+
+        BlockPos targetBlock = workPositions.getFirst();
+
+        if (getMineState(targetBlock) != MineState.CAN_MINE) {
+            workPositions.removeFirst();
+            return;
+        }
+
+        if (!targetBlock.equals(currentlyBreakingBlock)) {
+            currentlyBreakingBlock = targetBlock;
+            breakProgress = 0;
+        }
+
+        if (energy > ENERGY_BREAK_ADVANCE) {
+            energy -= ENERGY_BREAK_ADVANCE;
+            breakProgress++;
+            if (breakProgress >= 10) {
+                breakProgress = 0;
+                List<ItemStack> drops = Utils.getDropsForPosition((ServerLevel) level, currentlyBreakingBlock, getTools());
+                level.destroyBlock(currentlyBreakingBlock, false);
+                workPositions.removeFirst();
+                for (ItemStack i : drops) {
+                    Block.popResource(level, getBlockPos().relative(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING)), i);
+                }
+            } else
+                level.destroyBlockProgress(getBlockPos().hashCode() + 62735, targetBlock, breakProgress);
+        }
+    }
+
     public void tick() {
         myMechanicalBlock.mechanicalTick();
 
         if (!level.isClientSide) {
-            boolean shouldAcceptEnergy = !isStructureComplete() || !isAtTargetPos();
+
+            boolean shouldAcceptEnergy = false;
+            if (!isUnloading)
+                shouldAcceptEnergy = !isStructureComplete() || !isAtTargetPos() || !workPositions.isEmpty();
+
+            boolean shouldScanBlocks = shouldAcceptEnergy || Math.abs(myMechanicalBlock.internalVelocity) > 0.0001;
+            if (shouldScanBlocks) {
+                tickBlockScanners();
+            }
 
             if (shouldAcceptEnergy) {
                 double energyIn = Math.abs(myMechanicalBlock.internalVelocity) * ENERGY_FACTOR;
@@ -211,18 +304,17 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
                 energy = 0;
             }
 
-            // testing
-            if (Math.random() < 0.02) {
-                targetPos = bounds.center().add(0, -6, 0);
-            }
-            if (Math.random() < 0.02) {
-                targetPos = dockingPos;
-            }
-
             boolean structureComplete = completeStructureTick();
 
             if (structureComplete) {
-                if (!isAtTargetPos() && energy > ENERGY_MOVE_BLOCK / 100) {
+
+                if (isUnloading)
+                    targetPos = dockingPos;
+                else if (!workPositions.isEmpty())
+                    targetPos = Vec3.atLowerCornerOf(workPositions.getFirst()).add(0, 0.5, 0);
+
+                boolean isAtTarget = isAtTargetPos();
+                if (!isAtTarget && energy > ENERGY_MOVE_BLOCK / 100) {
                     Vec3 toTarget = targetPos.subtract(currentPos);
                     double canMoveDist = energy / ENERGY_MOVE_BLOCK;
                     if (toTarget.length() > canMoveDist)
@@ -231,9 +323,17 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
                     energy -= toTarget.length() * ENERGY_MOVE_BLOCK;
                     sendPositionUpdate();
                 }
+                if (isAtTarget) {
+                    if (isUnloading) {
+                        tickUnloading();
+                    } else {
+                        tickMining();
+                    }
+                }
             }
         } else {
             Vec3 diff = currentPosServer.subtract(currentPos);
+            lastPos = currentPos;
             currentPos = currentPos.add(diff.scale(0.1));
         }
     }
@@ -322,5 +422,28 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         myMechanicalBlock.mechanicalReadClient(compoundTag);
         readUpdateTag(compoundTag);
         readPositionUpdate(compoundTag);
+    }
+
+    public MineState getMineState(BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        if (s.is(STRUCTURE.get()) && getStructurePositions().contains(p))
+            return MineState.IGNORE;
+        if (s.canBeReplaced()) return MineState.IGNORE;
+        List<ItemStack> mineItems = getTools();
+        if (s.getDestroySpeed(level, p) < 0)
+            return MineState.BLOCKING;
+        if (!s.requiresCorrectToolForDrops())
+            return MineState.CAN_MINE;
+        for (ItemStack i : mineItems) {
+            if (i.isCorrectToolForDrops(s))
+                return MineState.CAN_MINE;
+        }
+        return MineState.BLOCKING;
+    }
+
+    public enum MineState {
+        IGNORE,
+        CAN_MINE,
+        BLOCKING
     }
 }

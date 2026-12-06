@@ -1,8 +1,13 @@
 package AOSQuarry;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
 
 public class BoundingBox {
     private int xMin;
@@ -27,6 +32,42 @@ public class BoundingBox {
         this.xMin = this.yMin = this.zMin = 0;
         this.xMax = this.yMax = this.zMax = 0;
         this.created = false;
+    }
+
+    public ArrayList<BlockPos> allPositions(boolean includeEdge) {
+        LinkedList<BlockPos> list = new LinkedList<>();
+        for (int x = xMin; x <= xMax; x++) {
+            if (!includeEdge && (x == xMax || x == xMin))
+                continue;
+            for (int y = yMin; y <= yMax; y++) {
+                if (!includeEdge && (y == yMax || y == yMin))
+                    continue;
+                for (int z = zMin; z <= zMax; z++) {
+                    if (!includeEdge && (z == zMax || z == zMin))
+                        continue;
+                    list.add(new BlockPos(x, y, z));
+                }
+            }
+        }
+        return new ArrayList<>(list);
+    }
+
+    public List<BlockPos> edgePositions(){
+        List<BlockPos> positions = new LinkedList<>();
+        for (int x = xMin(); x <= xMax(); x++) {
+            boolean edgeX = (x == xMin() || x == xMax());
+            for (int y = yMin(); y <= yMax(); y++) {
+                boolean edgeY = (y == yMin() || y == yMax());
+                for (int z = zMin(); z <= zMax(); z++) {
+                    boolean edgeZ = (z == zMin() || z == zMax());
+                    int boundaryCount = (edgeX ? 1 : 0) + (edgeY ? 1 : 0) + (edgeZ ? 1 : 0);
+                    if (boundaryCount >= 2) {
+                        positions.add(new BlockPos(x, y, z));
+                    }
+                }
+            }
+        }
+        return positions;
     }
 
     public boolean isCreated() {

@@ -5,7 +5,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 
 import java.io.IOException;
 
@@ -29,7 +31,7 @@ public class Main {
         event.registerBlockEntityRenderer(ENTITY_QUARRY.get(), RenderQuarry::new);
     }
 
-    private void addCreative(BuildCreativeModeTabContentsEvent e) {
+    public void addCreative(BuildCreativeModeTabContentsEvent e) {
         if (e.getTab().equals(AgeOfSteam.Registry.AOS_CREATIVETAB.get())) {
             e.accept(Registry.STRUCTURE.get());
             e.accept(Registry.QUARRY.get());
