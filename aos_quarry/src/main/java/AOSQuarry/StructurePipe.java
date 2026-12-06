@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -16,8 +17,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.Nullable;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 public class StructurePipe extends Block {
     public static Map<Direction, BooleanProperty> connections = new HashMap<>();
@@ -30,11 +30,7 @@ public class StructurePipe extends Block {
 
 
     public StructurePipe() {
-        super(Properties.of()
-                .noOcclusion()
-                .noLootTable()
-                .instabreak()
-                .pushReaction(PushReaction.DESTROY));
+        super(Properties.of().noOcclusion().noLootTable().instabreak().pushReaction(PushReaction.DESTROY));
     }
 
     @Override
@@ -51,15 +47,32 @@ public class StructurePipe extends Block {
 
     @Override
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        if (neighborState.is(this))
-            state = state.setValue(connections.get(direction), true);
-        else
-            state = state.setValue(connections.get(direction), false);
+        if (neighborState.is(this)) state = state.setValue(connections.get(direction), true);
+        else state = state.setValue(connections.get(direction), false);
         return state;
     }
 
     @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return updateFromNeighbourShapes(defaultBlockState(), context.getLevel(), context.getClickedPos());
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        // scan along structure to find quarry and tell it structure is invalid
+        Set<BlockPos> checked = new HashSet<>();
+        LinkedList<BlockPos> queue = new LinkedList<>();
+        queue.add(pos);
+        while (!queue.isEmpty()) {
+            BlockPos next = queue.pollFirst();
+            if (checked.contains(next))
+                continue;
+            checked.add(next);
+            for (Direction i : Direction.values()) {
+                BlockPos other = next.relative(i);
+                if (level.getBlockState(other).is(this)) {
+                    queue.add(other);
+                }
+                if (level.getBlockEntity(other) instanceof EntityQuarry quarry) {
+                    quarry.markStructureIncomplete();
+                }
+            }
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }

@@ -1,6 +1,7 @@
 {
   "textures": {
-    "pipe": "aos_quarry:block/structure"
+    "pipe": "aos_quarry:block/structure",
+    "particle": "aos_quarry:block/structure"
   },
 
   "elements": [

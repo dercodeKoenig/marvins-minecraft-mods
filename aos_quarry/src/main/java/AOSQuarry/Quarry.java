@@ -1,5 +1,6 @@
 package AOSQuarry;
 
+import com.sun.jna.platform.unix.solaris.LibKstat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -25,6 +26,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static AOSQuarry.Registry.ENTITY_QUARRY;
+import static AOSQuarry.Registry.STRUCTURE;
 
 public class Quarry extends Block implements EntityBlock {
     VoxelShape SHAPE_NORTH = Shapes.box(0.0, 0.0, 0.0, 1.0, 1.0, 2.0);
@@ -66,6 +68,16 @@ public class Quarry extends Block implements EntityBlock {
     @Override
     public int getLightBlock(BlockState state, BlockGetter world, BlockPos pos) {
         return 0;
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (level.getBlockEntity(pos) instanceof EntityQuarry quarry) {
+            for (BlockPos i : quarry.getStructurePositions()) {
+                level.destroyBlock(i, false);
+            }
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override
