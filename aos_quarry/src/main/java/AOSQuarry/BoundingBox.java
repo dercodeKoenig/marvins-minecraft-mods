@@ -52,7 +52,7 @@ public class BoundingBox {
         return new ArrayList<>(list);
     }
 
-    public List<BlockPos> edgePositions(){
+    public List<BlockPos> edgePositions() {
         List<BlockPos> positions = new LinkedList<>();
         for (int x = xMin(); x <= xMax(); x++) {
             boolean edgeX = (x == xMin() || x == xMax());
@@ -68,6 +68,19 @@ public class BoundingBox {
             }
         }
         return positions;
+    }
+
+    public List<BlockPos> cornerPositions() {
+        return new ArrayList<>(List.of(
+                new BlockPos(xMin, yMin, zMin),
+                new BlockPos(xMin, yMin, zMax),
+                new BlockPos(xMin, yMax, zMin),
+                new BlockPos(xMin, yMax, zMax),
+                new BlockPos(xMax, yMin, zMin),
+                new BlockPos(xMax, yMin, zMax),
+                new BlockPos(xMax, yMax, zMin),
+                new BlockPos(xMax, yMax, zMax)
+        ));
     }
 
     public boolean isCreated() {

@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SupportType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -39,7 +40,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     static double ENERGY_STRUCTURE_CLEAR_BLOCK = 50;
     static double ENERGY_STRUCTURE_PLACE = 20;
     static double ENERGY_MOVE_BLOCK = 10;
-    static double ENERGY_BREAK_ADVANCE = 30;
+    static double ENERGY_BREAK_ADVANCE = 15;
 
     public BoundingBox bounds = new BoundingBox();
     public TreeSet<BlockPos> workPositions = null;
@@ -238,6 +239,8 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             BlockState state = level.getBlockState(p);
             if (!state.is(Registry.STRUCTURE.get())) {
                 state = Block.updateFromNeighbourShapes(Registry.STRUCTURE.get().defaultBlockState(), level, p);
+                if (bounds.cornerPositions().contains(p) && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP, SupportType.FULL))
+                    state = state.setValue(StructurePipe.connections.get(Direction.DOWN), true);
                 level.setBlock(p, state, 3);
                 energy -= ENERGY_STRUCTURE_PLACE;
                 return false;
@@ -316,8 +319,10 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
 
         if (!level.isClientSide) {
 
-            if (level.hasNeighborSignal(getBlockPos()))
+            if (level.hasNeighborSignal(getBlockPos()) && isStructureComplete())
                 isUnloading = true;
+            if (!isStructureComplete())
+                isUnloading = false;
 
             boolean shouldAcceptEnergy = false;
             if (isUnloading)
