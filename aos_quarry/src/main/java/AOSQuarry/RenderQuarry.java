@@ -20,6 +20,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
+import java.util.List;
+
 public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
 
     static WavefrontObject model;
@@ -45,7 +47,7 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
     public AABB getRenderBoundingBox(EntityQuarry quarry) {
         return new AABB(
                 quarry.bounds.xMin(),
-                quarry.bounds.yMin(),
+                quarry.minMiningLevel, // TODO: sync this in update tag
                 quarry.bounds.zMin(),
                 quarry.bounds.xMax(),
                 quarry.bounds.yMax(),
@@ -69,7 +71,7 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
             facingRot = 270;
 
         Vec3 changeInPos = quarry.currentPos.subtract(quarry.lastPos);
-        Vec3 currentPos = quarry.currentPos.subtract(changeInPos.scale(1-partialtick));
+        Vec3 currentPos = quarry.currentPos.subtract(changeInPos.scale(1 - partialtick));
 
         Vec3 center = new Vec3(currentPos.x, quarry.bounds.yMax(), currentPos.z).add(new Vec3(0.5, 0.5, 0.5));
         Vec3 c = new Vec3(currentPos.x, currentPos.y, currentPos.z).add(new Vec3(0.5, 0.5, 0.5));
@@ -148,8 +150,25 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         Vector3f translationCenter = center.subtract(quarry.getBlockPos().getCenter()).toVector3f();
         stack.translate(translationCenter.x, translationCenter.y, translationCenter.z);
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));
+        stack.scale(1, 1, 1.001f); // z fighting when at edge
         structure.renderPart("arm_carriage", stack, v, light, overlay);
         stack.popPose();
+
+        /// render carriage side gears
+        for (float x : List.of(0.375f, -0.375f)) {
+            for (float z : List.of(0.35f, -0.35f)) {
+                stack.pushPose();
+                stack.translate(translationCenter.x, translationCenter.y, translationCenter.z);
+                stack.mulPose(Axis.YP.rotationDegrees(facingRot));
+                stack.translate(x, 0, z);
+                stack.mulPose(Axis.YP.rotationDegrees(
+                        translationCenter.x * facing.getClockWise().getStepX() * 250 * -Math.signum(z) +
+                                translationCenter.z * facing.getClockWise().getStepZ() * 250 * -Math.signum(z)
+                ));
+                structure.renderPart("arm_carriage_roller", stack, v, light, overlay);
+                stack.popPose();
+            }
+        }
 
         ///  render the pulley gears
         stack.pushPose();
@@ -158,13 +177,13 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         stack.pushPose();
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));
         stack.translate(0.48, -0.5, 0);
-        stack.mulPose(Axis.ZP.rotationDegrees((float) -currentPos.y*150));
+        stack.mulPose(Axis.ZP.rotationDegrees((float) -currentPos.y * 150));
         structure.renderPart("arm_pulley", stack, v, light, overlay);
         stack.popPose();
         stack.pushPose();
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));
         stack.translate(-0.48, -0.5, 0);
-        stack.mulPose(Axis.ZP.rotationDegrees((float) currentPos.y*150));
+        stack.mulPose(Axis.ZP.rotationDegrees((float) currentPos.y * 150));
         structure.renderPart("arm_pulley", stack, v, light, overlay);
         stack.popPose();
         stack.popPose();
@@ -180,7 +199,7 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         /// render drill head
         float rot = 2f * (float) (quarry.myMechanicalBlock.currentRotation + partialtick / Static.TPS * Static.rad_to_degree(quarry.myMechanicalBlock.internalVelocity));
         stack.pushPose();
-        stack.translate(drillTranslation.x, drillTranslation.y-0.1f, drillTranslation.z);
+        stack.translate(drillTranslation.x, drillTranslation.y - 0.1f, drillTranslation.z);
         stack.mulPose(Axis.YP.rotationDegrees(rot));
         structure.renderPart("drill_bit", stack, v, light, overlay);
         stack.popPose();
