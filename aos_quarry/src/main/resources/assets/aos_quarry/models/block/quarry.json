@@ -1,5 +1,5 @@
 {
-  "credit": "Quarry main block, 1x1x2 L-shape. Front=output(north), axles east/west, drill dock south.",
+  "parent": "minecraft:block/block",
   "texture_size": [
     64,
     64

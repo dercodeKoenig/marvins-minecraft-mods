@@ -136,6 +136,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         cachedIsStructureComplete = false;
         currentPos = dockingPos;
         sendUpdateTag(null);
+        setChanged();
     }
 
     public boolean isStructureComplete() {
@@ -212,6 +213,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         int zMax = Math.max(Math.max(p1.getZ(), p2.getZ()), Math.max(p3.getZ(), p4.getZ()));
 
         bounds.set(xMax, yMax, zMax, xMin, yMin, zMin);
+        setChanged();
     }
 
     public boolean completeStructureTick() {
@@ -243,6 +245,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         }
         cachedIsStructureComplete = true;
         sendUpdateTag(null);
+        setChanged();
         return true;
     }
 
@@ -264,6 +267,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         while (!minedStacks.isEmpty() && level.getGameTime() % 3 == 0) {
             ItemStack stack = minedStacks.removeFirst();
             Block.popResource(level, getBlockPos().relative(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING)), stack);
+            setChanged();
             return;
         }
         if (minedStacks.isEmpty())
@@ -301,6 +305,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
                 minedStacks.addAll(drops);
                 if (minedStacks.size() > itemsCapacity)
                     isUnloading = true;
+                setChanged();
             } else
                 level.destroyBlockProgress(getBlockPos().hashCode() + 62735, targetBlock, breakProgress);
         }
