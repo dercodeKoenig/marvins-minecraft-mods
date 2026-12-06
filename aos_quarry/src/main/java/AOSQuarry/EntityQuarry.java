@@ -38,7 +38,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     static double MAX_ENERGY_IN_MOVE = 0.5; // caps energy input for movement
     static double ENERGY_STRUCTURE_CLEAR_BLOCK = 50;
     static double ENERGY_STRUCTURE_PLACE = 20;
-    static double ENERGY_MOVE_BLOCK = 5;
+    static double ENERGY_MOVE_BLOCK = 10;
     static double ENERGY_BREAK_ADVANCE = 30;
 
     public BoundingBox bounds = new BoundingBox();
