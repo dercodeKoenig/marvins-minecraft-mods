@@ -1,9 +1,12 @@
 package AOSQuarry;
 
 
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -21,6 +24,7 @@ public class Main {
     public Main(IEventBus modEventBus, ModContainer modContaine) throws IOException {
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(this::registerEntityRenderers);
+        modEventBus.addListener(this::registerCapabilities);
 
         Registry.BLOCKS.register(modEventBus);
         Registry.ITEMS.register(modEventBus);
@@ -29,6 +33,15 @@ public class Main {
 
     public void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ENTITY_QUARRY.get(), RenderQuarry::new);
+    }
+
+    public void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENTITY_QUARRY.get(), (quarry, direction) -> {
+            if (direction == quarry.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING)) {
+                return quarry.inventory;
+            }
+            return null;
+        });
     }
 
     public void addCreative(BuildCreativeModeTabContentsEvent e) {

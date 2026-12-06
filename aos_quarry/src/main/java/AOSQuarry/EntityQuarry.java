@@ -1,5 +1,8 @@
 package AOSQuarry;
 
+import ARLib.gui.GuiHandlerBlockEntity;
+import ARLib.gui.modules.guiModuleItemHandlerSlot;
+import ARLib.gui.modules.guiModulePlayerInventorySlot;
 import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
@@ -23,6 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -55,9 +59,27 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     public Vec3 currentPosServer = Vec3.ZERO; // on client: where we are on server for interpolation
     public Vec3 dockingPos = Vec3.ZERO; // where to unload
 
+    public ItemStackHandler inventory = new ItemStackHandler(27) {
+        @Override
+        public void onContentsChanged(int slot) {
+            setChanged();
+        }
+    };
+    public ItemStackHandler upgrades = new ItemStackHandler(2) {
+        @Override
+        public void onContentsChanged(int slot) {
+            setChanged();
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return true;
+        }
+    };
+    public GuiHandlerBlockEntity guiHandler = new GuiHandlerBlockEntity(this);
+
     public boolean isUnloading = false;
     public List<ItemStack> minedStacks = new LinkedList<>();
-
 
     boolean cachedIsStructureComplete = false;
     TreeSet<BlockPos> cachedStructurePositions = null;
@@ -98,6 +120,23 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     public EntityQuarry(BlockPos pos, BlockState blockState) {
         super(ENTITY_QUARRY.get(), pos, blockState);
         myMechanicalBlock.resetRotationAfterX = 360 * 2;
+
+        guiModuleItemHandlerSlot upgrade1 = new guiModuleItemHandlerSlot(0, inventory, 0, 0, 1, guiHandler, 7, 7);
+        guiModuleItemHandlerSlot upgrade2 = new guiModuleItemHandlerSlot(1, inventory, 1, 0, 1, guiHandler, 27, 7);
+        guiHandler.modules.add(upgrade1);
+        guiHandler.modules.add(upgrade2);
+
+        for (int y = 0; y < 3; y++) {
+            for (int x = 0; x < 9; x++) {
+                int slotId = x + y * 9;
+                int px = 7 + x * 18;
+                int py = 30 + y * 18;
+                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(slotId + 2, inventory, slotId, 0, 1, guiHandler, px, py);
+                guiHandler.modules.add(slot);
+            }
+        }
+        guiHandler.modules.addAll(guiModulePlayerInventorySlot.makePlayerHotbarModules(7, 156, 100, 1, 0, guiHandler));
+        guiHandler.modules.addAll(guiModulePlayerInventorySlot.makePlayerInventoryModules(7, 96, 200, 1, 0, guiHandler));
     }
 
     @Override
@@ -268,9 +307,17 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
 
     public void tickUnloading() {
         while (!minedStacks.isEmpty() && level.getGameTime() % 3 == 0) {
-            ItemStack stack = minedStacks.removeFirst();
-            Block.popResource(level, getBlockPos().relative(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING)), stack);
-            setChanged();
+            ItemStack stack = minedStacks.getFirst();
+            for (int i = 0; i < inventory.getSlots(); i++) {
+                ItemStack remaining = inventory.insertItem(i, stack.copyWithCount(1), false);
+                if (remaining.isEmpty()) {
+                    stack.shrink(1);
+                    if (stack.isEmpty())
+                        minedStacks.removeFirst();
+                    setChanged();
+                    return;
+                }
+            }
             return;
         }
         if (minedStacks.isEmpty())
@@ -318,6 +365,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         myMechanicalBlock.mechanicalTick();
 
         if (!level.isClientSide) {
+            guiHandler.serverTick();
 
             if (level.hasNeighborSignal(getBlockPos()) && isStructureComplete())
                 isUnloading = true;
@@ -441,6 +489,8 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             minedStacksTag.add(i.save(registries));
         }
         tag.put("minedStacks", minedStacksTag);
+        tag.put("inventory", inventory.serializeNBT(registries));
+        tag.put("upgrades", upgrades.serializeNBT(registries));
     }
 
     @Override
@@ -454,6 +504,8 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             minedStacks.add(ItemStack.parse(registries, minedStacksTag.get(i)).get());
             System.out.println(minedStacks.get(minedStacks.size() - 1));
         }
+        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+        upgrades.deserializeNBT(registries, tag.getCompound("upgrades"));
     }
 
 
@@ -475,6 +527,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         if (compoundTag.contains("request_update_tag")) {
             sendUpdateTag(serverPlayer);
         }
+        guiHandler.readServer(compoundTag);
     }
 
     @Override
@@ -482,6 +535,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         myMechanicalBlock.mechanicalReadClient(compoundTag);
         readUpdateTag(compoundTag);
         readPositionUpdate(compoundTag);
+        guiHandler.readClient(compoundTag);
     }
 
     public MineState getMineState(BlockPos p) {
