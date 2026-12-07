@@ -196,6 +196,15 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         structure.renderPart("drill_body", stack, v, light, overlay);
         stack.popPose();
 
+        ///  render the capacity upgrade
+        if (quarry.capacityUpgrade) {
+            stack.pushPose();
+            stack.translate(drillTranslation.x, drillTranslation.y, drillTranslation.z);
+            stack.mulPose(Axis.YP.rotationDegrees(facingRot + 180));
+            structure.renderPart("capacity_upgrade", stack, v, light, overlay);
+            stack.popPose();
+        }
+
         /// render drill head
         float rot = 2f * (float) (quarry.myMechanicalBlock.currentRotation + partialtick / Static.TPS * Static.rad_to_degree(quarry.myMechanicalBlock.internalVelocity));
         stack.pushPose();

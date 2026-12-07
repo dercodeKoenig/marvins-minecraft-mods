@@ -112,7 +112,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             public int getSlotLimit(int slot) {
                 return 1;
             }
-            
+
             @Override
             public void onContentsChanged(int slot) {
                 scanUpgradeSlots();
