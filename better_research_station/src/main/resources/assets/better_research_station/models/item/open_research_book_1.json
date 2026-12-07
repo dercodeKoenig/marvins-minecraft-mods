@@ -1,0 +1,33 @@
+{
+  "textures": {
+    "front": "better_research_station:item/open_research_book_1",
+    "back": "better_research_station:item/open_research_book_backside",
+    "particle": "better_research_station:item/open_research_book_1"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 7.5],
+      "to": [16, 16, 8.5],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#front" },
+        "south": { "uv": [16, 0, 0, 16], "texture": "#back" },
+        "up": { "uv": [0, 0, 16, 1], "texture": "#back" },
+        "down": { "uv": [0, 0, 16, 1], "texture": "#back" },
+        "east": { "uv": [0, 0, 1, 16], "texture": "#back" },
+        "west": { "uv": [0, 0, 1, 16], "texture": "#back" }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [160, 20, 190],
+      "translation": [-3.0, 2.0, -1.5],
+      "scale": [0.6, 0.6, 0.6]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [160, 20, 190],
+      "translation": [-3.0, 2.0, -1.5],
+      "scale": [0.6, 0.6, 0.6]
+    }
+  }
+}

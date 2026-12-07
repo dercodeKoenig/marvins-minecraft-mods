@@ -17,7 +17,11 @@ public class guiModuleScrollContainer extends GuiModuleBase {
     int backgroundColor;
 
     public guiModuleScrollContainer(List<GuiModuleBase> modules, int backgroundColor, IGuiHandler guiHandler, int x, int y, int w, int h) {
-        super(-1, guiHandler, x, y);
+        this(-1, modules, backgroundColor, guiHandler, x, y, w, h);
+    }
+
+    public guiModuleScrollContainer(int id, List<GuiModuleBase> modules, int backgroundColor, IGuiHandler guiHandler, int x, int y, int w, int h) {
+        super(id, guiHandler, x, y);
         this.w = w;
         this.h = h;
         this.modules = modules;
