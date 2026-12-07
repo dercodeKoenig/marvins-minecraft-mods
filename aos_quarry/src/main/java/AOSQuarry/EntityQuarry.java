@@ -44,7 +44,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     static double ENERGY_STRUCTURE_CLEAR_BLOCK = 50;
     static double ENERGY_STRUCTURE_PLACE = 20;
     static double ENERGY_MOVE_BLOCK = 10;
-    static double ENERGY_BREAK_ADVANCE = 15;
+    static double ENERGY_BREAK_ADVANCE = 10;
 
     public BoundingBox bounds = new BoundingBox();
     public TreeSet<BlockPos> workPositions = null;
