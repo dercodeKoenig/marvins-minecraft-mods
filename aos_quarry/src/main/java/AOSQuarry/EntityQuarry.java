@@ -220,6 +220,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         if (upgrades.getStackInSlot(0).is(ITEM_DIAMOND_TOOL_UPGRADE.get()))
             toolLevel = 2;
         setupBlockScanners();
+        targetPos = currentPos;
         sendUpdateTag(null);
     }
 
@@ -235,6 +236,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     }
 
     public void setupBlockScanners() {
+        workPositions.clear();
         int minY = depthUpgrade ? level.getMinBuildHeight() : 0;
         topScanner = new BoxBlockScanner(bounds.allPositions(true));
         List<BlockPos> mainBlocks = new LinkedList<>();

@@ -55,6 +55,13 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         );
     }
 
+    public int getViewDistance() {
+        return 128;
+    }
+
+    public boolean shouldRenderOffScreen(EntityQuarry blockEntity) {
+        return true; // the render BB will still be respected
+    }
 
     public void renderQuarryStructure(EntityQuarry quarry, float partialtick, PoseStack stack, MultiBufferSource multiBufferSource, int light, int overlay) {
         VertexConsumer v = multiBufferSource.getBuffer(RenderType.entityCutout(texStructure));
