@@ -39,7 +39,7 @@ public class Quarry extends Block implements EntityBlock {
     VoxelShape SHAPE_EAST = Shapes.box(-1.0, 0.0, 0.0, 1.0, 1.0, 1.0);
 
     public Quarry() {
-        super(Properties.of());
+        super(Properties.of().strength(1));
     }
 
     @Override
