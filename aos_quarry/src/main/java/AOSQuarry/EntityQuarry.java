@@ -350,7 +350,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     }
 
     public void tickBlockScanners() {
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < 10; i++) {
             for (BoxBlockScanner scanner : List.of(topScanner, bottomScanner)) {
                 BlockPos p = scanner.next();
                 if (getMineState(p) != MineState.IGNORE) {
@@ -429,7 +429,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             if (isUnloading) shouldAcceptEnergy = !isAtTargetPos();
             else shouldAcceptEnergy = !isStructureComplete() || !isAtTargetPos() || !workPositions.isEmpty();
 
-            boolean shouldScanBlocks = shouldAcceptEnergy || Math.abs(myMechanicalBlock.internalVelocity) > 0.0001;
+            boolean shouldScanBlocks = Math.abs(myMechanicalBlock.internalVelocity) > 0.00001;
             if (shouldScanBlocks) {
                 tickBlockScanners();
             }
