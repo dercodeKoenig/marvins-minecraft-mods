@@ -48,6 +48,11 @@ public class Main {
         if (e.getTab().equals(AgeOfSteam.Registry.AOS_CREATIVETAB.get())) {
             //e.accept(Registry.STRUCTURE.get());
             e.accept(Registry.QUARRY.get());
+            e.accept(Registry.LANDMARK.get());
+            e.accept(Registry.ITEM_IRON_TOOL_UPGRADE.get());
+            e.accept(Registry.ITEM_DIAMOND_TOOL_UPGRADE.get());
+            e.accept(Registry.ITEM_CAPACITY_UPGRADE.get());
+            e.accept(Registry.ITEM_DEPTH_UPGRADE.get());
         }
     }
 }

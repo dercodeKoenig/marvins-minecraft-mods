@@ -76,18 +76,19 @@ public class Quarry extends Block implements EntityBlock {
 
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if(level.getBlockEntity(pos) instanceof EntityQuarry quarry && player instanceof ServerPlayer serverPlayer){
-            quarry.guiHandler.signalOpenGui(serverPlayer,176, 188, true);
+            quarry.guiHandler.signalOpenGui(serverPlayer,176, 183, true);
         }
         return InteractionResult.SUCCESS;
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (level.getBlockEntity(pos) instanceof EntityQuarry quarry) {
+        if (level.getBlockEntity(pos) instanceof EntityQuarry quarry && !quarry.isValidBlockState(newState)) {
             for (BlockPos i : quarry.getStructurePositions()) {
                 if(level.getBlockState(i).is(STRUCTURE.get()))
                     level.destroyBlock(i, false);
             }
+            quarry.popInventory();
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

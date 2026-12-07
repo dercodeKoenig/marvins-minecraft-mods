@@ -2,6 +2,7 @@ package AOSQuarry;
 
 import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.modules.guiModuleItemHandlerSlot;
+import ARLib.gui.modules.guiModuleItemPreview;
 import ARLib.gui.modules.guiModulePlayerInventorySlot;
 import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
@@ -32,8 +33,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
-import static AOSQuarry.Registry.ENTITY_QUARRY;
-import static AOSQuarry.Registry.STRUCTURE;
+import static AOSQuarry.Registry.*;
 
 public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvider, INetworkTagReceiver {
 
@@ -50,8 +50,9 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     public TreeSet<BlockPos> workPositions = null;
     public BoxBlockScanner topScanner;
     public BoxBlockScanner bottomScanner;
-    public int minMiningLevel = 0; // todo: upgradeable with item
-    public int itemsCapacity = 32; // todo: upgradeable with item
+    public boolean capacityUpgrade = false;
+    public boolean depthUpgrade = false;
+    public int toolLevel = 0;
 
     public Vec3 targetPos = Vec3.ZERO; // where to go
     public Vec3 currentPos = Vec3.ZERO; // where we are
@@ -59,24 +60,9 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     public Vec3 currentPosServer = Vec3.ZERO; // on client: where we are on server for interpolation
     public Vec3 dockingPos = Vec3.ZERO; // where to unload
 
-    public ItemStackHandler inventory = new ItemStackHandler(27) {
-        @Override
-        public void onContentsChanged(int slot) {
-            setChanged();
-        }
-    };
-    public ItemStackHandler upgrades = new ItemStackHandler(2) {
-        @Override
-        public void onContentsChanged(int slot) {
-            setChanged();
-        }
-
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return true;
-        }
-    };
     public GuiHandlerBlockEntity guiHandler = new GuiHandlerBlockEntity(this);
+    public ItemStackHandler inventory;
+    public ItemStackHandler upgrades;
 
     public boolean isUnloading = false;
     public List<ItemStack> minedStacks = new LinkedList<>();
@@ -121,17 +107,54 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         super(ENTITY_QUARRY.get(), pos, blockState);
         myMechanicalBlock.resetRotationAfterX = 360 * 2;
 
-        guiModuleItemHandlerSlot upgrade1 = new guiModuleItemHandlerSlot(0, inventory, 0, 0, 1, guiHandler, 7, 7);
-        guiModuleItemHandlerSlot upgrade2 = new guiModuleItemHandlerSlot(1, inventory, 1, 0, 1, guiHandler, 27, 7);
+        upgrades = new ItemStackHandler(3) {
+            @Override
+            public int getSlotLimit(int slot) {
+                return 1;
+            }
+            
+            @Override
+            public void onContentsChanged(int slot) {
+                scanUpgradeSlots();
+                setChanged();
+            }
+
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                if (slot == 0 && (stack.is(ITEM_IRON_TOOL_UPGRADE.get()) || stack.is(ITEM_DIAMOND_TOOL_UPGRADE.get())))
+                    return true;
+                if (slot == 1 && stack.is(ITEM_CAPACITY_UPGRADE.get()))
+                    return true;
+                if (slot == 2 && stack.is(ITEM_DEPTH_UPGRADE.get()))
+                    return true;
+                return false;
+            }
+        };
+
+        inventory = new ItemStackHandler(27) {
+            @Override
+            public void onContentsChanged(int slot) {
+                setChanged();
+            }
+        };
+
+        guiModuleItemHandlerSlot upgrade1 = new guiModuleItemHandlerSlot(0, upgrades, 0, 0, 1, guiHandler, 7, 7);
+        guiModuleItemHandlerSlot upgrade2 = new guiModuleItemHandlerSlot(1, upgrades, 1, 0, 1, guiHandler, 27, 7);
+        guiModuleItemHandlerSlot upgrade3 = new guiModuleItemHandlerSlot(2, upgrades, 2, 0, 1, guiHandler, 47, 7);
         guiHandler.modules.add(upgrade1);
         guiHandler.modules.add(upgrade2);
+        guiHandler.modules.add(upgrade3);
+
+        guiHandler.modules.add(new guiModuleItemPreview(guiHandler, 80, 7, new ItemStack(ITEM_IRON_TOOL_UPGRADE.get())));
+        guiHandler.modules.add(new guiModuleItemPreview(guiHandler, 100, 7, new ItemStack(ITEM_CAPACITY_UPGRADE.get())));
+        guiHandler.modules.add(new guiModuleItemPreview(guiHandler, 120, 7, new ItemStack(ITEM_DEPTH_UPGRADE.get())));
 
         for (int y = 0; y < 3; y++) {
             for (int x = 0; x < 9; x++) {
                 int slotId = x + y * 9;
                 int px = 7 + x * 18;
                 int py = 30 + y * 18;
-                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(slotId + 2, inventory, slotId, 0, 1, guiHandler, px, py);
+                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(slotId + 5, inventory, slotId, 0, 1, guiHandler, px, py);
                 guiHandler.modules.add(slot);
             }
         }
@@ -147,19 +170,11 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
                 findBoundsAfterPlacement();
             }
             setupBlockScanners();
-            if (getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == Direction.Axis.X) {
-                workPositions = new TreeSet<>(
-                        Comparator.comparingInt((Vec3i p) -> -p.getY())
-                                .thenComparingInt(Vec3i::getX)
-                                .thenComparingInt(Vec3i::getZ)
-                );
-            } else {
-                workPositions = new TreeSet<>(
-                        Comparator.comparingInt((Vec3i p) -> -p.getY())
-                                .thenComparingInt(Vec3i::getZ)
-                                .thenComparingInt(Vec3i::getX)
-                );
-            }
+            if (getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == Direction.Axis.X)
+                workPositions = new TreeSet<>(Comparator.comparingInt((Vec3i p) -> -p.getY()).thenComparingInt(Vec3i::getX).thenComparingInt(Vec3i::getZ));
+            else
+                workPositions = new TreeSet<>(Comparator.comparingInt((Vec3i p) -> -p.getY()).thenComparingInt(Vec3i::getZ).thenComparingInt(Vec3i::getX));
+            scanUpgradeSlots();
         } else {
             CompoundTag tag = new CompoundTag();
             tag.putInt("request_update_tag", 0);
@@ -190,34 +205,39 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     public Set<BlockPos> getStructurePositions() {
         if (cachedStructurePositions == null) {
             BlockPos mainPos = getBlockPos();
-            cachedStructurePositions = new TreeSet<>(Comparator
-                    .comparingInt(Vec3i::getY)
-                    .thenComparingDouble((p) -> p.distManhattan(mainPos))
-                    .thenComparingInt(Vec3i::getZ)
-                    .thenComparingInt(Vec3i::getX)
-            );
+            cachedStructurePositions = new TreeSet<>(Comparator.comparingInt(Vec3i::getY).thenComparingDouble((p) -> p.distManhattan(mainPos)).thenComparingInt(Vec3i::getZ).thenComparingInt(Vec3i::getX));
             cachedStructurePositions.addAll(bounds.edgePositions());
         }
         return cachedStructurePositions;
     }
 
+    public void scanUpgradeSlots() {
+        depthUpgrade = upgrades.getStackInSlot(2).is(ITEM_DEPTH_UPGRADE.get());
+        capacityUpgrade = upgrades.getStackInSlot(1).is(ITEM_CAPACITY_UPGRADE.get());
+        toolLevel = 0;
+        if(upgrades.getStackInSlot(0).is(ITEM_IRON_TOOL_UPGRADE.get()))
+            toolLevel = 1;
+        if(upgrades.getStackInSlot(0).is(ITEM_DIAMOND_TOOL_UPGRADE.get()))
+            toolLevel = 2;
+        setupBlockScanners();
+        sendUpdateTag(null);
+    }
+
     public List<ItemStack> getTools() {
-        List<ItemStack> mineItems = List.of(
-                new ItemStack(Items.IRON_PICKAXE),
-                new ItemStack(Items.IRON_AXE),
-                new ItemStack(Items.IRON_SHOVEL),
-                new ItemStack(Items.IRON_HOE),
-                new ItemStack(Items.IRON_SWORD)
-        );
+        List<ItemStack> mineItems = new LinkedList<>();
+        if(toolLevel == 0)  mineItems = List.of(new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_AXE), new ItemStack(Items.STONE_SHOVEL), new ItemStack(Items.STONE_HOE), new ItemStack(Items.STONE_SWORD));
+        if(toolLevel == 1)  mineItems = List.of(new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.IRON_HOE), new ItemStack(Items.IRON_SWORD));
+        if(toolLevel == 2)  mineItems = List.of(new ItemStack(Items.DIAMOND_PICKAXE), new ItemStack(Items.DIAMOND_AXE), new ItemStack(Items.DIAMOND_SHOVEL), new ItemStack(Items.DIAMOND_HOE), new ItemStack(Items.DIAMOND_SWORD));
         return mineItems;
     }
 
     public void setupBlockScanners() {
+        int minY = depthUpgrade ? level.getMinBuildHeight() : 0;
         topScanner = new BoxBlockScanner(bounds.allPositions(true));
         List<BlockPos> mainBlocks = new LinkedList<>();
         for (int x = bounds.xMin() + 1; x <= bounds.xMax() - 1; x++) {
             for (int z = bounds.zMin() + 1; z <= bounds.zMax() - 1; z++) {
-                for (int y = bounds.yMin() - 1; y > minMiningLevel; y--) {
+                for (int y = bounds.yMin() - 1; y > minY; y--) {
                     mainBlocks.add(new BlockPos(x, y, z));
                 }
             }
@@ -231,26 +251,61 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         int yMin = pos.getY();
         int yMax = yMin + 4;
 
-        BlockPos p1 = BlockPos.ZERO;
-        BlockPos p2 = BlockPos.ZERO;
-        BlockPos p3 = BlockPos.ZERO;
-        BlockPos p4 = BlockPos.ZERO;
+        BlockPos p1;
+        BlockPos p2;
+        BlockPos p3;
+        BlockPos p4;
 
-        // TODO: landmark logic
+        // default bounds
         int w = 6;
         int d = 8;
-        for (int i = 0; i < w; i++) {
-            p1 = pos.relative(facing.getOpposite()).relative(facing.getClockWise(), i);
-            p2 = pos.relative(facing.getOpposite()).relative(facing.getCounterClockWise(), i);
-        }
-        for (int i = 0; i < d; i++) {
-            p3 = p1.relative(facing.getOpposite(), i);
-            p4 = p2.relative(facing.getOpposite(), i);
-        }
+        p1 = pos.relative(facing.getOpposite()).relative(facing.getClockWise(), w);
+        p2 = pos.relative(facing.getOpposite()).relative(facing.getCounterClockWise(), w);
+        p3 = p1.relative(facing.getOpposite(), d);
+        p4 = p2.relative(facing.getOpposite(), d);
         int xMin = Math.min(Math.min(p1.getX(), p2.getX()), Math.min(p3.getX(), p4.getX()));
         int xMax = Math.max(Math.max(p1.getX(), p2.getX()), Math.max(p3.getX(), p4.getX()));
         int zMin = Math.min(Math.min(p1.getZ(), p2.getZ()), Math.min(p3.getZ(), p4.getZ()));
         int zMax = Math.max(Math.max(p1.getZ(), p2.getZ()), Math.max(p3.getZ(), p4.getZ()));
+
+        // landmark scanning
+        BlockPos l1 = null;
+        BlockPos l2 = null;
+        BlockPos l3 = null;
+        for (int i = 1; i < 32; i++) {
+            if (l1 == null) {
+                BlockPos c1 = pos.relative(facing.getOpposite()).relative(facing.getCounterClockWise(), i);
+                if (level.getBlockState(c1).is(LANDMARK.get())) l1 = c1;
+            }
+            if (l2 == null) {
+                BlockPos c2 = pos.relative(facing.getOpposite()).relative(facing.getClockWise(), i);
+                if (level.getBlockState(c2).is(LANDMARK.get())) l2 = c2;
+            }
+        }
+        if (l1 != null && l2 != null) {
+            for (int i = 1; i < 32; i++) {
+                BlockPos c3 = l1.relative(facing.getOpposite(), i);
+                BlockPos c4 = l2.relative(facing.getOpposite(), i);
+                if (level.getBlockState(c3).is(LANDMARK.get())) {
+                    l3 = c3;
+                    break;
+                }
+                if (level.getBlockState(c4).is(LANDMARK.get())) {
+                    l3 = c4;
+                    break;
+                }
+            }
+            if (l3 != null) {
+                xMin = Math.min(Math.min(l1.getX(), l2.getX()), l3.getX());
+                xMax = Math.max(Math.max(l1.getX(), l2.getX()), l3.getX());
+                zMin = Math.min(Math.min(l1.getZ(), l2.getZ()), l3.getZ());
+                zMax = Math.max(Math.max(l1.getZ(), l2.getZ()), l3.getZ());
+                level.destroyBlock(l1, false);
+                level.destroyBlock(l2, false);
+                level.destroyBlock(l3, false);
+                Block.popResource(level, getBlockPos().above(), new ItemStack(ITEM_LANDMARK.get(), 3));
+            }
+        }
 
         bounds.set(xMax, yMax, zMax, xMin, yMin, zMin);
         setChanged();
@@ -261,10 +316,8 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         if (energy < ENERGY_STRUCTURE_CLEAR_BLOCK) return false;
         while (!workPositions.isEmpty() && workPositions.getFirst().getY() >= bounds.yMin()) {
             BlockPos p = workPositions.pollFirst();
-            if (getMineState(p) == MineState.BLOCKING)
-                return false;
-            if (getMineState(p) == MineState.IGNORE)
-                continue;
+            if (getMineState(p) == MineState.BLOCKING) return false;
+            if (getMineState(p) == MineState.IGNORE) continue;
             if (getMineState(p) == MineState.CAN_MINE) {
                 level.destroyBlock(p, false);
                 energy -= ENERGY_STRUCTURE_CLEAR_BLOCK;
@@ -312,21 +365,18 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
                 ItemStack remaining = inventory.insertItem(i, stack.copyWithCount(1), false);
                 if (remaining.isEmpty()) {
                     stack.shrink(1);
-                    if (stack.isEmpty())
-                        minedStacks.removeFirst();
+                    if (stack.isEmpty()) minedStacks.removeFirst();
                     setChanged();
                     return;
                 }
             }
             return;
         }
-        if (minedStacks.isEmpty())
-            isUnloading = false;
+        if (minedStacks.isEmpty()) isUnloading = false;
     }
 
     public void tickMining() {
-        if (workPositions.isEmpty())
-            return;
+        if (workPositions.isEmpty()) return;
 
         BlockPos targetBlock = workPositions.getFirst();
 
@@ -353,11 +403,10 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
                 level.destroyBlock(currentlyBreakingBlock, false);
                 workPositions.removeFirst();
                 minedStacks.addAll(drops);
-                if (minedStacks.size() > itemsCapacity)
-                    isUnloading = true;
+                int maxItemCapacity = capacityUpgrade ? 128 : 32;
+                if (minedStacks.size() > maxItemCapacity) isUnloading = true;
                 setChanged();
-            } else
-                level.destroyBlockProgress(getBlockPos().hashCode() + 62735, targetBlock, breakProgress);
+            } else level.destroyBlockProgress(getBlockPos().hashCode() + 62735, targetBlock, breakProgress);
         }
     }
 
@@ -367,16 +416,12 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         if (!level.isClientSide) {
             guiHandler.serverTick();
 
-            if (level.hasNeighborSignal(getBlockPos()) && isStructureComplete())
-                isUnloading = true;
-            if (!isStructureComplete())
-                isUnloading = false;
+            if (level.hasNeighborSignal(getBlockPos()) && isStructureComplete()) isUnloading = true;
+            if (!isStructureComplete()) isUnloading = false;
 
             boolean shouldAcceptEnergy = false;
-            if (isUnloading)
-                shouldAcceptEnergy = !isAtTargetPos();
-            else
-                shouldAcceptEnergy = !isStructureComplete() || !isAtTargetPos() || !workPositions.isEmpty();
+            if (isUnloading) shouldAcceptEnergy = !isAtTargetPos();
+            else shouldAcceptEnergy = !isStructureComplete() || !isAtTargetPos() || !workPositions.isEmpty();
 
             boolean shouldScanBlocks = shouldAcceptEnergy || Math.abs(myMechanicalBlock.internalVelocity) > 0.0001;
             if (shouldScanBlocks) {
@@ -385,10 +430,8 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
 
             if (shouldAcceptEnergy) {
                 double energyIn = Math.abs(myMechanicalBlock.internalVelocity) * ENERGY_FACTOR;
-                if (!isAtTargetPos())
-                    energyIn = Math.min(energyIn, MAX_ENERGY_IN_MOVE);
-                else
-                    energyIn = Math.min(energyIn, MAX_ENERGY_IN);
+                if (!isAtTargetPos()) energyIn = Math.min(energyIn, MAX_ENERGY_IN_MOVE);
+                else energyIn = Math.min(energyIn, MAX_ENERGY_IN);
 
                 energy += energyIn;
                 currentResistance = energyIn * RESISTANCE_FACTOR;
@@ -401,8 +444,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
 
             if (structureComplete) {
 
-                if (isUnloading)
-                    targetPos = dockingPos;
+                if (isUnloading) targetPos = dockingPos;
                 else if (!workPositions.isEmpty())
                     targetPos = Vec3.atLowerCornerOf(workPositions.getFirst()).add(0, 0.5, 0);
 
@@ -411,8 +453,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
                     energy = Math.min(energy, MAX_ENERGY_IN_MOVE);
                     Vec3 toTarget = targetPos.subtract(currentPos);
                     double canMoveDist = energy / ENERGY_MOVE_BLOCK;
-                    if (toTarget.length() > canMoveDist)
-                        toTarget = toTarget.normalize().scale(canMoveDist);
+                    if (toTarget.length() > canMoveDist) toTarget = toTarget.normalize().scale(canMoveDist);
                     currentPos = currentPos.add(toTarget);
                     energy -= toTarget.length() * ENERGY_MOVE_BLOCK;
                     sendPositionUpdate();
@@ -450,8 +491,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         if (player == null) {
             if (level instanceof ServerLevel serverLevel)
                 PacketDistributor.sendToPlayersTrackingChunk(serverLevel, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
-        } else
-            PacketDistributor.sendToPlayer(player, PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
+        } else PacketDistributor.sendToPlayer(player, PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
     }
 
     private CompoundTag getUpdateTag() {
@@ -460,23 +500,21 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         t.put("bounds", bounds.save());
         t.put("targetPos", Utils.serializeVec3(targetPos));
         t.put("currentPos", Utils.serializeVec3(currentPos));
-        t.putInt("minMiningLevel", minMiningLevel);
+        t.putBoolean("depthUpgrade", depthUpgrade);
+        t.putBoolean("capacityUpgrade", capacityUpgrade);
         return t;
     }
 
     private void readUpdateTag(CompoundTag t) {
-        if (t.contains("isStructureComplete"))
-            cachedIsStructureComplete = t.getBoolean("isStructureComplete");
-        if (t.contains("bounds"))
-            bounds.load(t.getCompound("bounds"));
-        if (t.contains("targetPos"))
-            targetPos = Utils.deSerializeVec3(t.getCompound("targetPos"));
+        if (t.contains("isStructureComplete")) cachedIsStructureComplete = t.getBoolean("isStructureComplete");
+        if (t.contains("bounds")) bounds.load(t.getCompound("bounds"));
+        if (t.contains("targetPos")) targetPos = Utils.deSerializeVec3(t.getCompound("targetPos"));
         if (t.contains("currentPos")) {
             currentPos = Utils.deSerializeVec3(t.getCompound("currentPos"));
             currentPosServer = currentPos;
         }
-        if (t.contains("minMiningLevel"))
-            minMiningLevel = t.getInt("minMiningLevel");
+        if (t.contains("depthUpgrade")) depthUpgrade = t.getBoolean("depthUpgrade");
+        if (t.contains("capacityUpgrade")) capacityUpgrade = t.getBoolean("capacityUpgrade");
     }
 
     @Override
@@ -508,7 +546,6 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         upgrades.deserializeNBT(registries, tag.getCompound("upgrades"));
     }
 
-
     @Override
     public AbstractMechanicalBlock getMechanicalBlock(Direction direction) {
         Direction facing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
@@ -538,26 +575,33 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         guiHandler.readClient(compoundTag);
     }
 
+    public void popInventory(){
+        for (int i = 0; i < upgrades.getSlots(); i++) {
+            Block.popResource(level, getBlockPos().above(), upgrades.getStackInSlot(i).copy());
+            upgrades.setStackInSlot(i, ItemStack.EMPTY);
+        }
+        for (int i = 0; i < inventory.getSlots(); i++) {
+            Block.popResource(level, getBlockPos().above(), inventory.getStackInSlot(i).copy());
+            inventory.setStackInSlot(i, ItemStack.EMPTY);
+        }
+    }
+
     public MineState getMineState(BlockPos p) {
         BlockState s = level.getBlockState(p);
-        if (s.is(STRUCTURE.get()) && getStructurePositions().contains(p))
-            return MineState.IGNORE;
+        if (s.is(STRUCTURE.get()) && getStructurePositions().contains(p)) return MineState.IGNORE;
         if (s.canBeReplaced()) return MineState.IGNORE;
         List<ItemStack> mineItems = getTools();
-        if (s.getDestroySpeed(level, p) < 0)
-            return MineState.BLOCKING;
-        if (!s.requiresCorrectToolForDrops())
-            return MineState.CAN_MINE;
+        if (s.getDestroySpeed(level, p) < 0) return MineState.BLOCKING;
+        if (!s.requiresCorrectToolForDrops()) return MineState.CAN_MINE;
         for (ItemStack i : mineItems) {
-            if (i.isCorrectToolForDrops(s))
-                return MineState.CAN_MINE;
+            if (i.isCorrectToolForDrops(s)) return MineState.CAN_MINE;
         }
         return MineState.BLOCKING;
     }
 
     public enum MineState {
-        IGNORE,
-        CAN_MINE,
-        BLOCKING
+        IGNORE, CAN_MINE, BLOCKING
     }
+
+
 }

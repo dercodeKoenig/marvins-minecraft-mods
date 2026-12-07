@@ -1,4 +1,9 @@
 {
-  "block.aos_quarry.quarry": "Quarry"
+  "block.aos_quarry.quarry": "Quarry",
+  "block.aos_quarry.landmark": "Landmark",
+  "item.aos_quarry.iron_tools": "iron tools upgrade",
+  "item.aos_quarry.diamond_tools": "diamond tools upgrade",
+  "item.aos_quarry.depth_upgrade": "quarry depth upgrade",
+  "item.aos_quarry.capacity_upgrade": "quarry capacity upgrade"
 }
 

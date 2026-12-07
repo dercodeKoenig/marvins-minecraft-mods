@@ -47,7 +47,7 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
     public AABB getRenderBoundingBox(EntityQuarry quarry) {
         return new AABB(
                 quarry.bounds.xMin(),
-                quarry.minMiningLevel,
+                quarry.depthUpgrade ? quarry.getLevel().getMinBuildHeight() : 0,
                 quarry.bounds.zMin(),
                 quarry.bounds.xMax(),
                 quarry.bounds.yMax(),
