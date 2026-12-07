@@ -215,9 +215,9 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         depthUpgrade = upgrades.getStackInSlot(2).is(ITEM_DEPTH_UPGRADE.get());
         capacityUpgrade = upgrades.getStackInSlot(1).is(ITEM_CAPACITY_UPGRADE.get());
         toolLevel = 0;
-        if(upgrades.getStackInSlot(0).is(ITEM_IRON_TOOL_UPGRADE.get()))
+        if (upgrades.getStackInSlot(0).is(ITEM_IRON_TOOL_UPGRADE.get()))
             toolLevel = 1;
-        if(upgrades.getStackInSlot(0).is(ITEM_DIAMOND_TOOL_UPGRADE.get()))
+        if (upgrades.getStackInSlot(0).is(ITEM_DIAMOND_TOOL_UPGRADE.get()))
             toolLevel = 2;
         setupBlockScanners();
         sendUpdateTag(null);
@@ -225,9 +225,12 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
 
     public List<ItemStack> getTools() {
         List<ItemStack> mineItems = new LinkedList<>();
-        if(toolLevel == 0)  mineItems = List.of(new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_AXE), new ItemStack(Items.STONE_SHOVEL), new ItemStack(Items.STONE_HOE), new ItemStack(Items.STONE_SWORD));
-        if(toolLevel == 1)  mineItems = List.of(new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.IRON_HOE), new ItemStack(Items.IRON_SWORD));
-        if(toolLevel == 2)  mineItems = List.of(new ItemStack(Items.DIAMOND_PICKAXE), new ItemStack(Items.DIAMOND_AXE), new ItemStack(Items.DIAMOND_SHOVEL), new ItemStack(Items.DIAMOND_HOE), new ItemStack(Items.DIAMOND_SWORD));
+        if (toolLevel == 0)
+            mineItems = List.of(new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_AXE), new ItemStack(Items.STONE_SHOVEL), new ItemStack(Items.STONE_HOE), new ItemStack(Items.STONE_SWORD));
+        if (toolLevel == 1)
+            mineItems = List.of(new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.IRON_HOE), new ItemStack(Items.IRON_SWORD));
+        if (toolLevel == 2)
+            mineItems = List.of(new ItemStack(Items.DIAMOND_PICKAXE), new ItemStack(Items.DIAMOND_AXE), new ItemStack(Items.DIAMOND_SHOVEL), new ItemStack(Items.DIAMOND_HOE), new ItemStack(Items.DIAMOND_SWORD));
         return mineItems;
     }
 
@@ -417,6 +420,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             guiHandler.serverTick();
 
             if (level.hasNeighborSignal(getBlockPos()) && isStructureComplete()) isUnloading = true;
+            if (workPositions.isEmpty()) isUnloading = true;
             if (!isStructureComplete()) isUnloading = false;
 
             boolean shouldAcceptEnergy = false;
@@ -445,8 +449,12 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             if (structureComplete) {
 
                 if (isUnloading) targetPos = dockingPos;
-                else if (!workPositions.isEmpty())
-                    targetPos = Vec3.atLowerCornerOf(workPositions.getFirst()).add(0, 0.5, 0);
+                else if (!workPositions.isEmpty()) {
+                    if (getMineState(workPositions.getFirst()) == MineState.IGNORE)
+                        currentResistance = 0; // tickMining will remove it
+                    else
+                        targetPos = Vec3.atLowerCornerOf(workPositions.getFirst()).add(0, 0.5, 0);
+                }
 
                 boolean isAtTarget = isAtTargetPos();
                 if (!isAtTarget && energy > ENERGY_MOVE_BLOCK / 100) {
@@ -575,7 +583,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         guiHandler.readClient(compoundTag);
     }
 
-    public void popInventory(){
+    public void popInventory() {
         for (int i = 0; i < upgrades.getSlots(); i++) {
             Block.popResource(level, getBlockPos().above(), upgrades.getStackInSlot(i).copy());
             upgrades.setStackInSlot(i, ItemStack.EMPTY);
