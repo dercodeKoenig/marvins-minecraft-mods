@@ -169,11 +169,11 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             if (!bounds.isCreated()) {
                 findBoundsAfterPlacement();
             }
-            setupBlockScanners();
             if (getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == Direction.Axis.X)
                 workPositions = new TreeSet<>(Comparator.comparingInt((Vec3i p) -> -p.getY()).thenComparingInt(Vec3i::getX).thenComparingInt(Vec3i::getZ));
             else
                 workPositions = new TreeSet<>(Comparator.comparingInt((Vec3i p) -> -p.getY()).thenComparingInt(Vec3i::getZ).thenComparingInt(Vec3i::getX));
+            setupBlockScanners();
             scanUpgradeSlots();
         } else {
             CompoundTag tag = new CompoundTag();
