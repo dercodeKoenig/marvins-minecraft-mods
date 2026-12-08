@@ -72,6 +72,23 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
             double maxHeat = 200;
             double heat = getTemperature();
 
+            // burn new fuel
+            double maxFuelEnergy = 200 * fireBoxes;
+            if(getRemainingFuelEnergy() < maxFuelEnergy){
+                ItemStack item = inventory.extractItem(0, 1, false);
+                int burnTime = item.getBurnTime(null);
+                addFuelEnergy(burnTime * 30);
+            }
+
+            // move fuel up in slot
+            for (int i = 1; i < inventory.getSlots(); i++) {
+                ItemStack canExtract = inventory.extractItem(i, 1, true);
+                ItemStack notInserted = inventory.insertItem(i-1, canExtract, true);
+                if(notInserted.isEmpty())
+                    inventory.insertItem(i-1, inventory.extractItem(i, 1, false), false);
+            }
+
+            // gui
             if (!guiHandler.playersTrackingGui.isEmpty()) {
                 heatBar.setProgressAndSync(heat / maxHeat);
                 heatBar.setHoverInfoAndSync(heat + "°C");
