@@ -1,5 +1,6 @@
-package AOSSteamEngine;
+package AOSSteamEngine.Blocks;
 
+import AOSSteamEngine.IBoilerPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,9 +15,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import javax.annotation.Nullable;
 import java.util.List;
 
-public class BoilerBase extends Block {
+public class BoilerPartBase extends Block {
 
-    public BoilerBase(Properties properties) {
+    public BoilerPartBase(Properties properties) {
         super(properties);
     }
 
@@ -37,6 +38,10 @@ public class BoilerBase extends Block {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        BlockEntity be = level.getBlockEntity(pos);
+        if(be instanceof IBoilerPart boilerPart){
+            return boilerPart.interact(player, hitResult);
+        }
         return InteractionResult.PASS;
     }
 

@@ -1,12 +1,17 @@
 package AOSSteamEngine;
 
+import AOSSteamEngine.Blocks.BoilerTank;
+import AOSSteamEngine.Blocks.IBoilerTankBlock;
+import AOSSteamEngine.Blocks.IFireBoxBlock;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.BlockHitResult;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.util.HashSet;
@@ -15,8 +20,8 @@ import java.util.List;
 
 public interface IBoilerPart {
 
-    static int maxW = 3;
-    static int maxH = 5;
+    int maxW = 3;
+    int maxH = 5;
 
     static LinkedList<BlockPos> resetConnectedParts(Level l, BlockPos p) {
         if (l.isClientSide) return new LinkedList<>();
@@ -55,12 +60,29 @@ public interface IBoilerPart {
 
     void onStructureComplete(List<BlockPos> children);
 
+    default InteractionResult interactMaster(Player player, BlockHitResult hitResult){
+        return InteractionResult.PASS;
+    }
+
+    default InteractionResult interact(Player player, BlockHitResult hitResult){
+        if(getMasterPos() != null){
+            if(getBlockEntity().getLevel().getBlockEntity(getMasterPos()) instanceof IBoilerPart master){
+                return master.interactMaster(player, hitResult);
+            }
+        }
+        return InteractionResult.PASS;
+    }
+
+    default boolean isMaster(){
+        return getBlockEntity().getBlockPos().equals(getMasterPos());
+    }
+
     default void ensureLoaded(Level l, BlockPos p) {
         ChunkPos cp = new ChunkPos(p);
         l.getChunk(cp.x, cp.z, ChunkStatus.FULL, true);
     }
 
-    default boolean isValidFirebox(Level l, BlockPos p) {
+    default boolean isValidFireboxBottom(Level l, BlockPos p) {
         return l.getBlockState(p).getBlock() instanceof IFireBoxBlock &&
                 l.getBlockState(p.above()).getBlock() instanceof IBoilerTankBlock;
     }
@@ -73,25 +95,9 @@ public interface IBoilerPart {
         if (e.getLevel().isClientSide)
             return;
 
-        // if boiler tank, scan down until first firebox and tell it to rescan
-        if (e.getBlockState().getBlock() instanceof IBoilerTankBlock) {
-            for (int y = 1; y <= maxH; y++) {
-                BlockPos below = p.relative(Direction.DOWN, y);
-                BlockState belowState = l.getBlockState(below);
-                if (belowState.getBlock() instanceof IFireBoxBlock) {
-                    BlockEntity belowEntity = l.getBlockEntity(below);
-                    if (belowEntity instanceof IBoilerPart boiler) {
-                        boiler.reScan();
-                        return;
-                    }
-                }
-            }
-        }
-
-        List<BlockPos> connectedParts = resetConnectedParts(l, p);
-
-        // scan as firebox
+        // scan only as firebox
         if (e.getBlockState().getBlock() instanceof IFireBoxBlock) {
+            List<BlockPos> connectedParts = resetConnectedParts(l, p);
             int xMin = p.getX();
             int xMax = p.getX();
             int zMin = p.getZ();
@@ -112,7 +118,7 @@ public interface IBoilerPart {
                     BlockPos p1 = new BlockPos(px, p.getY(), pz);
                     ensureLoaded(l, p1);
                     // must be valid boiler setup
-                    if (!isValidFirebox(l, p1))
+                    if (!isValidFireboxBottom(l, p1))
                         allValid = false;
                     // must be compatible with master boiler
                     if (!IFireBoxBlock.canJoin(l, p, p1))

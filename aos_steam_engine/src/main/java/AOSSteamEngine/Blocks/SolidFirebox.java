@@ -1,32 +1,18 @@
-package AOSSteamEngine;
+package AOSSteamEngine.Blocks;
 
+import AOSSteamEngine.BlockEntities.EntitySolidFirebox;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
-import java.util.List;
-
-import static AOSSteamEngine.Registry.ENTITY_BOILER_TANK;
 import static AOSSteamEngine.Registry.ENTITY_SOLID_FIREBOX;
 
-public class SolidFirebox extends BoilerBase implements EntityBlock, IFireBoxBlock {
+public class SolidFirebox extends BoilerPartBase implements EntityBlock, IFireBoxBlock {
 
 
     public SolidFirebox() {
@@ -41,5 +27,13 @@ public class SolidFirebox extends BoilerBase implements EntityBlock, IFireBoxBlo
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return (x, y, z, tank) -> ((EntitySolidFirebox) tank).tick();
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if(level.getBlockEntity(pos) instanceof EntitySolidFirebox b && !b.isValidBlockState(newState)){
+            b.popInventory();
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }

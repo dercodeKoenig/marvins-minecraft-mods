@@ -1,4 +1,4 @@
-package AOSSteamEngine;
+package AOSSteamEngine.Blocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;

@@ -1,24 +1,16 @@
-package AOSSteamEngine;
+package AOSSteamEngine.Blocks;
 
+import AOSSteamEngine.BlockEntities.EntityBoilerTank;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.include.com.google.common.base.Objects;
 
@@ -27,7 +19,7 @@ import java.util.List;
 
 import static AOSSteamEngine.Registry.ENTITY_BOILER_TANK;
 
-public class BoilerTank extends BoilerBase implements EntityBlock, IBoilerTankBlock {
+public class BoilerTank extends BoilerPartBase implements EntityBlock, IBoilerTankBlock {
 
     public static HashMap<Direction, BooleanProperty> connections = new HashMap<>();
 
@@ -74,5 +66,10 @@ public class BoilerTank extends BoilerBase implements EntityBlock, IBoilerTankBl
     @Override
     public int getLightBlock(BlockState state, BlockGetter world, BlockPos pos) {
         return 0;
+    }
+
+    @Override
+    public int getWaterCapacity() {
+        return 4000;
     }
 }

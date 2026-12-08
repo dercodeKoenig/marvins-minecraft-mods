@@ -1,5 +1,9 @@
 package AOSSteamEngine;
 
+import AOSSteamEngine.BlockEntities.EntityBoilerTank;
+import AOSSteamEngine.BlockEntities.EntitySolidFirebox;
+import AOSSteamEngine.Blocks.BoilerTank;
+import AOSSteamEngine.Blocks.SolidFirebox;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
