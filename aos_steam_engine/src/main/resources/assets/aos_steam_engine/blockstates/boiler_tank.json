@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "east=false,north=false,south=false,west=false": {
+      "model": "aos_steam_engine:block/boiler_tank"
+    },
+    "east=false,north=false,south=false,west=true": {
+      "model": "aos_steam_engine:block/boiler_tank_w"
+    },
+    "east=false,north=false,south=true,west=false": {
+      "model": "aos_steam_engine:block/boiler_tank_s"
+    },
+    "east=false,north=false,south=true,west=true": {
+      "model": "aos_steam_engine:block/boiler_tank_sw"
+    },
+    "east=false,north=true,south=false,west=false": {
+      "model": "aos_steam_engine:block/boiler_tank_n"
+    },
+    "east=false,north=true,south=false,west=true": {
+      "model": "aos_steam_engine:block/boiler_tank_nw"
+    },
+    "east=false,north=true,south=true,west=false": {
+      "model": "aos_steam_engine:block/boiler_tank_ns"
+    },
+    "east=false,north=true,south=true,west=true": {
+      "model": "aos_steam_engine:block/boiler_tank_nsw"
+    },
+    "east=true,north=false,south=false,west=false": {
+      "model": "aos_steam_engine:block/boiler_tank_e"
+    },
+    "east=true,north=false,south=false,west=true": {
+      "model": "aos_steam_engine:block/boiler_tank_ew"
+    },
+    "east=true,north=false,south=true,west=false": {
+      "model": "aos_steam_engine:block/boiler_tank_es"
+    },
+    "east=true,north=false,south=true,west=true": {
+      "model": "aos_steam_engine:block/boiler_tank_esw"
+    },
+    "east=true,north=true,south=false,west=false": {
+      "model": "aos_steam_engine:block/boiler_tank_ne"
+    },
+    "east=true,north=true,south=false,west=true": {
+      "model": "aos_steam_engine:block/boiler_tank_new"
+    },
+    "east=true,north=true,south=true,west=false": {
+      "model": "aos_steam_engine:block/boiler_tank_nes"
+    },
+    "east=true,north=true,south=true,west=true": {
+      "model": "aos_steam_engine:block/boiler_tank_nesw"
+    }
+  }
+}

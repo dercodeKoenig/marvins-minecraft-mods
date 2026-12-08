@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "aos_steam_engine:block/solid_firebox"
+    }
+  }
+}

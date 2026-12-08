@@ -1,0 +1,82 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "tank": "aos_steam_engine:block/boiler_tank",
+    "particle": "aos_steam_engine:block/boiler_tank"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        1
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0.0,
+            1,
+            8.0,
+            16
+          ],
+          "texture": "#tank",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            0,
+            8.0,
+            15
+          ],
+          "texture": "#tank",
+          "cullface": "down"
+        },
+        "north": {
+          "uv": [
+            8.0,
+            0,
+            16.0,
+            16
+          ],
+          "texture": "#tank"
+        },
+        "south": {
+          "uv": [
+            8.0,
+            0,
+            16.0,
+            16
+          ],
+          "texture": "#tank",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            8.5,
+            0,
+            16.0,
+            16
+          ],
+          "texture": "#tank",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            8.0,
+            0,
+            15.5,
+            16
+          ],
+          "texture": "#tank",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}
