@@ -86,13 +86,13 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
                     Vec3 pos = getBlockPos().getCenter();
                     ((ServerLevel) level).sendParticles(
                             ParticleTypes.FLAME,
-                            pos.x,
-                            pos.y,
-                            pos.z,
+                            pos.x+(Math.random()-0.5)*1.2,
+                            pos.y+(Math.random()-0.5) * 0.6,
+                            pos.z+(Math.random()-0.5)*1.2,
                             level.random.nextInt(3),
-                            Math.pow((Math.random() - 0.5) * 2, 3) * 0.95,
-                            Math.pow((Math.random() - 0.5) * 2, 3) * 0.5,
-                            Math.pow((Math.random() - 0.5) * 2, 3) * 0.95,
+                            (Math.random()-0.5)*0.1,
+                            (Math.random()-0.5)*0.1,
+                            (Math.random()-0.5)*0.1,
                             0.002
                     );
                 }

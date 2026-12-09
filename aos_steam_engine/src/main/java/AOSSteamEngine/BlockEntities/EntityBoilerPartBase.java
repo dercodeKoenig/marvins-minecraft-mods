@@ -53,6 +53,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     boolean isBurning = false; // is there still burning?
     double fuelEnergy; // remaining energy of fuel that is currently burning (like a piece of coal)
     double temperature = 200; // in kelvin please!
+    double mbSteamCurrent = 0; // interpolate to a steam per tick target for stability reasons
 
     public EntityBoilerPartBase(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
@@ -140,7 +141,10 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
             double boilingTemp = getBoilingPointK();
             double overHeat = temperature - boilingTemp;
             double overEnergy = overHeat * thermalMass;
-            int canSteamMb = (int) (1000 * overEnergy / Config.INSTANCE.Water_Latent_Heat);
+            double steamTargetMb = (1000 * overEnergy / Config.INSTANCE.Water_Latent_Heat);
+            mbSteamCurrent += (steamTargetMb - mbSteamCurrent) * 0.01;
+            mbSteamCurrent = Math.max(0, mbSteamCurrent);
+            int canSteamMb = (int) mbSteamCurrent;
             if (canSteamMb > 0) {
                 int canFillMax = steamTank.getCapacity() - steamTank.getFluidAmount();
                 int canExtractMax = waterTank.getFluidAmount();
@@ -179,6 +183,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
                         int canFill = handler.fill(steamTank.drain(fillPerValve, IFluidHandler.FluidAction.SIMULATE), IFluidHandler.FluidAction.SIMULATE);
                         if (canFill > 0) {
                             handler.fill(steamTank.drain(canFill, IFluidHandler.FluidAction.EXECUTE), IFluidHandler.FluidAction.EXECUTE);
+                            //System.out.println(canFill);
                         }
                     }
                 }
