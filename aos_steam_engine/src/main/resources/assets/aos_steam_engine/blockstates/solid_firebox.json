@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "burning=false": {
       "model": "aos_steam_engine:block/solid_firebox"
+    },
+    "burning=true": {
+      "model": "aos_steam_engine:block/solid_firebox_burning"
     }
   }
 }

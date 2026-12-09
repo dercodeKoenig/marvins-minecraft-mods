@@ -1,25 +1,28 @@
 package AOSSteamEngine.BlockEntities;
 
+import AOSSteamEngine.Blocks.IBoilerTankBlock;
+import AOSSteamEngine.Blocks.SolidFirebox;
 import AOSSteamEngine.Config;
 import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.modules.*;
 import ARLib.network.INetworkTagReceiver;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
-import org.joml.Quaternionf;
 
 import static AOSSteamEngine.Registry.ENTITY_SOLID_FIREBOX;
+import static AOSSteamEngine.Registry.SOLID_FIREBOX;
 
 public class EntitySolidFirebox extends EntityBoilerPartBase implements INetworkTagReceiver {
 
@@ -55,7 +58,7 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
         heatBar = new guiModuleVerticalProgressBar(4, guiHandler, 30, 10);
         guiHandler.modules.add(heatBar);
 
-        pressureBar = new guiModuleRotationalProgressRotated90(5,guiHandler,78,62);
+        pressureBar = new guiModuleRotationalProgressRotated90(5, guiHandler, 78, 62);
         guiHandler.modules.add(pressureBar);
 
         for (int i = 0; i < 3; i++) {
@@ -69,6 +72,33 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
 
     public void tick() {
         super.tick();
+
+        if (!level.isClientSide) {
+            if (!getBlockState().getValue(SolidFirebox.BURNING) && getMasterPos() != null && level.getBlockEntity(getMasterPos()) instanceof EntitySolidFirebox firebox && firebox.isBurning) {
+                level.setBlock(getBlockPos(), getBlockState().setValue(SolidFirebox.BURNING, true), 3);
+            }
+            if (getBlockState().getValue(SolidFirebox.BURNING) && (getMasterPos() == null || (level.getBlockEntity(getMasterPos()) instanceof EntitySolidFirebox firebox && !firebox.isBurning))) {
+                level.setBlock(getBlockPos(), getBlockState().setValue(SolidFirebox.BURNING, false), 3);
+            }
+
+            if (getMasterPos() != null && level.getBlockEntity(getMasterPos()) instanceof EntitySolidFirebox firebox) {
+                if (firebox.isBurning) {
+                    Vec3 pos = getBlockPos().getCenter();
+                    ((ServerLevel) level).sendParticles(
+                            ParticleTypes.FLAME,
+                            pos.x,
+                            pos.y,
+                            pos.z,
+                            level.random.nextInt(3),
+                            Math.pow((Math.random() - 0.5), 2) * 0.95,
+                            Math.pow((Math.random() - 0.5), 2) * 0.5,
+                            Math.pow((Math.random() - 0.5), 2) * 0.95,
+                            0.002
+                    );
+                }
+            }
+        }
+
         if (isMaster() && !level.isClientSide) {
             guiHandler.serverTick();
 
@@ -77,10 +107,7 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
             // you can only refuel when the previous fuel is burned down enough.
             // we do not burn by specific energy / tick, so coal can add more energy faster than a stick
             // for reference, we say the heat box can refuel at energy equivalent of 1 coal.
-            double heatBoxMaxFuelEnergy = new ItemStack(Items.COAL)
-                    .getBurnTime(null)
-                    * Config.INSTANCE.Solid_Fuel_joule_Per_Tick
-                    * fireBoxes;
+            double heatBoxMaxFuelEnergy = Config.INSTANCE.Solid_Firebox_Fuel_Energy_Capacity * fireBoxes;
 
             if (getRemainingFuelEnergy() < heatBoxMaxFuelEnergy) {
                 ItemStack fuelItem = inventory.extractItem(0, 1, false);
@@ -101,8 +128,8 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
             if (!guiHandler.playersTrackingGui.isEmpty()) {
                 double heat = getTemperature();
                 double k = 273.15;
-                heatBar.setProgressAndSync((heat-k) / (Config.INSTANCE.Boiler_Max_Heat-k));
-                heatBar.setHoverInfoAndSync((double)Math.round((heat-k) * 100) / 100 + "°C");
+                heatBar.setProgressAndSync((heat - k) / (Config.INSTANCE.Boiler_Max_Heat - k));
+                heatBar.setHoverInfoAndSync((double) Math.round((heat - k) * 100) / 100 + "°C");
 
                 pressureBar.setProgressAndSync(getPressure() / Config.INSTANCE.Boiler_Max_Pressure);
             }
@@ -110,7 +137,7 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
     }
 
     public void popInventory() {
-       super.popInventory();
+        super.popInventory();
         for (int i = 0; i < inventory.getSlots(); i++) {
             Block.popResource(level, getBlockPos(), inventory.getStackInSlot(i).copy());
             inventory.setStackInSlot(0, ItemStack.EMPTY);

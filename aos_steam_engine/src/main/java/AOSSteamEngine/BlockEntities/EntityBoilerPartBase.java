@@ -48,7 +48,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
 
     boolean isBurning = false; // is there still burning?
     double fuelEnergy; // remaining energy of fuel that is currently burning (like a piece of coal)
-    double waterTemperature = 200; // in kelvin please!
+    double temperature = 200; // in kelvin please!
 
     public EntityBoilerPartBase(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
@@ -81,27 +81,38 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     }
 
     public void tick() {
+        if(getMasterPos() == null){
+            temperature = 0;
+            fuelEnergy = 0;
+            isBurning = false;
+        }
 
         if (isMaster() && !level.isClientSide) {
             waterContainer.performPossibleFluidTransfer();
 
             double ambientTemp = Utils.getBiomeTemp(level.getBiome(getBlockPos()).value());
-            double deltaT = 0;
             double thermalMass = getThermalMass();
 
             // drain water into main tank
             int maxFill = waterTank.getCapacity() - waterTank.getFluidAmount();
             FluidStack drained = waterInputTank.drain(maxFill, IFluidHandler.FluidAction.EXECUTE);
             if (!drained.isEmpty()) {
-                waterTemperature = (waterTemperature * waterTank.getFluidAmount() + drained.getAmount() * ambientTemp) / (waterTank.getFluidAmount() + drained.getAmount());
+                double energyExisting = temperature * thermalMass;
+                double thermalMassDrained = (double) drained.getAmount() / 1000 * Config.INSTANCE.Water_Heat_Capacity;
+                double energyAdded = ambientTemp  * thermalMassDrained;
+                double energyNew = energyExisting + energyAdded;
                 waterTank.fill(drained, IFluidHandler.FluidAction.EXECUTE);
+                thermalMass = getThermalMass();
+                temperature = energyNew / thermalMass;
             }
+
+            double deltaT = 0;
 
             // burn added fuel energy slowly (not explosive all at once burn)
             if (fuelEnergy > 0) {
                 // more boilers per firebox allows better heat transfer and faster burndown without overheating parts of the tank (otherwise radiation would punish higher tanks)
-                double toBurnEnergy = fuelEnergy * Config.INSTANCE.Boiler_Burn_Fraction_Per_Tick * tankBlocks / fireBoxes;
-                toBurnEnergy = Math.max(1, toBurnEnergy);
+                double toBurnEnergy = fuelEnergy * Config.INSTANCE.Boiler_Burn_Fraction_Per_Tick * Math.pow(((double) tankBlocks / fireBoxes), 0.5);
+                toBurnEnergy = Math.max(Config.INSTANCE.Solid_Fuel_joule_Per_Tick, toBurnEnergy);
                 fuelEnergy -= toBurnEnergy;
                 deltaT = toBurnEnergy / thermalMass;
                 isBurning = true;
@@ -111,18 +122,18 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
 
             // radiate heat away
             double radiationEnergy = Math.clamp(
-                    (Math.pow(waterTemperature, 4) - Math.pow(ambientTemp, 4)) * Utils.SB_CONSTANT * surfaceArea
+                    (Math.pow(temperature, 4) - Math.pow(ambientTemp, 4)) * Utils.SB_CONSTANT * surfaceArea
                     , -100000, 100000);
             deltaT -= radiationEnergy / thermalMass;
 
             if (Math.abs(deltaT) > 0.00001) {
-                waterTemperature += deltaT;
-                waterTemperature = Math.max(0, waterTemperature);
+                temperature += deltaT;
+                temperature = Math.max(0, temperature);
                 setChanged();
             }
 
             double boilingTemp = getBoilingPointK();
-            double overHeat = waterTemperature - boilingTemp;
+            double overHeat = temperature - boilingTemp;
             double overEnergy = overHeat * thermalMass;
             int canSteamMb = (int) (1000 * overEnergy / Config.INSTANCE.Water_Latent_Heat);
             if (canSteamMb > 0) {
@@ -137,7 +148,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
                 exhaustSteam(exhausted);
 
                 double energyUsed = (double) steamedMb / 1000 * Config.INSTANCE.Water_Latent_Heat;
-                waterTemperature -= energyUsed / getThermalMass();
+                temperature -= energyUsed / getThermalMass();
             }
 
             // drain steam into output pipes from tank valves
@@ -145,7 +156,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     }
 
     public double getTemperature() {
-        return waterTemperature;
+        return temperature;
     }
 
     public void addFuelEnergy(double energy) {
@@ -179,7 +190,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     }
 
     public double getPressure() {
-        return Math.max(1, (double) steamTank.getFluidAmount() / getBaseSteamCapacity());
+        return Math.max(1, (double) steamTank.getFluidAmount() / steamTank.getCapacity() * Config.INSTANCE.Boiler_Max_Pressure);
     }
 
     public int getBaseSteamCapacity() {
@@ -268,7 +279,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.putDouble("waterTemperature", waterTemperature);
+        tag.putDouble("waterTemperature", temperature);
 
         if (masterPos != null)
             tag.put("masterPos", NbtUtils.writeBlockPos(masterPos));
@@ -288,7 +299,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        waterTemperature = tag.getDouble("waterTemperature");
+        temperature = tag.getDouble("waterTemperature");
 
         if (tag.contains("masterPos"))
             masterPos = NbtUtils.readBlockPos(tag, "masterPos").get();
