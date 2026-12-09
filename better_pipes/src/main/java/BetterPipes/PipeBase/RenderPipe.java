@@ -17,6 +17,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -1111,6 +1112,8 @@ public class RenderPipe implements BlockEntityRenderer<EntityPipe> {
         float relativeFill = (float) fluidInTank / conn.tank.getCapacity();
         float halfV = 0.5f * (f.v1() - f.v0());
 
+        IFluidHandler connNeighborHandler = conn.neighborFluidHandler();
+
         if (dir == Direction.UP || dir == Direction.DOWN) {
             float sign = (dir == Direction.UP) ? 1f : -1f;
             float y0 = (dir == Direction.UP) ?  0.25f - EPS : -0.5f;
@@ -1132,8 +1135,10 @@ public class RenderPipe implements BlockEntityRenderer<EntityPipe> {
             }
 
             // Outer cap
-            float fillOut = (float) conn.neighborFluidHandler().getFluidInTank(0).getAmount()
-                    / conn.neighborFluidHandler().getTankCapacity(0);
+            float fillOut = 1;
+            if (connNeighborHandler != null)
+                fillOut = (float) connNeighborHandler.getFluidInTank(0).getAmount()
+                        / connNeighborHandler.getTankCapacity(0);
             float wOut = neighbourHalfWidth(fillOut);
             if (wOut < actualW) {
                 if (dir == Direction.UP)
@@ -1176,8 +1181,10 @@ public class RenderPipe implements BlockEntityRenderer<EntityPipe> {
             Direction intoCenter  = dir.getOpposite();  // texture flows this way when fluid enters
             Direction awayCenter  = dir;                // texture flows this way when fluid exits
 
-            float neighborFill = (float) conn.neighborFluidHandler().getFluidInTank(0).getAmount()
-                    / conn.neighborFluidHandler().getTankCapacity(0);
+            float neighborFill = 1;
+            if (connNeighborHandler != null)
+                neighborFill = (float) connNeighborHandler.getFluidInTank(0).getAmount()
+                        / connNeighborHandler.getTankCapacity(0);
             float tileCenterFill = (float) tile.tank.getFluidAmount() / tile.tank.getCapacity();
             float wOut = neighbourHalfWidth(neighborFill);
             float wIn  = neighbourHalfWidth(tileCenterFill);
@@ -1197,7 +1204,7 @@ public class RenderPipe implements BlockEntityRenderer<EntityPipe> {
                     z0 = -half; z1 = half;
                     float centerOffset = y0 - 2 * EPS + 0.5f * tileCenterFill;
                     if (dir == Direction.WEST) y0OffE = centerOffset; else y0OffW = centerOffset;
-                    if (conn.neighborFluidHandler() instanceof PipeConnection p) {
+                    if (connNeighborHandler instanceof PipeConnection p) {
                         float pFill = (float) p.tank.getFluidAmount() / p.tank.getCapacity();
                         if (dir == Direction.WEST) y0OffW = y0 - 2 * EPS + 0.5f * pFill;
                         else                        y0OffE = y0 - 2 * EPS + 0.5f * pFill;
@@ -1221,7 +1228,7 @@ public class RenderPipe implements BlockEntityRenderer<EntityPipe> {
                     x0 = -half; x1 = half;
                     float centerOffset = y0 - 2 * EPS + 0.5f * tileCenterFill;
                     if (dir == Direction.NORTH) y0OffS = centerOffset; else y0OffN = centerOffset;
-                    if (conn.neighborFluidHandler() instanceof PipeConnection p) {
+                    if (connNeighborHandler instanceof PipeConnection p) {
                         float pFill = (float) p.tank.getFluidAmount() / p.tank.getCapacity();
                         if (dir == Direction.NORTH) y0OffN = y0 - 2 * EPS + 0.5f * pFill;
                         else                         y0OffS = y0 - 2 * EPS + 0.5f * pFill;
