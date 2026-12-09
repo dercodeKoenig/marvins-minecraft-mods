@@ -4,1299 +4,77 @@ import ARLib.obj.Face;
 import ARLib.obj.ModelFormatException;
 import ARLib.obj.WavefrontObject;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.BlockCrankShaftBase;
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import org.joml.Matrix3f;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+
+import java.util.Arrays;
 
 import static AgeOfSteam.Static.TPS;
 import static net.minecraft.client.renderer.RenderStateShard.*;
 import static net.minecraft.client.renderer.RenderType.TRANSIENT_BUFFER_SIZE;
 
+/**
+ * Renders the fluid inside a pipe block (centre + six connection arms) from a cached VBO,
+ * and the pump parts (crankshaft / auto pump) through the normal buffer source.
+ *
+ * Geometry rules that keep the fluid free of z-fighting:
+ *  - The centre section always ends at +-CORE, and every arm starts at +-CORE. They never overlap.
+ *  - At every junction plane (centre/arm, arm/neighbour arm) only the WIDER side draws a ring face
+ *    around the narrower side's opening, so two coplanar faces never cover the same area.
+ *  - Gravity-settled fluid uses one shared level function, so the wall at a junction is drawn only
+ *    by the side whose fluid is higher.
+ */
 public class RenderPipe implements BlockEntityRenderer<EntityPipe> {
 
-    private static final VertexFormat POSITION_COLOR_TEXTURE_NORMAL_LIGHT =
+    /** Position, Color, UV0, UV1 (overlay), UV2 (light), Normal. */
+    private static final VertexFormat FLUID_FORMAT =
             VertexFormat.builder()
                     .add("Position", VertexFormatElement.POSITION)
-                    .add("Color",    VertexFormatElement.COLOR)
-                    .add("UV0",      VertexFormatElement.UV0)
-                    .add("UV1",      VertexFormatElement.UV1)
-                    .add("UV2",      VertexFormatElement.UV2)
-                    .add("Normal",   VertexFormatElement.NORMAL)
+                    .add("Color", VertexFormatElement.COLOR)
+                    .add("UV0", VertexFormatElement.UV0)
+                    .add("UV1", VertexFormatElement.UV1)
+                    .add("UV2", VertexFormatElement.UV2)
+                    .add("Normal", VertexFormatElement.NORMAL)
                     .build();
 
-    // Small epsilon for geometry comparisons and offsets.
-    static final float EPS   = 0.01f;
-    // Minimum / maximum pipe half-width based on fill level.
+    static final float EPS = 0.01f;
+    /** Minimum / maximum half-width of a centred fluid column. */
     static final float W_MIN = 0.02f;
     static final float W_MAX = 0.25f - EPS;
 
-    ResourceLocation pumpArmTexture;
+    /** Inner extent of the pipe core. The centre ends here, arms start here. */
+    private static final float CORE = 0.25f - EPS;
+    /** Bottom of gravity-settled fluid. */
+    private static final float FLOOR = -CORE;
+    /** Minimum depth of settled fluid so a trickle stays visible. */
+    private static final float MIN_DEPTH = 5 * EPS;
+    private static final float ARM_END = 0.5f;
+    private static final float TANK_EXTENSION = 0.125f;
+    /** Tolerance for "is this strictly wider / higher" comparisons. */
+    private static final float TOL = 1e-4f;
+    private static final int FLUID_OVERLAY = 0;
+
+    private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
+    private static final Direction[] VERTICAL = {Direction.UP, Direction.DOWN};
+
+    private static final WavefrontObject PIPE_PUMP;
 
-    public RenderPipe(BlockEntityRendererProvider.Context c) {
-        super();
-        this.pumpArmTexture = ResourceLocation.fromNamespaceAndPath("betterpipes", "textures/block/crankshaft_pump.png");
-    }
-
-    // ──────────────────────────────────────────────────────────────────────────
-    // Helpers
-    // ──────────────────────────────────────────────────────────────────────────
-
-    /** Maps a fluid fill fraction [0,1] to a pipe half-width. */
-    private static float halfWidth(float fill) {
-        return W_MIN + (W_MAX - W_MIN) * fill;
-    }
-
-    /** Emits a single fully-attributed vertex. Saves ~40 characters per call. */
-    private static void vtx(VertexConsumer vc,
-                            float x,  float y, float z,
-                            int color, float u, float v,
-                            int overlay, int light,
-                            float nx, float ny, float nz) {
-        vc.addVertex(x, y, z)
-                .setColor(color).setUv(u, v)
-                .setOverlay(overlay).setLight(light)
-                .setNormal(nx, ny, nz);
-    }
-
-    /**
-     * UV coordinates extracted from a connection's sprite.
-     * Avoids repeating the same 8-line extraction block for every connection direction.
-     */
-    private record UVSet(float u0, float u1, float v0, float v1) {
-        static UVSet flowing(PipeConnection conn) {
-            var s = conn.renderData.spriteFLowing;
-            return new UVSet(s.getU0(), s.getU1(), s.getV0(), s.getV1());
-        }
-        static UVSet still(PipeConnection conn) {
-            var s = conn.renderData.spriteStill;
-            return new UVSet(s.getU0(), s.getU1(), s.getV0(), s.getV1());
-        }
-    }
-
-    // ──────────────────────────────────────────────────────────────────────────
-    // Cube face rendering
-    // ──────────────────────────────────────────────────────────────────────────
-
-    public static void renderFluidCubeStill(
-            float x0, float x1, float z0, float z1, float y0, float y1,
-            float u0, float u1, float v0, float v1,
-            int color, VertexConsumer v, int light, int overlay) {
-
-        // Up (y+)
-        vtx(v, x0, y1, z0, color, u1, v1, overlay, light,  0,  1,  0);
-        vtx(v, x0, y1, z1, color, u1, v0, overlay, light,  0,  1,  0);
-        vtx(v, x1, y1, z1, color, u0, v0, overlay, light,  0,  1,  0);
-        vtx(v, x1, y1, z0, color, u0, v1, overlay, light,  0,  1,  0);
-        // Down (y-)
-        vtx(v, x1, y0, z0, color, u1, v1, overlay, light,  0, -1,  0);
-        vtx(v, x1, y0, z1, color, u1, v0, overlay, light,  0, -1,  0);
-        vtx(v, x0, y0, z1, color, u0, v0, overlay, light,  0, -1,  0);
-        vtx(v, x0, y0, z0, color, u0, v1, overlay, light,  0, -1,  0);
-        // East (x+)
-        vtx(v, x1, y0, z0, color, u0, v1, overlay, light,  1,  0,  0);
-        vtx(v, x1, y1, z0, color, u1, v1, overlay, light,  1,  0,  0);
-        vtx(v, x1, y1, z1, color, u1, v0, overlay, light,  1,  0,  0);
-        vtx(v, x1, y0, z1, color, u0, v0, overlay, light,  1,  0,  0);
-        // West (x-)
-        vtx(v, x0, y0, z1, color, u1, v0, overlay, light, -1,  0,  0);
-        vtx(v, x0, y1, z1, color, u0, v0, overlay, light, -1,  0,  0);
-        vtx(v, x0, y1, z0, color, u0, v1, overlay, light, -1,  0,  0);
-        vtx(v, x0, y0, z0, color, u1, v1, overlay, light, -1,  0,  0);
-        // South (z+)
-        vtx(v, x1, y0, z1, color, u0, v0, overlay, light,  0,  0,  1);
-        vtx(v, x1, y1, z1, color, u0, v1, overlay, light,  0,  0,  1);
-        vtx(v, x0, y1, z1, color, u1, v1, overlay, light,  0,  0,  1);
-        vtx(v, x0, y0, z1, color, u1, v0, overlay, light,  0,  0,  1);
-        // North (z-)
-        vtx(v, x0, y0, z0, color, u1, v1, overlay, light,  0,  0, -1);
-        vtx(v, x0, y1, z0, color, u1, v0, overlay, light,  0,  0, -1);
-        vtx(v, x1, y1, z0, color, u0, v0, overlay, light,  0,  0, -1);
-        vtx(v, x1, y0, z0, color, u0, v1, overlay, light,  0,  0, -1);
-    }
-
-    public static void renderFluidCubeFacebyDirection(
-            float x0, float x1, float z0, float z1, float y0, float y1,
-            float u0, float u1, float v0, float v1,
-            Direction d, int color, VertexConsumer v, int light, int overlay) {
-
-        switch (d) {
-            case UP -> {
-                vtx(v, x0, y1, z0, color, u1, v1, overlay, light,  0,  1,  0);
-                vtx(v, x0, y1, z1, color, u1, v0, overlay, light,  0,  1,  0);
-                vtx(v, x1, y1, z1, color, u0, v0, overlay, light,  0,  1,  0);
-                vtx(v, x1, y1, z0, color, u0, v1, overlay, light,  0,  1,  0);
-            }
-            case DOWN -> {
-                vtx(v, x1, y0, z0, color, u1, v1, overlay, light,  0, -1,  0);
-                vtx(v, x1, y0, z1, color, u1, v0, overlay, light,  0, -1,  0);
-                vtx(v, x0, y0, z1, color, u0, v0, overlay, light,  0, -1,  0);
-                vtx(v, x0, y0, z0, color, u0, v1, overlay, light,  0, -1,  0);
-            }
-            case EAST -> {
-                vtx(v, x1, y0, z0, color, u0, v1, overlay, light,  1,  0,  0);
-                vtx(v, x1, y1, z0, color, u1, v1, overlay, light,  1,  0,  0);
-                vtx(v, x1, y1, z1, color, u1, v0, overlay, light,  1,  0,  0);
-                vtx(v, x1, y0, z1, color, u0, v0, overlay, light,  1,  0,  0);
-            }
-            case WEST -> {
-                vtx(v, x0, y0, z1, color, u1, v0, overlay, light, -1,  0,  0);
-                vtx(v, x0, y1, z1, color, u0, v0, overlay, light, -1,  0,  0);
-                vtx(v, x0, y1, z0, color, u0, v1, overlay, light, -1,  0,  0);
-                vtx(v, x0, y0, z0, color, u1, v1, overlay, light, -1,  0,  0);
-            }
-            case SOUTH -> {
-                vtx(v, x1, y0, z1, color, u0, v0, overlay, light,  0,  0,  1);
-                vtx(v, x1, y1, z1, color, u0, v1, overlay, light,  0,  0,  1);
-                vtx(v, x0, y1, z1, color, u1, v1, overlay, light,  0,  0,  1);
-                vtx(v, x0, y0, z1, color, u1, v0, overlay, light,  0,  0,  1);
-            }
-            case NORTH -> {
-                vtx(v, x0, y0, z0, color, u1, v1, overlay, light,  0,  0, -1);
-                vtx(v, x0, y1, z0, color, u1, v0, overlay, light,  0,  0, -1);
-                vtx(v, x1, y1, z0, color, u0, v0, overlay, light,  0,  0, -1);
-                vtx(v, x1, y0, z0, color, u0, v1, overlay, light,  0,  0, -1);
-            }
-        }
-    }
-
-    // ──────────────────────────────────────────────────────────────────────────
-    // Fluid tube rendering (vertical and horizontal)
-    // ──────────────────────────────────────────────────────────────────────────
-
-    /** Four vertical side faces only (no caps) — for a vertically aligned pipe section. */
-    public static void renderVerticalFluidStill(
-            float x0, float x1, float z0, float z1, float y0, float y1,
-            float u0, float u1, float v0, float v1,
-            int color, VertexConsumer v, int light, int overlay) {
-
-        // East (x+)
-        vtx(v, x1, y0, z0, color, u0, v1, overlay, light,  1,  0,  0);
-        vtx(v, x1, y1, z0, color, u0, v0, overlay, light,  1,  0,  0);
-        vtx(v, x1, y1, z1, color, u1, v0, overlay, light,  1,  0,  0);
-        vtx(v, x1, y0, z1, color, u1, v1, overlay, light,  1,  0,  0);
-        // West (x-)
-        vtx(v, x0, y0, z1, color, u1, v1, overlay, light, -1,  0,  0);
-        vtx(v, x0, y1, z1, color, u1, v0, overlay, light, -1,  0,  0);
-        vtx(v, x0, y1, z0, color, u0, v0, overlay, light, -1,  0,  0);
-        vtx(v, x0, y0, z0, color, u0, v1, overlay, light, -1,  0,  0);
-        // South (z+)
-        vtx(v, x1, y0, z1, color, u1, v1, overlay, light,  0,  0,  1);
-        vtx(v, x1, y1, z1, color, u1, v0, overlay, light,  0,  0,  1);
-        vtx(v, x0, y1, z1, color, u0, v0, overlay, light,  0,  0,  1);
-        vtx(v, x0, y0, z1, color, u0, v1, overlay, light,  0,  0,  1);
-        // North (z-)
-        vtx(v, x0, y0, z0, color, u0, v1, overlay, light,  0,  0, -1);
-        vtx(v, x0, y1, z0, color, u0, v0, overlay, light,  0,  0, -1);
-        vtx(v, x1, y1, z0, color, u1, v0, overlay, light,  0,  0, -1);
-        vtx(v, x1, y0, z0, color, u1, v1, overlay, light,  0,  0, -1);
-    }
-
-    public static void renderHorizontalFluidStill(
-            float x0, float x1, float z0, float z1, float y0, float y1,
-            float u0, float u1, float v0, float v1,
-            int color, VertexConsumer v, int light, int overlay,
-            float y0OffN, float y0OffS, float y0OffE, float y0OffW) {
-
-        y1 = Math.max(y1, y0 + 5 * EPS);
-
-        // Top
-        vtx(v, x0, y1, z0, color, u0, v0, overlay, light,  0,  1,  0);
-        vtx(v, x0, y1, z1, color, u0, v1, overlay, light,  0,  1,  0);
-        vtx(v, x1, y1, z1, color, u1, v1, overlay, light,  0,  1,  0);
-        vtx(v, x1, y1, z0, color, u1, v0, overlay, light,  0,  1,  0);
-        // Bottom
-        vtx(v, x1, y0, z0, color, u1, v0, overlay, light,  0, -1,  0);
-        vtx(v, x1, y0, z1, color, u1, v1, overlay, light,  0, -1,  0);
-        vtx(v, x0, y0, z1, color, u0, v1, overlay, light,  0, -1,  0);
-        vtx(v, x0, y0, z0, color, u0, v0, overlay, light,  0, -1,  0);
-        // East (x+)
-        if (y1 - y0OffE > EPS) {
-            vtx(v, x1, y0OffE, z0, color, u0, v1, overlay, light,  1, 0, 0);
-            vtx(v, x1, y1,     z0, color, u0, v0, overlay, light,  1, 0, 0);
-            vtx(v, x1, y1,     z1, color, u1, v0, overlay, light,  1, 0, 0);
-            vtx(v, x1, y0OffE, z1, color, u1, v1, overlay, light,  1, 0, 0);
-        }
-        // West (x-)
-        if (y1 - y0OffW > EPS) {
-            vtx(v, x0, y0OffW, z1, color, u1, v1, overlay, light, -1, 0, 0);
-            vtx(v, x0, y1,     z1, color, u1, v0, overlay, light, -1, 0, 0);
-            vtx(v, x0, y1,     z0, color, u0, v0, overlay, light, -1, 0, 0);
-            vtx(v, x0, y0OffW, z0, color, u0, v1, overlay, light, -1, 0, 0);
-        }
-        // South (z+)
-        if (y1 - y0OffS > EPS) {
-            vtx(v, x1, y0OffS, z1, color, u1, v1, overlay, light, 0, 0,  1);
-            vtx(v, x1, y1,     z1, color, u1, v0, overlay, light, 0, 0,  1);
-            vtx(v, x0, y1,     z1, color, u0, v0, overlay, light, 0, 0,  1);
-            vtx(v, x0, y0OffS, z1, color, u0, v1, overlay, light, 0, 0,  1);
-        }
-        // North (z-)
-        if (y1 - y0OffN > EPS) {
-            vtx(v, x0, y0OffN, z0, color, u0, v1, overlay, light, 0, 0, -1);
-            vtx(v, x0, y1,     z0, color, u0, v0, overlay, light, 0, 0, -1);
-            vtx(v, x1, y1,     z0, color, u1, v0, overlay, light, 0, 0, -1);
-            vtx(v, x1, y0OffN, z0, color, u1, v1, overlay, light, 0, 0, -1);
-        }
-    }
-
-    public static void renderHorizontalFluidFlowing(
-            float x0, float x1, float z0, float z1, float y0, float y1,
-            float u0, float u1, float v0, float v1,
-            int color, Direction flowDirection, VertexConsumer v, int light, int overlay,
-            float y0OffN, float y0OffS, float y0OffE, float y0OffW) {
-
-        y1 = Math.max(y1, y0 + 5 * EPS);
-
-        if (flowDirection == Direction.NORTH) {
-            vtx(v, x0, y1, z0, color, u1, v1, overlay, light,  0,  1,  0);
-            vtx(v, x0, y1, z1, color, u1, v0, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z1, color, u0, v0, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z0, color, u0, v1, overlay, light,  0,  1,  0);
-            vtx(v, x1, y0, z0, color, u1, v1, overlay, light,  0, -1,  0);
-            vtx(v, x1, y0, z1, color, u1, v0, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z1, color, u0, v0, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z0, color, u0, v1, overlay, light,  0, -1,  0);
-            if (y1 - y0OffE > EPS) {
-                vtx(v, x1, y0OffE, z0, color, u0, v1, overlay, light,  1, 0, 0);
-                vtx(v, x1, y1,     z0, color, u1, v1, overlay, light,  1, 0, 0);
-                vtx(v, x1, y1,     z1, color, u1, v0, overlay, light,  1, 0, 0);
-                vtx(v, x1, y0OffE, z1, color, u0, v0, overlay, light,  1, 0, 0);
-            }
-            if (y1 - y0OffW > EPS) {
-                vtx(v, x0, y0OffW, z1, color, u1, v0, overlay, light, -1, 0, 0);
-                vtx(v, x0, y1,     z1, color, u0, v0, overlay, light, -1, 0, 0);
-                vtx(v, x0, y1,     z0, color, u0, v1, overlay, light, -1, 0, 0);
-                vtx(v, x0, y0OffW, z0, color, u1, v1, overlay, light, -1, 0, 0);
-            }
-            if (y1 - y0OffS > EPS) {
-                vtx(v, x1, y0OffS, z1, color, u0, v0, overlay, light, 0, 0,  1);
-                vtx(v, x1, y1,     z1, color, u0, v1, overlay, light, 0, 0,  1);
-                vtx(v, x0, y1,     z1, color, u1, v1, overlay, light, 0, 0,  1);
-                vtx(v, x0, y0OffS, z1, color, u1, v0, overlay, light, 0, 0,  1);
-            }
-            if (y1 - y0OffN > EPS) {
-                vtx(v, x0, y0OffN, z0, color, u1, v1, overlay, light, 0, 0, -1);
-                vtx(v, x0, y1,     z0, color, u1, v0, overlay, light, 0, 0, -1);
-                vtx(v, x1, y1,     z0, color, u0, v0, overlay, light, 0, 0, -1);
-                vtx(v, x1, y0OffN, z0, color, u0, v1, overlay, light, 0, 0, -1);
-            }
-        }
-
-        if (flowDirection == Direction.SOUTH) {
-            vtx(v, x0, y1, z0, color, u0, v0, overlay, light,  0,  1,  0);
-            vtx(v, x0, y1, z1, color, u0, v1, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z1, color, u1, v1, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z0, color, u1, v0, overlay, light,  0,  1,  0);
-            vtx(v, x1, y0, z0, color, u0, v0, overlay, light,  0, -1,  0);
-            vtx(v, x1, y0, z1, color, u0, v1, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z1, color, u1, v1, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z0, color, u1, v0, overlay, light,  0, -1,  0);
-            if (y1 - y0OffE > EPS) {
-                vtx(v, x1, y0OffE, z0, color, u1, v0, overlay, light,  1, 0, 0);
-                vtx(v, x1, y1,     z0, color, u0, v0, overlay, light,  1, 0, 0);
-                vtx(v, x1, y1,     z1, color, u0, v1, overlay, light,  1, 0, 0);
-                vtx(v, x1, y0OffE, z1, color, u1, v1, overlay, light,  1, 0, 0);
-            }
-            if (y1 - y0OffW > EPS) {
-                vtx(v, x0, y0OffW, z1, color, u0, v1, overlay, light, -1, 0, 0);
-                vtx(v, x0, y1,     z1, color, u1, v1, overlay, light, -1, 0, 0);
-                vtx(v, x0, y1,     z0, color, u1, v0, overlay, light, -1, 0, 0);
-                vtx(v, x0, y0OffW, z0, color, u0, v0, overlay, light, -1, 0, 0);
-            }
-            if (y1 - y0OffS > EPS) {
-                vtx(v, x1, y0OffS, z1, color, u1, v1, overlay, light, 0, 0,  1);
-                vtx(v, x1, y1,     z1, color, u1, v0, overlay, light, 0, 0,  1);
-                vtx(v, x0, y1,     z1, color, u0, v0, overlay, light, 0, 0,  1);
-                vtx(v, x0, y0OffS, z1, color, u0, v1, overlay, light, 0, 0,  1);
-            }
-            if (y1 - y0OffN > EPS) {
-                vtx(v, x0, y0OffN, z0, color, u0, v0, overlay, light, 0, 0, -1);
-                vtx(v, x0, y1,     z0, color, u0, v1, overlay, light, 0, 0, -1);
-                vtx(v, x1, y1,     z0, color, u1, v1, overlay, light, 0, 0, -1);
-                vtx(v, x1, y0OffN, z0, color, u1, v0, overlay, light, 0, 0, -1);
-            }
-        }
-
-        if (flowDirection == Direction.EAST) {
-            vtx(v, x0, y1, z0, color, u1, v0, overlay, light,  0,  1,  0);
-            vtx(v, x0, y1, z1, color, u0, v0, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z1, color, u0, v1, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z0, color, u1, v1, overlay, light,  0,  1,  0);
-            vtx(v, x1, y0, z0, color, u0, v1, overlay, light,  0, -1,  0);
-            vtx(v, x1, y0, z1, color, u1, v1, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z1, color, u1, v0, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z0, color, u0, v0, overlay, light,  0, -1,  0);
-            if (y1 - y0OffE > EPS) {
-                // FIX: v1 at bottom (y0OffE), v0 at top (y1) → animation scrolls downward
-                vtx(v, x1, y0OffE, z0, color, u0, v1, overlay, light,  1, 0, 0);
-                vtx(v, x1, y1,     z0, color, u0, v0, overlay, light,  1, 0, 0);
-                vtx(v, x1, y1,     z1, color, u1, v0, overlay, light,  1, 0, 0);
-                vtx(v, x1, y0OffE, z1, color, u1, v1, overlay, light,  1, 0, 0);
-            }
-            if (y1 - y0OffW > EPS) {
-                vtx(v, x0, y0OffW, z1, color, u0, v0, overlay, light, -1, 0, 0);
-                vtx(v, x0, y1,     z1, color, u0, v1, overlay, light, -1, 0, 0);
-                vtx(v, x0, y1,     z0, color, u1, v1, overlay, light, -1, 0, 0);
-                vtx(v, x0, y0OffW, z0, color, u1, v0, overlay, light, -1, 0, 0);
-            }
-            if (y1 - y0OffS > EPS) {
-                vtx(v, x1, y0OffS, z1, color, u0, v1, overlay, light, 0, 0,  1);
-                vtx(v, x1, y1,     z1, color, u1, v1, overlay, light, 0, 0,  1);
-                vtx(v, x0, y1,     z1, color, u1, v0, overlay, light, 0, 0,  1);
-                vtx(v, x0, y0OffS, z1, color, u0, v0, overlay, light, 0, 0,  1);
-            }
-            if (y1 - y0OffN > EPS) {
-                vtx(v, x0, y0OffN, z0, color, u1, v0, overlay, light, 0, 0, -1);
-                vtx(v, x0, y1,     z0, color, u0, v0, overlay, light, 0, 0, -1);
-                vtx(v, x1, y1,     z0, color, u0, v1, overlay, light, 0, 0, -1);
-                vtx(v, x1, y0OffN, z0, color, u1, v1, overlay, light, 0, 0, -1);
-            }
-        }
-
-        if (flowDirection == Direction.WEST) {
-            vtx(v, x0, y1, z0, color, u0, v1, overlay, light,  0,  1,  0);
-            vtx(v, x0, y1, z1, color, u1, v1, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z1, color, u1, v0, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z0, color, u0, v0, overlay, light,  0,  1,  0);
-            vtx(v, x1, y0, z0, color, u1, v0, overlay, light,  0, -1,  0);
-            vtx(v, x1, y0, z1, color, u0, v0, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z1, color, u0, v1, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z0, color, u1, v1, overlay, light,  0, -1,  0);
-            if (y1 - y0OffE > EPS) {
-                // FIX: v0 at bottom (y0OffE), v1 at top (y1) → animation scrolls upward
-                vtx(v, x1, y0OffE, z0, color, u1, v0, overlay, light,  1, 0, 0);
-                vtx(v, x1, y1,     z0, color, u1, v1, overlay, light,  1, 0, 0);
-                vtx(v, x1, y1,     z1, color, u0, v1, overlay, light,  1, 0, 0);
-                vtx(v, x1, y0OffE, z1, color, u0, v0, overlay, light,  1, 0, 0);
-            }
-            if (y1 - y0OffW > EPS) {
-                vtx(v, x0, y0OffW, z1, color, u1, v1, overlay, light, -1, 0, 0);
-                vtx(v, x0, y1,     z1, color, u1, v0, overlay, light, -1, 0, 0);
-                vtx(v, x0, y1,     z0, color, u0, v0, overlay, light, -1, 0, 0);
-                vtx(v, x0, y0OffW, z0, color, u0, v1, overlay, light, -1, 0, 0);
-            }
-            if (y1 - y0OffS > EPS) {
-                vtx(v, x1, y0OffS, z1, color, u1, v0, overlay, light, 0, 0,  1);
-                vtx(v, x1, y1,     z1, color, u0, v0, overlay, light, 0, 0,  1);
-                vtx(v, x0, y1,     z1, color, u0, v1, overlay, light, 0, 0,  1);
-                vtx(v, x0, y0OffS, z1, color, u1, v1, overlay, light, 0, 0,  1);
-            }
-            if (y1 - y0OffN > EPS) {
-                vtx(v, x0, y0OffN, z0, color, u0, v1, overlay, light, 0, 0, -1);
-                vtx(v, x0, y1,     z0, color, u1, v1, overlay, light, 0, 0, -1);
-                vtx(v, x1, y1,     z0, color, u1, v0, overlay, light, 0, 0, -1);
-                vtx(v, x1, y0OffN, z0, color, u0, v0, overlay, light, 0, 0, -1);
-            }
-        }
-    }
-
-    public static void renderHorizontalFluidStillCentered(
-            float x0, float x1, float z0, float z1, float y0, float y1,
-            float u0, float u1, float v0, float v1,
-            int color, VertexConsumer v, int light, int overlay,
-            Direction direction) {
-
-        // Top
-        vtx(v, x0, y1, z0, color, u0, v0, overlay, light,  0,  1,  0);
-        vtx(v, x0, y1, z1, color, u0, v1, overlay, light,  0,  1,  0);
-        vtx(v, x1, y1, z1, color, u1, v1, overlay, light,  0,  1,  0);
-        vtx(v, x1, y1, z0, color, u1, v0, overlay, light,  0,  1,  0);
-        // Bottom
-        vtx(v, x1, y0, z0, color, u1, v0, overlay, light,  0, -1,  0);
-        vtx(v, x1, y0, z1, color, u1, v1, overlay, light,  0, -1,  0);
-        vtx(v, x0, y0, z1, color, u0, v1, overlay, light,  0, -1,  0);
-        vtx(v, x0, y0, z0, color, u0, v0, overlay, light,  0, -1,  0);
-        // East/West — omit if connection runs along X axis
-        if (direction != Direction.EAST && direction != Direction.WEST) {
-            vtx(v, x1, y0, z0, color, u0, v1, overlay, light,  1, 0, 0);
-            vtx(v, x1, y1, z0, color, u0, v0, overlay, light,  1, 0, 0);
-            vtx(v, x1, y1, z1, color, u1, v0, overlay, light,  1, 0, 0);
-            vtx(v, x1, y0, z1, color, u1, v1, overlay, light,  1, 0, 0);
-
-            vtx(v, x0, y0, z1, color, u1, v1, overlay, light, -1, 0, 0);
-            vtx(v, x0, y1, z1, color, u1, v0, overlay, light, -1, 0, 0);
-            vtx(v, x0, y1, z0, color, u0, v0, overlay, light, -1, 0, 0);
-            vtx(v, x0, y0, z0, color, u0, v1, overlay, light, -1, 0, 0);
-        }
-        // North/South — omit if connection runs along Z axis
-        if (direction != Direction.NORTH && direction != Direction.SOUTH) {
-            vtx(v, x1, y0, z1, color, u1, v1, overlay, light, 0, 0,  1);
-            vtx(v, x1, y1, z1, color, u1, v0, overlay, light, 0, 0,  1);
-            vtx(v, x0, y1, z1, color, u0, v0, overlay, light, 0, 0,  1);
-            vtx(v, x0, y0, z1, color, u0, v1, overlay, light, 0, 0,  1);
-
-            vtx(v, x0, y0, z0, color, u0, v1, overlay, light, 0, 0, -1);
-            vtx(v, x0, y1, z0, color, u0, v0, overlay, light, 0, 0, -1);
-            vtx(v, x1, y1, z0, color, u1, v0, overlay, light, 0, 0, -1);
-            vtx(v, x1, y0, z0, color, u1, v1, overlay, light, 0, 0, -1);
-        }
-    }
-
-    public static void renderFluidFlowingCentered(
-            float x0, float x1, float z0, float z1, float y0, float y1,
-            float u0, float u1, float v0, float v1,
-            int color, Direction flowDirection, VertexConsumer v, int light, int overlay) {
-
-        if (flowDirection == Direction.NORTH) {
-            vtx(v, x1, y0, z0, color, u0, v1, overlay, light,  1,  0,  0);
-            vtx(v, x1, y1, z0, color, u1, v1, overlay, light,  1,  0,  0);
-            vtx(v, x1, y1, z1, color, u1, v0, overlay, light,  1,  0,  0);
-            vtx(v, x1, y0, z1, color, u0, v0, overlay, light,  1,  0,  0);
-            vtx(v, x0, y0, z1, color, u1, v0, overlay, light, -1,  0,  0);
-            vtx(v, x0, y1, z1, color, u0, v0, overlay, light, -1,  0,  0);
-            vtx(v, x0, y1, z0, color, u0, v1, overlay, light, -1,  0,  0);
-            vtx(v, x0, y0, z0, color, u1, v1, overlay, light, -1,  0,  0);
-            vtx(v, x0, y1, z0, color, u1, v1, overlay, light,  0,  1,  0);
-            vtx(v, x0, y1, z1, color, u1, v0, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z1, color, u0, v0, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z0, color, u0, v1, overlay, light,  0,  1,  0);
-            vtx(v, x1, y0, z0, color, u1, v1, overlay, light,  0, -1,  0);
-            vtx(v, x1, y0, z1, color, u1, v0, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z1, color, u0, v0, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z0, color, u0, v1, overlay, light,  0, -1,  0);
-        }
-
-        if (flowDirection == Direction.SOUTH) {
-            vtx(v, x1, y0, z0, color, u1, v0, overlay, light,  1,  0,  0);
-            vtx(v, x1, y1, z0, color, u0, v0, overlay, light,  1,  0,  0);
-            vtx(v, x1, y1, z1, color, u0, v1, overlay, light,  1,  0,  0);
-            vtx(v, x1, y0, z1, color, u1, v1, overlay, light,  1,  0,  0);
-            vtx(v, x0, y0, z1, color, u0, v1, overlay, light, -1,  0,  0);
-            vtx(v, x0, y1, z1, color, u1, v1, overlay, light, -1,  0,  0);
-            vtx(v, x0, y1, z0, color, u1, v0, overlay, light, -1,  0,  0);
-            vtx(v, x0, y0, z0, color, u0, v0, overlay, light, -1,  0,  0);
-            vtx(v, x0, y1, z0, color, u0, v0, overlay, light,  0,  1,  0);
-            vtx(v, x0, y1, z1, color, u0, v1, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z1, color, u1, v1, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z0, color, u1, v0, overlay, light,  0,  1,  0);
-            vtx(v, x1, y0, z0, color, u0, v0, overlay, light,  0, -1,  0);
-            vtx(v, x1, y0, z1, color, u0, v1, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z1, color, u1, v1, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z0, color, u1, v0, overlay, light,  0, -1,  0);
-        }
-
-        if (flowDirection == Direction.EAST) {
-            vtx(v, x1, y0, z1, color, u0, v1, overlay, light,  0,  0,  1);
-            vtx(v, x1, y1, z1, color, u1, v1, overlay, light,  0,  0,  1);
-            vtx(v, x0, y1, z1, color, u1, v0, overlay, light,  0,  0,  1);
-            vtx(v, x0, y0, z1, color, u0, v0, overlay, light,  0,  0,  1);
-            vtx(v, x0, y0, z0, color, u1, v0, overlay, light,  0,  0, -1);
-            vtx(v, x0, y1, z0, color, u0, v0, overlay, light,  0,  0, -1);
-            vtx(v, x1, y1, z0, color, u0, v1, overlay, light,  0,  0, -1);
-            vtx(v, x1, y0, z0, color, u1, v1, overlay, light,  0,  0, -1);
-            vtx(v, x0, y1, z0, color, u1, v0, overlay, light,  0,  1,  0);
-            vtx(v, x0, y1, z1, color, u0, v0, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z1, color, u0, v1, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z0, color, u1, v1, overlay, light,  0,  1,  0);
-            vtx(v, x1, y0, z0, color, u0, v1, overlay, light,  0, -1,  0);
-            vtx(v, x1, y0, z1, color, u1, v1, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z1, color, u1, v0, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z0, color, u0, v0, overlay, light,  0, -1,  0);
-        }
-
-        if (flowDirection == Direction.WEST) {
-            vtx(v, x1, y0, z1, color, u1, v0, overlay, light,  0,  0,  1);
-            vtx(v, x1, y1, z1, color, u0, v0, overlay, light,  0,  0,  1);
-            vtx(v, x0, y1, z1, color, u0, v1, overlay, light,  0,  0,  1);
-            vtx(v, x0, y0, z1, color, u1, v1, overlay, light,  0,  0,  1);
-            vtx(v, x0, y0, z0, color, u0, v1, overlay, light,  0,  0, -1);
-            vtx(v, x0, y1, z0, color, u1, v1, overlay, light,  0,  0, -1);
-            vtx(v, x1, y1, z0, color, u1, v0, overlay, light,  0,  0, -1);
-            vtx(v, x1, y0, z0, color, u0, v0, overlay, light,  0,  0, -1);
-            vtx(v, x0, y1, z0, color, u0, v1, overlay, light,  0,  1,  0);
-            vtx(v, x0, y1, z1, color, u1, v1, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z1, color, u1, v0, overlay, light,  0,  1,  0);
-            vtx(v, x1, y1, z0, color, u0, v0, overlay, light,  0,  1,  0);
-            vtx(v, x1, y0, z0, color, u1, v0, overlay, light,  0, -1,  0);
-            vtx(v, x1, y0, z1, color, u0, v0, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z1, color, u0, v1, overlay, light,  0, -1,  0);
-            vtx(v, x0, y0, z0, color, u1, v1, overlay, light,  0, -1,  0);
-        }
-
-        if (flowDirection == Direction.UP) {
-            vtx(v, x1, y0, z0, color, u0, v0, overlay, light,  1,  0,  0);
-            vtx(v, x1, y1, z0, color, u0, v1, overlay, light,  1,  0,  0);
-            vtx(v, x1, y1, z1, color, u1, v1, overlay, light,  1,  0,  0);
-            vtx(v, x1, y0, z1, color, u1, v0, overlay, light,  1,  0,  0);
-            vtx(v, x0, y0, z1, color, u0, v0, overlay, light, -1,  0,  0);
-            vtx(v, x0, y1, z1, color, u0, v1, overlay, light, -1,  0,  0);
-            vtx(v, x0, y1, z0, color, u1, v1, overlay, light, -1,  0,  0);
-            vtx(v, x0, y0, z0, color, u1, v0, overlay, light, -1,  0,  0);
-            vtx(v, x1, y0, z1, color, u0, v0, overlay, light,  0,  0,  1);
-            vtx(v, x1, y1, z1, color, u0, v1, overlay, light,  0,  0,  1);
-            vtx(v, x0, y1, z1, color, u1, v1, overlay, light,  0,  0,  1);
-            vtx(v, x0, y0, z1, color, u1, v0, overlay, light,  0,  0,  1);
-            vtx(v, x0, y0, z0, color, u0, v0, overlay, light,  0,  0, -1);
-            vtx(v, x0, y1, z0, color, u0, v1, overlay, light,  0,  0, -1);
-            vtx(v, x1, y1, z0, color, u1, v1, overlay, light,  0,  0, -1);
-            vtx(v, x1, y0, z0, color, u1, v0, overlay, light,  0,  0, -1);
-        }
-
-        if (flowDirection == Direction.DOWN) {
-            vtx(v, x1, y0, z0, color, u1, v1, overlay, light,  1,  0,  0);
-            vtx(v, x1, y1, z0, color, u1, v0, overlay, light,  1,  0,  0);
-            vtx(v, x1, y1, z1, color, u0, v0, overlay, light,  1,  0,  0);
-            vtx(v, x1, y0, z1, color, u0, v1, overlay, light,  1,  0,  0);
-            vtx(v, x0, y0, z1, color, u1, v1, overlay, light, -1,  0,  0);
-            vtx(v, x0, y1, z1, color, u1, v0, overlay, light, -1,  0,  0);
-            vtx(v, x0, y1, z0, color, u0, v0, overlay, light, -1,  0,  0);
-            vtx(v, x0, y0, z0, color, u0, v1, overlay, light, -1,  0,  0);
-            vtx(v, x1, y0, z1, color, u1, v1, overlay, light,  0,  0,  1);
-            vtx(v, x1, y1, z1, color, u1, v0, overlay, light,  0,  0,  1);
-            vtx(v, x0, y1, z1, color, u0, v0, overlay, light,  0,  0,  1);
-            vtx(v, x0, y0, z1, color, u0, v1, overlay, light,  0,  0,  1);
-            vtx(v, x0, y0, z0, color, u1, v1, overlay, light,  0,  0, -1);
-            vtx(v, x0, y1, z0, color, u1, v0, overlay, light,  0,  0, -1);
-            vtx(v, x1, y1, z0, color, u0, v0, overlay, light,  0,  0, -1);
-            vtx(v, x1, y0, z0, color, u0, v1, overlay, light,  0,  0, -1);
-        }
-    }
-
-    // ──────────────────────────────────────────────────────────────────────────
-    // Face cut-out rendering (ring face with a square hole at the pipe junction)
-    // ──────────────────────────────────────────────────────────────────────────
-
-    /** Linear UV interpolation helper. */
-    static float interpolate(float outerStart, float outerEnd, float innerStart, float innerEnd, float value) {
-        return ((value - outerStart) / (outerEnd - outerStart)) * (innerEnd - innerStart) + innerStart;
-    }
-
-    static void renderDownFaceCutOut(
-            float x0, float x1, float z0, float z1, float y0,
-            float xh0, float xh1, float zh0, float zh1,
-            float u0, float u1, float v0, float v1,
-            VertexConsumer v, int light, int color) {
-
-        float uh0 = interpolate(x0, x1, u0, u1, xh0);
-        float uh1 = interpolate(x0, x1, u0, u1, xh1);
-        float vh0 = interpolate(z0, z1, v0, v1, zh0);
-        float vh1 = interpolate(z0, z1, v0, v1, zh1);
-
-        vtx(v, x0,  y0, z0,  color, u0,  v0,  0, light,  0, -1, 0);
-        vtx(v, xh0, y0, z0,  color, uh0, v0,  0, light,  0, -1, 0);
-        vtx(v, xh0, y0, zh0, color, uh0, vh0, 0, light,  0, -1, 0);
-        vtx(v, x0,  y0, zh0, color, u0,  vh0, 0, light,  0, -1, 0);
-
-        vtx(v, xh0, y0, z0,  color, uh0, v0,  0, light,  0, -1, 0);
-        vtx(v, xh1, y0, z0,  color, uh1, v0,  0, light,  0, -1, 0);
-        vtx(v, xh1, y0, zh0, color, uh1, vh0, 0, light,  0, -1, 0);
-        vtx(v, xh0, y0, zh0, color, uh0, vh0, 0, light,  0, -1, 0);
-
-        vtx(v, xh1, y0, z0,  color, uh1, v0,  0, light,  0, -1, 0);
-        vtx(v, x1,  y0, z0,  color, u1,  v0,  0, light,  0, -1, 0);
-        vtx(v, x1,  y0, zh0, color, u1,  vh0, 0, light,  0, -1, 0);
-        vtx(v, xh1, y0, zh0, color, uh1, vh0, 0, light,  0, -1, 0);
-
-        vtx(v, xh1, y0, zh0, color, uh1, vh0, 0, light,  0, -1, 0);
-        vtx(v, x1,  y0, zh0, color, u1,  vh0, 0, light,  0, -1, 0);
-        vtx(v, x1,  y0, zh1, color, u1,  vh1, 0, light,  0, -1, 0);
-        vtx(v, xh1, y0, zh1, color, uh1, vh1, 0, light,  0, -1, 0);
-
-        vtx(v, xh1, y0, zh1, color, uh1, vh1, 0, light,  0, -1, 0);
-        vtx(v, x1,  y0, zh1, color, u1,  vh1, 0, light,  0, -1, 0);
-        vtx(v, x1,  y0, z1,  color, u1,  v1,  0, light,  0, -1, 0);
-        vtx(v, xh1, y0, z1,  color, uh1, v1,  0, light,  0, -1, 0);
-
-        vtx(v, xh0, y0, zh1, color, uh0, vh1, 0, light,  0, -1, 0);
-        vtx(v, xh1, y0, zh1, color, uh1, vh1, 0, light,  0, -1, 0);
-        vtx(v, xh1, y0, z1,  color, uh1, v1,  0, light,  0, -1, 0);
-        vtx(v, xh0, y0, z1,  color, uh0, v1,  0, light,  0, -1, 0);
-
-        vtx(v, x0,  y0, zh1, color, u0,  vh1, 0, light,  0, -1, 0);
-        vtx(v, xh0, y0, zh1, color, uh0, vh1, 0, light,  0, -1, 0);
-        vtx(v, xh0, y0, z1,  color, uh0, v1,  0, light,  0, -1, 0);
-        vtx(v, x0,  y0, z1,  color, u0,  v1,  0, light,  0, -1, 0);
-
-        vtx(v, x0,  y0, zh0, color, u0,  vh0, 0, light,  0, -1, 0);
-        vtx(v, xh0, y0, zh0, color, uh0, vh0, 0, light,  0, -1, 0);
-        vtx(v, xh0, y0, zh1, color, uh0, vh1, 0, light,  0, -1, 0);
-        vtx(v, x0,  y0, zh1, color, u0,  vh1, 0, light,  0, -1, 0);
-    }
-
-    static void renderUpFaceCutOut(
-            float x0, float x1, float z0, float z1, float y1,
-            float xh0, float xh1, float zh0, float zh1,
-            float u0, float u1, float v0, float v1,
-            VertexConsumer v, int light, int color) {
-
-        float uh0 = interpolate(x0, x1, u0, u1, xh0);
-        float uh1 = interpolate(x0, x1, u0, u1, xh1);
-        float vh0 = interpolate(z0, z1, v0, v1, zh0);
-        float vh1 = interpolate(z0, z1, v0, v1, zh1);
-
-        vtx(v, x0,  y1, zh0, color, u0,  vh0, 0, light,  0, 1, 0);
-        vtx(v, xh0, y1, zh0, color, uh0, vh0, 0, light,  0, 1, 0);
-        vtx(v, xh0, y1, z0,  color, uh0, v0,  0, light,  0, 1, 0);
-        vtx(v, x0,  y1, z0,  color, u0,  v0,  0, light,  0, 1, 0);
-
-        vtx(v, xh0, y1, zh0, color, uh0, vh0, 0, light,  0, 1, 0);
-        vtx(v, xh1, y1, zh0, color, uh1, vh0, 0, light,  0, 1, 0);
-        vtx(v, xh1, y1, z0,  color, uh1, v0,  0, light,  0, 1, 0);
-        vtx(v, xh0, y1, z0,  color, uh0, v0,  0, light,  0, 1, 0);
-
-        vtx(v, xh1, y1, zh0, color, uh1, vh0, 0, light,  0, 1, 0);
-        vtx(v, x1,  y1, zh0, color, u1,  vh0, 0, light,  0, 1, 0);
-        vtx(v, x1,  y1, z0,  color, u1,  v0,  0, light,  0, 1, 0);
-        vtx(v, xh1, y1, z0,  color, uh1, v0,  0, light,  0, 1, 0);
-
-        vtx(v, xh1, y1, zh1, color, uh1, vh1, 0, light,  0, 1, 0);
-        vtx(v, x1,  y1, zh1, color, u1,  vh1, 0, light,  0, 1, 0);
-        vtx(v, x1,  y1, zh0, color, u1,  vh0, 0, light,  0, 1, 0);
-        vtx(v, xh1, y1, zh0, color, uh1, vh0, 0, light,  0, 1, 0);
-
-        vtx(v, xh1, y1, z1,  color, uh1, v1,  0, light,  0, 1, 0);
-        vtx(v, x1,  y1, z1,  color, u1,  v1,  0, light,  0, 1, 0);
-        vtx(v, x1,  y1, zh1, color, u1,  vh1, 0, light,  0, 1, 0);
-        vtx(v, xh1, y1, zh1, color, uh1, vh1, 0, light,  0, 1, 0);
-
-        vtx(v, xh0, y1, z1,  color, uh0, v1,  0, light,  0, 1, 0);
-        vtx(v, xh1, y1, z1,  color, uh1, v1,  0, light,  0, 1, 0);
-        vtx(v, xh1, y1, zh1, color, uh1, vh1, 0, light,  0, 1, 0);
-        vtx(v, xh0, y1, zh1, color, uh0, vh1, 0, light,  0, 1, 0);
-
-        vtx(v, x0,  y1, z1,  color, u0,  v1,  0, light,  0, 1, 0);
-        vtx(v, xh0, y1, z1,  color, uh0, v1,  0, light,  0, 1, 0);
-        vtx(v, xh0, y1, zh1, color, uh0, vh1, 0, light,  0, 1, 0);
-        vtx(v, x0,  y1, zh1, color, u0,  vh1, 0, light,  0, 1, 0);
-
-        vtx(v, x0,  y1, zh1, color, u0,  vh1, 0, light,  0, 1, 0);
-        vtx(v, xh0, y1, zh1, color, uh0, vh1, 0, light,  0, 1, 0);
-        vtx(v, xh0, y1, zh0, color, uh0, vh0, 0, light,  0, 1, 0);
-        vtx(v, x0,  y1, zh0, color, u0,  vh0, 0, light,  0, 1, 0);
-    }
-
-    static void renderEastFaceCutOut(
-            float z0, float z1, float y0, float y1, float x1,
-            float zh0, float zh1, float yh0, float yh1,
-            float u0, float u1, float v0, float v1,
-            VertexConsumer v, int light, int color) {
-
-        float uh0 = interpolate(y0, y1, u0, u1, yh0);
-        float uh1 = interpolate(y0, y1, u0, u1, yh1);
-        float vh0 = interpolate(z0, z1, v0, v1, zh0);
-        float vh1 = interpolate(z0, z1, v0, v1, zh1);
-
-        vtx(v, x1, yh1, zh1, color, uh1, vh1, 0, light,  1, 0, 0);
-        vtx(v, x1, y1,  zh1, color, u1,  vh1, 0, light,  1, 0, 0);
-        vtx(v, x1, y1,  z1,  color, u1,  v1,  0, light,  1, 0, 0);
-        vtx(v, x1, yh1, z1,  color, uh1, v1,  0, light,  1, 0, 0);
-
-        vtx(v, x1, yh1, zh1, color, uh1, vh1, 0, light,  1, 0, 0);
-        vtx(v, x1, yh1, zh0, color, uh1, vh0, 0, light,  1, 0, 0);
-        vtx(v, x1, y1,  zh0, color, u1,  vh0, 0, light,  1, 0, 0);
-        vtx(v, x1, y1,  zh1, color, u1,  vh1, 0, light,  1, 0, 0);
-
-        vtx(v, x1, yh1, zh1, color, uh1, vh1, 0, light,  1, 0, 0);
-        vtx(v, x1, yh1, z1,  color, uh1, v1,  0, light,  1, 0, 0);
-        vtx(v, x1, yh0, z1,  color, uh0, v1,  0, light,  1, 0, 0);
-        vtx(v, x1, yh0, zh1, color, uh0, vh1, 0, light,  1, 0, 0);
-
-        vtx(v, x1, yh0, zh1, color, uh0, vh1, 0, light,  1, 0, 0);
-        vtx(v, x1, yh0, z1,  color, uh0, v1,  0, light,  1, 0, 0);
-        vtx(v, x1, y0,  z1,  color, u0,  v1,  0, light,  1, 0, 0);
-        vtx(v, x1, y0,  zh1, color, u0,  vh1, 0, light,  1, 0, 0);
-
-        vtx(v, x1, yh0, zh0, color, uh0, vh0, 0, light,  1, 0, 0);
-        vtx(v, x1, yh0, zh1, color, uh0, vh1, 0, light,  1, 0, 0);
-        vtx(v, x1, y0,  zh1, color, u0,  vh1, 0, light,  1, 0, 0);
-        vtx(v, x1, y0,  zh0, color, u0,  vh0, 0, light,  1, 0, 0);
-
-        vtx(v, x1, yh0, z0,  color, uh0, v0,  0, light,  1, 0, 0);
-        vtx(v, x1, yh0, zh0, color, uh0, vh0, 0, light,  1, 0, 0);
-        vtx(v, x1, y0,  zh0, color, u0,  vh0, 0, light,  1, 0, 0);
-        vtx(v, x1, y0,  z0,  color, u0,  v0,  0, light,  1, 0, 0);
-
-        vtx(v, x1, yh1, z0,  color, uh1, v0,  0, light,  1, 0, 0);
-        vtx(v, x1, yh1, zh0, color, uh1, vh0, 0, light,  1, 0, 0);
-        vtx(v, x1, yh0, zh0, color, uh0, vh0, 0, light,  1, 0, 0);
-        vtx(v, x1, yh0, z0,  color, uh0, v0,  0, light,  1, 0, 0);
-
-        vtx(v, x1, y1,  z0,  color, u1,  v0,  0, light,  1, 0, 0);
-        vtx(v, x1, y1,  zh0, color, u1,  vh0, 0, light,  1, 0, 0);
-        vtx(v, x1, yh1, zh0, color, uh1, vh0, 0, light,  1, 0, 0);
-        vtx(v, x1, yh1, z0,  color, uh1, v0,  0, light,  1, 0, 0);
-    }
-
-    static void renderWestFaceCutOut(
-            float z0, float z1, float y0, float y1, float x0,
-            float zh0, float zh1, float yh0, float yh1,
-            float u0, float u1, float v0, float v1,
-            VertexConsumer v, int light, int color) {
-
-        float uh0 = interpolate(y0, y1, u0, u1, yh0);
-        float uh1 = interpolate(y0, y1, u0, u1, yh1);
-        float vh0 = interpolate(z0, z1, v0, v1, zh0);
-        float vh1 = interpolate(z0, z1, v0, v1, zh1);
-
-        vtx(v, x0, yh1, z1,  color, uh1, v1,  0, light, -1, 0, 0);
-        vtx(v, x0, y1,  z1,  color, uh1, v1,  0, light, -1, 0, 0);
-        vtx(v, x0, y1,  zh1, color, u1,  vh1, 0, light, -1, 0, 0);
-        vtx(v, x0, yh1, zh1, color, uh1, vh1, 0, light, -1, 0, 0);
-
-        vtx(v, x0, y1,  zh1, color, u1,  vh1, 0, light, -1, 0, 0);
-        vtx(v, x0, y1,  zh0, color, u1,  vh0, 0, light, -1, 0, 0);
-        vtx(v, x0, yh1, zh0, color, uh1, vh0, 0, light, -1, 0, 0);
-        vtx(v, x0, yh1, zh1, color, uh1, vh1, 0, light, -1, 0, 0);
-
-        vtx(v, x0, yh0, zh1, color, uh0, vh1, 0, light, -1, 0, 0);
-        vtx(v, x0, yh0, z1,  color, uh0, v1,  0, light, -1, 0, 0);
-        vtx(v, x0, yh1, z1,  color, uh1, v1,  0, light, -1, 0, 0);
-        vtx(v, x0, yh1, zh1, color, uh1, vh1, 0, light, -1, 0, 0);
-
-        vtx(v, x0, y0,  zh1, color, u0,  vh1, 0, light, -1, 0, 0);
-        vtx(v, x0, y0,  z1,  color, u0,  v1,  0, light, -1, 0, 0);
-        vtx(v, x0, yh0, z1,  color, uh0, v1,  0, light, -1, 0, 0);
-        vtx(v, x0, yh0, zh1, color, uh0, vh1, 0, light, -1, 0, 0);
-
-        vtx(v, x0, y0,  zh0, color, u0,  vh0, 0, light, -1, 0, 0);
-        vtx(v, x0, y0,  zh1, color, u0,  vh1, 0, light, -1, 0, 0);
-        vtx(v, x0, yh0, zh1, color, uh0, vh1, 0, light, -1, 0, 0);
-        vtx(v, x0, yh0, zh0, color, uh0, vh0, 0, light, -1, 0, 0);
-
-        vtx(v, x0, y0,  z0,  color, u0,  v0,  0, light, -1, 0, 0);
-        vtx(v, x0, y0,  zh0, color, u0,  vh0, 0, light, -1, 0, 0);
-        vtx(v, x0, yh0, zh0, color, uh0, vh0, 0, light, -1, 0, 0);
-        vtx(v, x0, yh0, z0,  color, uh0, v0,  0, light, -1, 0, 0);
-
-        vtx(v, x0, yh0, z0,  color, uh0, v0,  0, light, -1, 0, 0);
-        vtx(v, x0, yh0, zh0, color, uh0, vh0, 0, light, -1, 0, 0);
-        vtx(v, x0, yh1, zh0, color, uh1, vh0, 0, light, -1, 0, 0);
-        vtx(v, x0, yh1, z0,  color, uh1, v0,  0, light, -1, 0, 0);
-
-        vtx(v, x0, yh1, z0,  color, uh1, v0,  0, light, -1, 0, 0);
-        vtx(v, x0, yh1, zh0, color, uh1, vh0, 0, light, -1, 0, 0);
-        vtx(v, x0, y1,  zh0, color, u1,  vh0, 0, light, -1, 0, 0);
-        vtx(v, x0, y1,  z0,  color, u1,  v0,  0, light, -1, 0, 0);
-    }
-
-    static void renderSouthFaceCutOut(
-            float x0, float x1, float y0, float y1, float z1,
-            float xh0, float xh1, float yh0, float yh1,
-            float u0, float u1, float v0, float v1,
-            VertexConsumer v, int light, int color) {
-
-        float uh0 = interpolate(x0, x1, u0, u1, xh0);
-        float uh1 = interpolate(x0, x1, u0, u1, xh1);
-        float vh0 = interpolate(y0, y1, v0, v1, yh0);
-        float vh1 = interpolate(y0, y1, v0, v1, yh1);
-
-        vtx(v, x1,  y0,  z1, color, u1,  v0,  0, light, 0, 0, 1);
-        vtx(v, x1,  yh0, z1, color, u1,  vh0, 0, light, 0, 0, 1);
-        vtx(v, xh1, yh0, z1, color, uh1, vh0, 0, light, 0, 0, 1);
-        vtx(v, xh1, y0,  z1, color, uh1, v0,  0, light, 0, 0, 1);
-
-        vtx(v, x1,  yh0, z1, color, u1,  vh0, 0, light, 0, 0, 1);
-        vtx(v, x1,  yh1, z1, color, u1,  vh1, 0, light, 0, 0, 1);
-        vtx(v, xh1, yh1, z1, color, uh1, vh1, 0, light, 0, 0, 1);
-        vtx(v, xh1, yh0, z1, color, uh1, vh0, 0, light, 0, 0, 1);
-
-        vtx(v, x1,  yh1, z1, color, u1,  vh1, 0, light, 0, 0, 1);
-        vtx(v, x1,  y1,  z1, color, u1,  v1,  0, light, 0, 0, 1);
-        vtx(v, xh1, y1,  z1, color, uh1, v1,  0, light, 0, 0, 1);
-        vtx(v, xh1, yh1, z1, color, uh1, vh1, 0, light, 0, 0, 1);
-
-        vtx(v, xh1, y0,  z1, color, uh1, v0,  0, light, 0, 0, 1);
-        vtx(v, xh1, yh0, z1, color, uh1, vh0, 0, light, 0, 0, 1);
-        vtx(v, xh0, yh0, z1, color, uh0, vh0, 0, light, 0, 0, 1);
-        vtx(v, xh0, y0,  z1, color, uh0, v0,  0, light, 0, 0, 1);
-
-        vtx(v, xh1, yh1, z1, color, uh1, vh1, 0, light, 0, 0, 1);
-        vtx(v, xh1, y1,  z1, color, uh1, v1,  0, light, 0, 0, 1);
-        vtx(v, xh0, y1,  z1, color, uh0, v1,  0, light, 0, 0, 1);
-        vtx(v, xh0, yh1, z1, color, uh0, vh1, 0, light, 0, 0, 1);
-
-        vtx(v, xh0, y0,  z1, color, uh0, v0,  0, light, 0, 0, 1);
-        vtx(v, xh0, yh0, z1, color, uh0, vh0, 0, light, 0, 0, 1);
-        vtx(v, x0,  yh0, z1, color, u0,  vh0, 0, light, 0, 0, 1);
-        vtx(v, x0,  y0,  z1, color, u0,  v0,  0, light, 0, 0, 1);
-
-        vtx(v, xh0, yh0, z1, color, uh0, vh0, 0, light, 0, 0, 1);
-        vtx(v, xh0, yh1, z1, color, uh0, vh1, 0, light, 0, 0, 1);
-        vtx(v, x0,  yh1, z1, color, u0,  vh1, 0, light, 0, 0, 1);
-        vtx(v, x0,  yh0, z1, color, u0,  vh0, 0, light, 0, 0, 1);
-
-        vtx(v, xh0, yh1, z1, color, uh0, vh1, 0, light, 0, 0, 1);
-        vtx(v, xh0, y1,  z1, color, uh0, v1,  0, light, 0, 0, 1);
-        vtx(v, x0,  y1,  z1, color, u0,  v1,  0, light, 0, 0, 1);
-        vtx(v, x0,  yh1, z1, color, u0,  vh1, 0, light, 0, 0, 1);
-    }
-
-    static void renderNorthFaceCutOut(
-            float x0, float x1, float y0, float y1, float z0,
-            float xh0, float xh1, float yh0, float yh1,
-            float u0, float u1, float v0, float v1,
-            VertexConsumer v, int light, int color) {
-
-        float uh0 = interpolate(x0, x1, u0, u1, xh0);
-        float uh1 = interpolate(x0, x1, u0, u1, xh1);
-        float vh0 = interpolate(y0, y1, v0, v1, yh0);
-        float vh1 = interpolate(y0, y1, v0, v1, yh1);
-
-        vtx(v, xh1, y0,  z0, color, uh1, v0,  0, light, 0, 0, -1);
-        vtx(v, xh1, yh0, z0, color, uh1, vh0, 0, light, 0, 0, -1);
-        vtx(v, x1,  yh0, z0, color, u1,  vh0, 0, light, 0, 0, -1);
-        vtx(v, x1,  y0,  z0, color, u1,  v0,  0, light, 0, 0, -1);
-
-        vtx(v, xh1, yh0, z0, color, uh1, vh0, 0, light, 0, 0, -1);
-        vtx(v, xh1, yh1, z0, color, uh1, vh1, 0, light, 0, 0, -1);
-        vtx(v, x1,  yh1, z0, color, u1,  vh1, 0, light, 0, 0, -1);
-        vtx(v, x1,  yh0, z0, color, u1,  vh0, 0, light, 0, 0, -1);
-
-        vtx(v, xh1, yh1, z0, color, uh1, vh1, 0, light, 0, 0, -1);
-        vtx(v, xh1, y1,  z0, color, uh1, v1,  0, light, 0, 0, -1);
-        vtx(v, x1,  y1,  z0, color, u1,  v1,  0, light, 0, 0, -1);
-        vtx(v, x1,  yh1, z0, color, u1,  vh1, 0, light, 0, 0, -1);
-
-        vtx(v, xh0, y0,  z0, color, uh0, v0,  0, light, 0, 0, -1);
-        vtx(v, xh0, yh0, z0, color, uh0, vh0, 0, light, 0, 0, -1);
-        vtx(v, xh1, yh0, z0, color, uh1, vh0, 0, light, 0, 0, -1);
-        vtx(v, xh1, y0,  z0, color, uh1, v0,  0, light, 0, 0, -1);
-
-        vtx(v, xh0, yh1, z0, color, uh0, vh1, 0, light, 0, 0, -1);
-        vtx(v, xh0, y1,  z0, color, uh0, v1,  0, light, 0, 0, -1);
-        vtx(v, xh1, y1,  z0, color, uh1, v1,  0, light, 0, 0, -1);
-        vtx(v, xh1, yh1, z0, color, uh1, vh1, 0, light, 0, 0, -1);
-
-        vtx(v, x0,  y0,  z0, color, u0,  v0,  0, light, 0, 0, -1);
-        vtx(v, x0,  yh0, z0, color, u0,  vh0, 0, light, 0, 0, -1);
-        vtx(v, xh0, yh0, z0, color, uh0, vh0, 0, light, 0, 0, -1);
-        vtx(v, xh0, y0,  z0, color, uh0, v0,  0, light, 0, 0, -1);
-
-        vtx(v, x0,  yh0, z0, color, u0,  vh0, 0, light, 0, 0, -1);
-        vtx(v, x0,  yh1, z0, color, u0,  vh1, 0, light, 0, 0, -1);
-        vtx(v, xh0, yh1, z0, color, uh0, vh1, 0, light, 0, 0, -1);
-        vtx(v, xh0, yh0, z0, color, uh0, vh0, 0, light, 0, 0, -1);
-
-        vtx(v, x0,  yh1, z0, color, u0,  vh1, 0, light, 0, 0, -1);
-        vtx(v, x0,  y1,  z0, color, u0,  v1,  0, light, 0, 0, -1);
-        vtx(v, xh0, y1,  z0, color, uh0, v1,  0, light, 0, 0, -1);
-        vtx(v, xh0, yh1, z0, color, uh0, vh1, 0, light, 0, 0, -1);
-    }
-
-    // ──────────────────────────────────────────────────────────────────────────
-    // Fluid rendering dispatch
-    // ──────────────────────────────────────────────────────────────────────────
-
-    public static boolean shouldRenderCentered(Fluid f) {
-        return f.getFluidType().isLighterThanAir();
-    }
-
-    /**
-     * Computes the neighbour-adjusted half-width for a connection's outer face.
-     * Returns 0 if the fill is below EPS.
-     */
-    private static float neighbourHalfWidth(float fill) {
-        return (fill > EPS) ? halfWidth(fill) : 0f;
-    }
-
-    public static void renderFluids(EntityPipe tile, VertexConsumer v, int light, int overlay) {
-        BlockState tileState = tile.getLevel().getBlockState(tile.getBlockPos());
-        if (!(tileState.getBlock() instanceof BlockPipe)) return;
-
-        if (tile.tank.isEmpty()) return;
-
-        float u0f = tile.renderData.spriteFLowing.getU0();
-        float u1f = tile.renderData.spriteFLowing.getU1();
-        float v0f = tile.renderData.spriteFLowing.getV0();
-        float v1f = tile.renderData.spriteFLowing.getV1();
-
-        float u0s = tile.renderData.spriteStill.getU0();
-        float u1s = tile.renderData.spriteStill.getU1();
-        float v0s = tile.renderData.spriteStill.getV0();
-        float v1s = tile.renderData.spriteStill.getV1();
-
-        int color = tile.renderData.color;
-
-        boolean hasHorizontal =
-                tile.connections.get(Direction.NORTH).isEnabled(tileState) ||
-                        tile.connections.get(Direction.SOUTH).isEnabled(tileState) ||
-                        tile.connections.get(Direction.WEST).isEnabled(tileState)  ||
-                        tile.connections.get(Direction.EAST).isEnabled(tileState);
-
-        // ── Center section ──────────────────────────────────────────────────
-        if (!hasHorizontal) {
-            // Vertical-only pipe: no horizontal connections
-            float relativeFill = (float) tile.tank.getFluidAmount() / tile.tank.getCapacity();
-            float actualW = halfWidth(relativeFill);
-            float x0 = -actualW, x1 = actualW;
-            float z0 = -actualW, z1 = actualW;
-            float y0 = -0.25f,   y1 = 0.25f;
-
-            // Determine flow direction for animation
-            Direction outFlow = null, inFlow = null;
-            int numOut = 0, numIn = 0;
-            for (Direction d : new Direction[]{Direction.UP, Direction.DOWN}) {
-                PipeConnection conn = tile.connections.get(d);
-                if (conn.getsInputFromInside) { outFlow = d; numOut++; }
-                if (conn.getsInputFromOutside) { inFlow = d.getOpposite(); numIn++; }
-            }
-
-            if (numOut == 1) {
-                renderFluidFlowingCentered(x0, x1, z0, z1, y0, y1, u0f, u1f, v0f, v1f, color, outFlow, v, light, overlay);
-            } else if (numIn == 1) {
-                renderFluidFlowingCentered(x0, x1, z0, z1, y0, y1, u0f, u1f, v0f, v1f, color, inFlow, v, light, overlay);
-            } else {
-                renderVerticalFluidStill(x0, x1, z0, z1, y0, y1, u0s, u1s, v0s, v1s, color, v, light, overlay);
-            }
-
-            // Top cap — render ring if connected pipe is narrower
-            float fillUp = (float) tile.connections.get(Direction.UP).tank.getFluidAmount()
-                    / tile.connections.get(Direction.UP).tank.getTankCapacity(0);
-            float wUp = neighbourHalfWidth(fillUp);
-            if (wUp + EPS < actualW)
-                renderUpFaceCutOut(x0, x1, z0, z1, y1, -wUp, wUp, -wUp, wUp, u0s, u1s, v0s, v1s, v, light, color);
-
-            // Bottom cap
-            float fillDn = (float) tile.connections.get(Direction.DOWN).tank.getFluidAmount()
-                    / tile.connections.get(Direction.DOWN).tank.getTankCapacity(0);
-            float wDn = neighbourHalfWidth(fillDn);
-            if (wDn - EPS < actualW)
-                renderDownFaceCutOut(x0, x1, z0, z1, y0, -wDn, wDn, -wDn, wDn, u0s, u1s, v0s, v1s, v, light, color);
-
-        } else if (!shouldRenderCentered(tile.tank.getFluid().getFluid())) {
-            // Horizontal pipe, gravity-settled fluid
-            float x0 = -0.25f + EPS, x1 = 0.25f - EPS;
-            float z0 = -0.25f + EPS, z1 = 0.25f - EPS;
-            float y0 = -0.25f + EPS;
-            float y1 = y0 - 2 * EPS + 0.5f * (float) tile.tank.getFluidAmount() / tile.tank.getCapacity();
-            float y0OffN = y0, y0OffS = y0, y0OffE = y0, y0OffW = y0;
-
-            Direction outFlow = null, inFlow = null;
-            int numOut = 0, numIn = 0;
-
-            for (Direction d : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
-                PipeConnection conn = tile.connections.get(d);
-                if (!conn.isEnabled(tileState)) continue;
-                float offset = y0 - 2 * EPS + 0.5f * (float) conn.tank.getFluidAmount() / conn.tank.getCapacity();
-                if (d == Direction.NORTH) y0OffN = offset;
-                if (d == Direction.SOUTH) y0OffS = offset;
-                if (d == Direction.EAST)  y0OffE = offset;
-                if (d == Direction.WEST)  y0OffW = offset;
-                if (conn.getsInputFromInside) { numOut++; outFlow = d; }
-                if (conn.getsInputFromOutside) { numIn++; inFlow = d.getOpposite(); }
-            }
-
-            if (numOut == 1) {
-                renderHorizontalFluidFlowing(x0, x1, z0, z1, y0, y1, u0f, u1f, v0f, v1f,
-                        color, outFlow, v, light, overlay, y0OffN, y0OffS, y0OffE, y0OffW);
-            } else if (numIn == 1) {
-                renderHorizontalFluidFlowing(x0, x1, z0, z1, y0, y1, u0f, u1f, v0f, v1f,
-                        color, inFlow, v, light, overlay, y0OffN, y0OffS, y0OffE, y0OffW);
-            } else {
-                renderHorizontalFluidStill(x0, x1, z0, z1, y0, y1, u0s, u1s, v0s, v1s,
-                        color, v, light, overlay, y0OffN, y0OffS, y0OffE, y0OffW);
-            }
-
-            if (tile.connections.get(Direction.UP).isEnabled(tileState)) {
-                float relativeFill = (float) tile.tank.getFluidAmount() / tile.tank.getCapacity();
-                float actualW = halfWidth(relativeFill);
-                float cy0 = -0.25f - EPS + 0.5f * relativeFill;
-                float cx0 = -actualW, cx1 = actualW, cz0 = -actualW, cz1 = actualW;
-                PipeConnection up = tile.connections.get(Direction.UP);
-                if (up.getsInputFromInside)
-                    renderFluidFlowingCentered(cx0, cx1, cz0, cz1, cy0, 0.25f, u0f, u1f, v0f, v1f, color, Direction.UP, v, light, overlay);
-                if (up.outputsToInside)
-                    renderFluidFlowingCentered(cx0, cx1, cz0, cz1, cy0, 0.25f, u0f, u1f, v0f, v1f, color, Direction.DOWN, v, light, overlay);
-            }
-
-        } else {
-            // Horizontal pipe, centered (lighter-than-air) fluid
-            float relativeFill = (float) tile.tank.getFluidAmount() / tile.tank.getCapacity();
-            float actualW = halfWidth(relativeFill);
-            Direction outFlow = null, inFlow = null;
-            int numOut = 0, numIn = 0;
-
-            for (Direction d : Direction.values()) {
-                PipeConnection conn = tile.connections.get(d);
-                if (!conn.isEnabled(tileState)) continue;
-
-                float cx0 = -actualW, cx1 = actualW, cy0 = -actualW, cy1 = actualW, cz0 = -actualW, cz1 = actualW;
-
-                if (d == Direction.UP)    { cy0 = actualW;  cy1 = 0.25f; }
-                if (d == Direction.DOWN)  { cy0 = -0.25f;   cy1 = -actualW; }
-                if (d == Direction.EAST)  { cx0 = actualW;  cx1 = 0.25f; }
-                if (d == Direction.WEST)  { cx0 = -0.25f;   cx1 = -actualW; }
-                if (d == Direction.SOUTH) { cz0 = actualW;  cz1 = 0.25f; }
-                if (d == Direction.NORTH) { cz0 = -0.25f;   cz1 = -actualW; }
-
-                // Cap faces at junction with neighbouring pipe
-                float fillConn = (float) conn.tank.getFluidAmount() / conn.tank.getTankCapacity(0);
-                // BUG FIX: was `actualWconn * actualWconn` (always 0); must use relativeFillConn.
-                float wConn = (fillConn > EPS) ? halfWidth(fillConn) : 0f;
-
-                if (d == Direction.UP    && wConn - EPS < actualW)
-                    renderUpFaceCutOut(cx0, cx1, cz0, cz1, cy1, -wConn, wConn, -wConn, wConn, u0s, u1s, v0s, v1s, v, light, color);
-                if (d == Direction.DOWN  && wConn - EPS < actualW)
-                    renderDownFaceCutOut(cx0, cx1, cz0, cz1, cy0, -wConn, wConn, -wConn, wConn, u0s, u1s, v0s, v1s, v, light, color);
-                if (d == Direction.EAST  && wConn - EPS < actualW)
-                    renderEastFaceCutOut(cz0, cz1, cy0, cy1, cx1, -wConn, wConn, -wConn, wConn, u0s, u1s, v0s, v1s, v, light, color);
-                if (d == Direction.WEST  && wConn - EPS < actualW)
-                    renderWestFaceCutOut(cz0, cz1, cy0, cy1, cx0, -wConn, wConn, -wConn, wConn, u0s, u1s, v0s, v1s, v, light, color);
-                if (d == Direction.SOUTH && wConn - EPS < actualW)
-                    renderSouthFaceCutOut(cx0, cx1, cy0, cy1, cz1, -wConn, wConn, -wConn, wConn, u0s, u1s, v0s, v1s, v, light, color);
-                if (d == Direction.NORTH && wConn - EPS < actualW)
-                    renderNorthFaceCutOut(cx0, cx1, cy0, cy1, cz0, -wConn, wConn, -wConn, wConn, u0s, u1s, v0s, v1s, v, light, color);
-
-                float vMid = v0f + (0.5f - actualW * 2) * (v1f - v0f);
-                if (conn.outputsToInside) {
-                    numIn++;
-                    inFlow = d;
-                    renderFluidFlowingCentered(cx0, cx1, cz0, cz1, cy0, cy1, u0f, u1f, v0f, vMid, color, d.getOpposite(), v, light, overlay);
-                } else if (conn.getsInputFromInside) {
-                    numOut++;
-                    outFlow = d;
-                    renderFluidFlowingCentered(cx0, cx1, cz0, cz1, cy0, cy1, u0f, u1f, v1f - vMid + v0f, v1f, color, d, v, light, overlay);
-                } else {
-                    renderVerticalFluidStill(cx0, cx1, cz0, cz1, cy0, cy1, u0s, u1s, v0s, v1s, color, v, light, overlay);
-                }
-            }
-
-            // Center cube
-            float cx0 = -actualW, cx1 = actualW, cy0 = -actualW, cy1 = actualW, cz0 = -actualW, cz1 = actualW;
-            float vMidCenter = v0f + (0.5f - actualW * 2) * (v1f - v0f);
-            float vMidCenter2 = v1f - (0.5f - actualW * 2) * (v1f - v0f);
-            if (numOut == 1) {
-                renderFluidFlowingCentered(cx0, cx1, cz0, cz1, cy0, cy1, u0f, u1f, vMidCenter, vMidCenter2, color, outFlow, v, light, overlay);
-                if (!tile.connections.get(outFlow.getOpposite()).isEnabled(tileState) ||
-                        tile.connections.get(outFlow.getOpposite()).tank.isEmpty())
-                    renderFluidCubeFacebyDirection(cx0, cx1, cz0, cz1, cy0, cy1, u0s, u1s, v0s, v1s, outFlow.getOpposite(), color, v, light, overlay);
-            } else if (numIn == 1) {
-                renderFluidFlowingCentered(cx0, cx1, cz0, cz1, cy0, cy1, u0f, u1f, vMidCenter, vMidCenter2, color, inFlow.getOpposite(), v, light, overlay);
-                if (!tile.connections.get(inFlow.getOpposite()).isEnabled(tileState) ||
-                        tile.connections.get(inFlow.getOpposite()).tank.isEmpty())
-                    renderFluidCubeFacebyDirection(cx0, cx1, cz0, cz1, cy0, cy1, u0s, u1s, v0s, v1s, inFlow.getOpposite(), color, v, light, overlay);
-            } else {
-                renderFluidCubeStill(cx0, cx1, cz0, cz1, cy0, cy1, u0s, u1s, v0s, v1s, color, v, light, overlay);
-            }
-        }
-
-        // ── Connection arm rendering ─────────────────────────────────────────
-        renderConnectionArm(tile, tileState, Direction.UP,    v, light, overlay);
-        renderConnectionArm(tile, tileState, Direction.DOWN,  v, light, overlay);
-        renderConnectionArm(tile, tileState, Direction.WEST,  v, light, overlay);
-        renderConnectionArm(tile, tileState, Direction.EAST,  v, light, overlay);
-        renderConnectionArm(tile, tileState, Direction.SOUTH, v, light, overlay);
-        renderConnectionArm(tile, tileState, Direction.NORTH, v, light, overlay);
-    }
-
-    /**
-     * Renders a single directional pipe arm between the center and the block face.
-     * Extracted from the original per-direction copy-paste blocks.
-     */
-    private static void renderConnectionArm(EntityPipe tile, BlockState tileState,
-                                            Direction dir, VertexConsumer v, int light, int overlay) {
-        PipeConnection conn = tile.connections.get(dir);
-        if (!conn.isEnabled(tileState)) return;
-
-        UVSet f = UVSet.flowing(conn);
-        UVSet s = UVSet.still(conn);
-        int color = conn.renderData.color;
-
-        int fluidInTank = conn.tank.getFluidAmount();
-        if (fluidInTank <= 0) return;
-
-        float relativeFill = (float) fluidInTank / conn.tank.getCapacity();
-        float halfV = 0.5f * (f.v1() - f.v0());
-
-        IFluidHandler connNeighborHandler = conn.neighborFluidHandler();
-
-        if (dir == Direction.UP || dir == Direction.DOWN) {
-            float sign = (dir == Direction.UP) ? 1f : -1f;
-            float y0 = (dir == Direction.UP) ?  0.25f - EPS : -0.5f;
-            float y1 = (dir == Direction.UP) ?  0.5f        : -0.25f + EPS;
-
-            float actualW = halfWidth(relativeFill);
-            float x0 = -actualW, x1 = actualW, z0 = -actualW, z1 = actualW;
-
-            if (conn.getsInputFromOutside && !conn.getsInputFromInside) {
-                renderFluidFlowingCentered(x0, x1, z0, z1, y0, y1,
-                        f.u0(), f.u1(), f.v0() + halfV, f.v1(),
-                        color, dir.getOpposite(), v, light, overlay);
-            } else if (!conn.getsInputFromOutside && conn.getsInputFromInside) {
-                renderFluidFlowingCentered(x0, x1, z0, z1, y0, y1,
-                        f.u0(), f.u1(), f.v0(), f.v1() - halfV,
-                        color, dir, v, light, overlay);
-            } else {
-                renderVerticalFluidStill(x0, x1, z0, z1, y0, y1, s.u0(), s.u1(), s.v0(), s.v1(), color, v, light, overlay);
-            }
-
-            // Outer cap
-            float fillOut = 1;
-            if (connNeighborHandler != null)
-                fillOut = (float) connNeighborHandler.getFluidInTank(0).getAmount()
-                        / connNeighborHandler.getTankCapacity(0);
-            float wOut = neighbourHalfWidth(fillOut);
-            if (wOut < actualW) {
-                if (dir == Direction.UP)
-                    renderUpFaceCutOut(x0, x1, z0, z1, y1, -wOut, wOut, -wOut, wOut, s.u0(), s.u1(), s.v0(), s.v1(), v, light, color);
-                else
-                    renderDownFaceCutOut(x0, x1, z0, z1, y0, -wOut, wOut, -wOut, wOut, s.u0(), s.u1(), s.v0(), s.v1(), v, light, color);
-            }
-
-            // Inner cap (joins center)
-            float fillIn = (float) tile.tank.getFluidAmount() / tile.tank.getCapacity();
-            float wIn = neighbourHalfWidth(fillIn);
-            if (wIn < actualW) {
-                if (dir == Direction.UP)
-                    renderDownFaceCutOut(x0, x1, z0, z1, y0, -wIn, wIn, -wIn, wIn, s.u0(), s.u1(), s.v0(), s.v1(), v, light, color);
-                else
-                    renderUpFaceCutOut(x0, x1, z0, z1, y1, -wIn, wIn, -wIn, wIn, s.u0(), s.u1(), s.v0(), s.v1(), v, light, color);
-            }
-
-        } else {
-            // Horizontal connection (NORTH / SOUTH / EAST / WEST)
-            boolean centered = shouldRenderCentered(conn.tank.getFluid().getFluid());
-
-            // Axis-aligned bounds
-            boolean tankExtended = switch (dir) {
-                case WEST  -> tile.tankWest;
-                case EAST  -> tile.tankEast;
-                case NORTH -> tile.tankNorth;
-                case SOUTH -> tile.tankSouth;
-                default    -> false;
-            };
-            float armStart = switch (dir) {
-                case WEST, NORTH -> -0.5f - (tankExtended ? 0.125f : 0f);
-                default          ->  0.25f - EPS;
-            };
-            float armEnd = switch (dir) {
-                case WEST, NORTH -> -0.25f + EPS;
-                default          ->  0.5f + (tankExtended ? 0.125f : 0f);
-            };
-            // Flow directions for animation
-            Direction intoCenter  = dir.getOpposite();  // texture flows this way when fluid enters
-            Direction awayCenter  = dir;                // texture flows this way when fluid exits
-
-            float neighborFill = 1;
-            if (connNeighborHandler != null)
-                neighborFill = (float) connNeighborHandler.getFluidInTank(0).getAmount()
-                        / connNeighborHandler.getTankCapacity(0);
-            float tileCenterFill = (float) tile.tank.getFluidAmount() / tile.tank.getCapacity();
-            float wOut = neighbourHalfWidth(neighborFill);
-            float wIn  = neighbourHalfWidth(tileCenterFill);
-
-            if (!centered) {
-                float half = 0.25f - EPS;
-                float x0, x1, z0, z1;
-                float y0 = -0.25f + EPS;
-                float y1 = y0 - 2 * EPS + 0.5f * relativeFill;
-                float y0OffN = y0, y0OffS = y0, y0OffE = y0, y0OffW = y0;
-
-                if (dir == Direction.WEST || dir == Direction.EAST) {
-                    x0 = (dir == Direction.WEST) ? armStart : armEnd - (armEnd - armStart);
-                    x1 = (dir == Direction.WEST) ? armEnd   : armEnd;
-                    x0 = (dir == Direction.WEST) ? armStart : 0.25f - EPS;
-                    x1 = (dir == Direction.WEST) ? -0.25f + EPS : armEnd;
-                    z0 = -half; z1 = half;
-                    float centerOffset = y0 - 2 * EPS + 0.5f * tileCenterFill;
-                    if (dir == Direction.WEST) y0OffE = centerOffset; else y0OffW = centerOffset;
-                    if (connNeighborHandler instanceof PipeConnection p) {
-                        float pFill = (float) p.tank.getFluidAmount() / p.tank.getCapacity();
-                        if (dir == Direction.WEST) y0OffW = y0 - 2 * EPS + 0.5f * pFill;
-                        else                        y0OffE = y0 - 2 * EPS + 0.5f * pFill;
-                    }
-                    if (conn.getsInputFromOutside && !conn.getsInputFromInside) {
-                        renderHorizontalFluidFlowing(x0, x1, z0, z1, y0, y1,
-                                f.u0(), f.u1(), f.v0() + halfV, f.v1(),
-                                color, intoCenter, v, light, overlay, y0OffN, y0OffS, y0OffE, y0OffW);
-                    } else if (!conn.getsInputFromOutside && conn.getsInputFromInside) {
-                        renderHorizontalFluidFlowing(x0, x1, z0, z1, y0, y1,
-                                f.u0(), f.u1(), f.v0(), f.v1() - halfV,
-                                color, awayCenter, v, light, overlay, y0OffN, y0OffS, y0OffE, y0OffW);
-                    } else {
-                        renderHorizontalFluidStill(x0, x1, z0, z1, y0, y1, s.u0(), s.u1(), s.v0(), s.v1(),
-                                color, v, light, overlay, y0OffN, y0OffS, y0OffE, y0OffW);
-                    }
-                } else {
-                    // NORTH or SOUTH
-                    z0 = (dir == Direction.NORTH) ? armStart : 0.25f - EPS;
-                    z1 = (dir == Direction.NORTH) ? -0.25f + EPS : armEnd;
-                    x0 = -half; x1 = half;
-                    float centerOffset = y0 - 2 * EPS + 0.5f * tileCenterFill;
-                    if (dir == Direction.NORTH) y0OffS = centerOffset; else y0OffN = centerOffset;
-                    if (connNeighborHandler instanceof PipeConnection p) {
-                        float pFill = (float) p.tank.getFluidAmount() / p.tank.getCapacity();
-                        if (dir == Direction.NORTH) y0OffN = y0 - 2 * EPS + 0.5f * pFill;
-                        else                         y0OffS = y0 - 2 * EPS + 0.5f * pFill;
-                    }
-                    if (conn.getsInputFromOutside && !conn.getsInputFromInside) {
-                        renderHorizontalFluidFlowing(x0, x1, z0, z1, y0, y1,
-                                f.u0(), f.u1(), f.v0() + halfV, f.v1(),
-                                color, intoCenter, v, light, overlay, y0OffN, y0OffS, y0OffE, y0OffW);
-                    } else if (!conn.getsInputFromOutside && conn.getsInputFromInside) {
-                        renderHorizontalFluidFlowing(x0, x1, z0, z1, y0, y1,
-                                f.u0(), f.u1(), f.v0(), f.v1() - halfV,
-                                color, awayCenter, v, light, overlay, y0OffN, y0OffS, y0OffE, y0OffW);
-                    } else {
-                        renderHorizontalFluidStill(x0, x1, z0, z1, y0, y1, s.u0(), s.u1(), s.v0(), s.v1(),
-                                color, v, light, overlay, y0OffN, y0OffS, y0OffE, y0OffW);
-                    }
-                }
-            } else {
-                // Centered (lighter-than-air) horizontal arm
-                float actualW = halfWidth(relativeFill);
-                float y0 = -actualW, y1 = actualW;
-                float x0, x1, z0, z1;
-
-                if (dir == Direction.WEST || dir == Direction.EAST) {
-                    x0 = (dir == Direction.WEST) ? armStart : 0.25f - EPS;
-                    x1 = (dir == Direction.WEST) ? -0.25f + EPS : armEnd;
-                    z0 = -actualW; z1 = actualW;
-                } else {
-                    z0 = (dir == Direction.NORTH) ? armStart : 0.25f - EPS;
-                    z1 = (dir == Direction.NORTH) ? -0.25f + EPS : armEnd;
-                    x0 = -actualW; x1 = actualW;
-                }
-
-                if (conn.getsInputFromOutside && !conn.getsInputFromInside) {
-                    renderFluidFlowingCentered(x0, x1, z0, z1, y0, y1,
-                            f.u0(), f.u1(), f.v0() + halfV, f.v1(),
-                            color, intoCenter, v, light, overlay);
-                } else if (!conn.getsInputFromOutside && conn.getsInputFromInside) {
-                    renderFluidFlowingCentered(x0, x1, z0, z1, y0, y1,
-                            f.u0(), f.u1(), f.v0(), f.v1() - halfV,
-                            color, awayCenter, v, light, overlay);
-                } else {
-                    renderHorizontalFluidStillCentered(x0, x1, z0, z1, y0, y1,
-                            s.u0(), s.u1(), s.v0(), s.v1(), color, v, light, overlay, dir);
-                }
-
-                // Outer and inner cap faces
-                if (wOut < actualW) {
-                    if (dir == Direction.EAST)  renderEastFaceCutOut(z0, z1, y0, y1, x1, -wOut, wOut, -wOut, wOut, s.u0(), s.u1(), s.v0(), s.v1(), v, light, color);
-                    if (dir == Direction.WEST)  renderWestFaceCutOut(z0, z1, y0, y1, x0, -wOut, wOut, -wOut, wOut, s.u0(), s.u1(), s.v0(), s.v1(), v, light, color);
-                    if (dir == Direction.SOUTH) renderSouthFaceCutOut(x0, x1, y0, y1, z1, -wOut, wOut, -wOut, wOut, s.u0(), s.u1(), s.v0(), s.v1(), v, light, color);
-                    if (dir == Direction.NORTH) renderNorthFaceCutOut(x0, x1, y0, y1, z0, -wOut, wOut, -wOut, wOut, s.u0(), s.u1(), s.v0(), s.v1(), v, light, color);
-                }
-                if (wIn < actualW) {
-                    if (dir == Direction.EAST)  renderWestFaceCutOut(z0, z1, y0, y1, x0, -wIn, wIn, -wIn, wIn, s.u0(), s.u1(), s.v0(), s.v1(), v, light, color);
-                    if (dir == Direction.WEST)  renderEastFaceCutOut(z0, z1, y0, y1, x1, -wIn, wIn, -wIn, wIn, s.u0(), s.u1(), s.v0(), s.v1(), v, light, color);
-                    if (dir == Direction.SOUTH) renderNorthFaceCutOut(x0, x1, y0, y1, z0, -wIn, wIn, -wIn, wIn, s.u0(), s.u1(), s.v0(), s.v1(), v, light, color);
-                    if (dir == Direction.NORTH) renderSouthFaceCutOut(x0, x1, y0, y1, z1, -wIn, wIn, -wIn, wIn, s.u0(), s.u1(), s.v0(), s.v1(), v, light, color);
-                }
-            }
-        }
-    }
-
-    // ──────────────────────────────────────────────────────────────────────────
-    // Static mesh data (pump arm OBJ model)
-    // ──────────────────────────────────────────────────────────────────────────
-
-    static WavefrontObject PIPE_PUMP;
     static {
         try {
             PIPE_PUMP = new WavefrontObject(
@@ -1306,6 +84,483 @@ public class RenderPipe implements BlockEntityRenderer<EntityPipe> {
         }
     }
 
+    private final RenderType pumpRenderType;
+
+    public RenderPipe(BlockEntityRendererProvider.Context context) {
+        this.pumpRenderType = RenderType.entitySolid(
+                ResourceLocation.fromNamespaceAndPath("betterpipes", "textures/block/crankshaft_pump.png"));
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Small value types
+    // ──────────────────────────────────────────────────────────────────────────
+
+    /** Sprite UV rectangle plus tint. */
+    private record Mat(float u0, float u1, float v0, float v1, int color) {
+        static Mat still(EntityPipe.FluidRenderData d) {
+            TextureAtlasSprite s = d.spriteStill;
+            return new Mat(s.getU0(), s.getU1(), s.getV0(), s.getV1(), d.color);
+        }
+
+        static Mat flowing(EntityPipe.FluidRenderData d) {
+            TextureAtlasSprite s = d.spriteFLowing;
+            return new Mat(s.getU0(), s.getU1(), s.getV0(), s.getV1(), d.color);
+        }
+
+        Mat withV(float newV0, float newV1) {
+            return new Mat(u0, u1, newV0, newV1, color);
+        }
+
+        float vRange() {
+            return v1 - v0;
+        }
+    }
+
+    /**
+     * How the texture is laid onto a face. The face has two in-plane axes A and B.
+     * uFromA: u follows A and v follows B (otherwise swapped). flipV: v runs backwards.
+     */
+    private record Layout(boolean uFromA, boolean flipV) {
+        static final Layout STILL = new Layout(true, false);
+    }
+
+    /** Axis-aligned box in block-centre space. */
+    private record Box(float x0, float x1, float y0, float y1, float z0, float z1) {
+        float min(Direction.Axis a) {
+            return switch (a) {
+                case X -> x0;
+                case Y -> y0;
+                case Z -> z0;
+            };
+        }
+
+        float max(Direction.Axis a) {
+            return switch (a) {
+                case X -> x1;
+                case Y -> y1;
+                case Z -> z1;
+            };
+        }
+
+        Box withY(float newY0, float newY1) {
+            return new Box(x0, x1, newY0, newY1, z0, z1);
+        }
+
+        /** Box running from lo to hi along `axis`, with a square cross-section of half-width w. */
+        static Box along(Direction.Axis axis, float lo, float hi, float w) {
+            return switch (axis) {
+                case X -> new Box(lo, hi, -w, w, -w, w);
+                case Y -> new Box(-w, w, lo, hi, -w, w);
+                case Z -> new Box(-w, w, -w, w, lo, hi);
+            };
+        }
+    }
+
+    private enum ArmFlow {NONE, INWARD, OUTWARD}
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Face geometry helpers
+    // ──────────────────────────────────────────────────────────────────────────
+
+    /**
+     * In-plane axes of a face, chosen so that A x B points along the face normal.
+     * That makes the corner order (a0,b0) (a1,b0) (a1,b1) (a0,b1) counter-clockwise seen from outside.
+     */
+    private static Direction.Axis axisA(Direction face) {
+        return switch (face) {
+            case EAST, NORTH -> Direction.Axis.Y;
+            case WEST, UP -> Direction.Axis.Z;
+            case DOWN, SOUTH -> Direction.Axis.X;
+        };
+    }
+
+    private static Direction.Axis axisB(Direction face) {
+        return switch (face) {
+            case EAST, DOWN -> Direction.Axis.Z;
+            case WEST, SOUTH -> Direction.Axis.Y;
+            case UP, NORTH -> Direction.Axis.X;
+        };
+    }
+
+    /**
+     * Texture layout for a face of a section that carries fluid in direction `flow`.
+     * The flowing texture's v axis always increases along the flow.
+     * End walls (faces the flow runs through) scroll downward on the downstream wall and upward on the upstream wall.
+     */
+    private static Layout flowLayout(Direction face, Direction flow) {
+        Direction.Axis fa = flow.getAxis();
+        boolean forward = flow.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+        if (fa == axisA(face)) return new Layout(false, !forward);
+        if (fa == axisB(face)) return new Layout(true, !forward);
+
+        boolean downstream = face == flow;
+        if (axisA(face) == Direction.Axis.Y) return new Layout(false, downstream);
+        if (axisB(face) == Direction.Axis.Y) return new Layout(true, downstream);
+        return Layout.STILL;
+    }
+
+    private static Layout layout(Direction face, @Nullable Direction flow) {
+        return flow == null ? Layout.STILL : flowLayout(face, flow);
+    }
+
+    /** Emits quads into a vertex consumer. */
+    private static final class Painter {
+        private final VertexConsumer vc;
+        private final int light;
+        private final int overlay;
+        private final float[] pos = new float[3];
+
+        Painter(VertexConsumer vc, int light, int overlay) {
+            this.vc = vc;
+            this.light = light;
+            this.overlay = overlay;
+        }
+
+        /** One whole face of a box, texture stretched across it. */
+        void face(Box box, Direction f, Mat m, Layout lay) {
+            Direction.Axis na = f.getAxis(), a = axisA(f), b = axisB(f);
+            float plane = f.getAxisDirection() == Direction.AxisDirection.POSITIVE ? box.max(na) : box.min(na);
+            float a0 = box.min(a), a1 = box.max(a), b0 = box.min(b), b1 = box.max(b);
+            if (a1 - a0 <= 0 || b1 - b0 <= 0) return;
+            quad(f, plane, a0, a1, b0, b1, 0, 1, 0, 1, m, lay);
+        }
+
+        /**
+         * A face with a square hole of half-size `hole`, centred on the face. Texture coordinates
+         * follow world position so the ring lines up with a full face drawn from the same material.
+         */
+        void ring(Box box, Direction f, float hole, Mat m) {
+            if (hole <= 0) {
+                face(box, f, m, Layout.STILL);
+                return;
+            }
+            Direction.Axis na = f.getAxis(), a = axisA(f), b = axisB(f);
+            float plane = f.getAxisDirection() == Direction.AxisDirection.POSITIVE ? box.max(na) : box.min(na);
+            float a0 = box.min(a), a1 = box.max(a), b0 = box.min(b), b1 = box.max(b);
+            if (hole >= a1 || -hole <= a0 || hole >= b1 || -hole <= b0) return; // hole swallows the face
+
+            float tal = (-hole - a0) / (a1 - a0), tah = (hole - a0) / (a1 - a0);
+            float tbl = (-hole - b0) / (b1 - b0), tbh = (hole - b0) / (b1 - b0);
+            Layout lay = Layout.STILL;
+            quad(f, plane, a0, -hole, b0, b1, 0, tal, 0, 1, m, lay);
+            quad(f, plane, hole, a1, b0, b1, tah, 1, 0, 1, m, lay);
+            quad(f, plane, -hole, hole, b0, -hole, tal, tah, 0, tbl, m, lay);
+            quad(f, plane, -hole, hole, hole, b1, tal, tah, tbh, 1, m, lay);
+        }
+
+        /** Draws a ring only if this section is wider than whatever it meets (the other side draws otherwise). */
+        void capIfWider(Box box, Direction f, float ownWidth, float otherWidth, Mat m) {
+            if (ownWidth - otherWidth > TOL) ring(box, f, otherWidth, m);
+        }
+
+        /** Open-ended tube: every face except the two along `axis`. `flow` may be null for still fluid. */
+        void tube(Box box, Direction.Axis axis, Mat m, @Nullable Direction flow) {
+            for (Direction f : Direction.values()) {
+                if (f.getAxis() == axis) continue;
+                face(box, f, m, layout(f, flow));
+            }
+        }
+
+        /**
+         * Gravity-settled fluid in a horizontal section: top, bottom and four walls.
+         * wallBottom (indexed by Direction.get2DDataValue) is where each wall starts; a wall facing a junction
+         * only covers the part where this side's fluid is higher than the other side's.
+         */
+        void settledBox(Box box, Mat m, @Nullable Direction flow, float[] wallBottom) {
+            face(box, Direction.UP, m, layout(Direction.UP, flow));
+            face(box, Direction.DOWN, m, layout(Direction.DOWN, flow));
+            for (Direction d : HORIZONTAL) {
+                float bottom = Math.max(wallBottom[d.get2DDataValue()], box.y0());
+                if (box.y1() - bottom > TOL)
+                    face(box.withY(bottom, box.y1()), d, m, layout(d, flow));
+            }
+        }
+
+        private void quad(Direction f, float plane,
+                          float a0, float a1, float b0, float b1,
+                          float ta0, float ta1, float tb0, float tb1,
+                          Mat m, Layout lay) {
+            corner(f, plane, a0, b0, ta0, tb0, m, lay);
+            corner(f, plane, a1, b0, ta1, tb0, m, lay);
+            corner(f, plane, a1, b1, ta1, tb1, m, lay);
+            corner(f, plane, a0, b1, ta0, tb1, m, lay);
+        }
+
+        private void corner(Direction f, float plane, float a, float b,
+                            float ta, float tb, Mat m, Layout lay) {
+            pos[f.getAxis().ordinal()] = plane;
+            pos[axisA(f).ordinal()] = a;
+            pos[axisB(f).ordinal()] = b;
+
+            float tu = lay.uFromA() ? ta : tb;
+            float tv = lay.uFromA() ? tb : ta;
+            if (lay.flipV()) tv = 1f - tv;
+            float u = m.u0() + (m.u1() - m.u0()) * tu;
+            float v = m.v0() + (m.v1() - m.v0()) * tv;
+
+            vc.addVertex(pos[0], pos[1], pos[2])
+                    .setColor(m.color()).setUv(u, v)
+                    .setOverlay(overlay).setLight(light)
+                    .setNormal(f.getStepX(), f.getStepY(), f.getStepZ());
+        }
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Fill / width / level helpers
+    // ──────────────────────────────────────────────────────────────────────────
+
+    /** Maps a fill fraction [0,1] to the half-width of a centred fluid column. */
+    private static float halfWidth(float fill) {
+        return W_MIN + (W_MAX - W_MIN) * fill;
+    }
+
+    private static float fillOf(FluidTank t) {
+        return (float) t.getFluidAmount() / t.getCapacity();
+    }
+
+    /** Half-width of the column a tank draws, 0 when empty (nothing there to be wider than). */
+    private static float widthOf(FluidTank t) {
+        return t.isEmpty() ? 0f : halfWidth(fillOf(t));
+    }
+
+    /** Same, for an arbitrary neighbouring handler. No handler counts as "full" (no cap). */
+    private static float neighbourWidth(@Nullable IFluidHandler h) {
+        if (h == null || h.getTanks() <= 0) return W_MAX;
+        int capacity = h.getTankCapacity(0);
+        if (capacity <= 0) return W_MAX;
+        int amount = h.getFluidInTank(0).getAmount();
+        return amount <= 0 ? 0f : halfWidth((float) amount / capacity);
+    }
+
+    /** Width at the junction with the connection on side d (0 if there is no fluid-carrying connection). */
+    private static float junctionWidth(EntityPipe tile, BlockState state, Direction d) {
+        PipeConnection c = tile.connections.get(d);
+        return c.isEnabled(state) ? widthOf(c.tank) : 0f;
+    }
+
+    /** Fluid surface height for gravity-settled fluid. The single source of truth for every section. */
+    private static float settledLevel(float fill) {
+        if (fill <= 0f) return FLOOR;
+        return FLOOR + Math.max(MIN_DEPTH, 0.5f * fill - 2 * EPS);
+    }
+
+    public static boolean shouldRenderCentered(Fluid f) {
+        return f.getFluidType().isLighterThanAir();
+    }
+
+    private static ArmFlow armFlow(PipeConnection c) {
+        if (c.getsInputFromOutside && !c.getsInputFromInside) return ArmFlow.INWARD;
+        if (!c.getsInputFromOutside && c.getsInputFromInside) return ArmFlow.OUTWARD;
+        return ArmFlow.NONE;
+    }
+
+    /**
+     * Direction the centre fluid should animate in, or null for still. A single outgoing connection wins,
+     * otherwise a single incoming one.
+     */
+    @Nullable
+    private static Direction centerFlow(EntityPipe tile, BlockState state, Direction... dirs) {
+        Direction out = null, in = null;
+        int numOut = 0, numIn = 0;
+        for (Direction d : dirs) {
+            PipeConnection c = tile.connections.get(d);
+            if (!c.isEnabled(state)) continue;
+            if (c.getsInputFromInside) {
+                out = d;
+                numOut++;
+            }
+            if (c.getsInputFromOutside) {
+                in = d.getOpposite();
+                numIn++;
+            }
+        }
+        if (numOut == 1) return out;
+        if (numIn == 1) return in;
+        return null;
+    }
+
+    private static boolean tankExtended(EntityPipe tile, Direction dir) {
+        return switch (dir) {
+            case WEST -> tile.tankWest;
+            case EAST -> tile.tankEast;
+            case NORTH -> tile.tankNorth;
+            case SOUTH -> tile.tankSouth;
+            default -> false;
+        };
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Fluid mesh building
+    // ──────────────────────────────────────────────────────────────────────────
+
+    public static void renderFluids(EntityPipe tile, VertexConsumer vc, int light, int overlay) {
+        BlockState state = tile.getLevel().getBlockState(tile.getBlockPos());
+        if (!(state.getBlock() instanceof BlockPipe)) return;
+
+        Painter p = new Painter(vc, light, overlay);
+        if (!tile.tank.isEmpty()) renderCenter(p, tile, state);
+        for (Direction d : Direction.values()) renderArm(p, tile, state, d);
+    }
+
+    private static void renderCenter(Painter p, EntityPipe tile, BlockState state) {
+        Mat still = Mat.still(tile.renderData);
+        Mat flowing = Mat.flowing(tile.renderData);
+        float fill = fillOf(tile.tank);
+
+        boolean hasHorizontal = false;
+        for (Direction d : HORIZONTAL) hasHorizontal |= tile.connections.get(d).isEnabled(state);
+
+        if (!hasHorizontal) {
+            renderVerticalCenter(p, tile, state, still, flowing, fill);
+        } else if (!shouldRenderCentered(tile.tank.getFluid().getFluid())) {
+            renderSettledCenter(p, tile, state, still, flowing, fill);
+        } else {
+            renderCenteredCenter(p, tile, state, still, flowing, fill);
+        }
+    }
+
+    /** No horizontal connections: a plain vertical column. */
+    private static void renderVerticalCenter(Painter p, EntityPipe tile, BlockState state,
+                                             Mat still, Mat flowing, float fill) {
+        float w = halfWidth(fill);
+        Box box = Box.along(Direction.Axis.Y, -CORE, CORE, w);
+
+        Direction flow = centerFlow(tile, state, VERTICAL);
+        p.tube(box, Direction.Axis.Y, flow == null ? still : flowing, flow);
+
+        for (Direction end : VERTICAL)
+            p.capIfWider(box, end, w, junctionWidth(tile, state, end), still);
+    }
+
+    /** Horizontal connections, heavy fluid: settles at the bottom of the block. */
+    private static void renderSettledCenter(Painter p, EntityPipe tile, BlockState state,
+                                            Mat still, Mat flowing, float fill) {
+        float level = settledLevel(fill);
+        Box box = new Box(-CORE, CORE, FLOOR, level, -CORE, CORE);
+
+        float[] wallBottom = new float[4];
+        for (Direction d : HORIZONTAL) {
+            PipeConnection c = tile.connections.get(d);
+            wallBottom[d.get2DDataValue()] =
+                    (c.isEnabled(state) && !c.tank.isEmpty()) ? settledLevel(fillOf(c.tank)) : FLOOR;
+        }
+
+        Direction flow = centerFlow(tile, state, HORIZONTAL);
+        p.settledBox(box, flow == null ? still : flowing, flow, wallBottom);
+
+        // Column between the settled surface and an upward connection, only while fluid is moving through it.
+        PipeConnection up = tile.connections.get(Direction.UP);
+        if (up.isEnabled(state) && CORE - level > TOL) {
+            ArmFlow af = armFlow(up);
+            if (af != ArmFlow.NONE) {
+                float w = halfWidth(fill);
+                Box column = Box.along(Direction.Axis.Y, level, CORE, w);
+                p.tube(column, Direction.Axis.Y, flowing, af == ArmFlow.OUTWARD ? Direction.UP : Direction.DOWN);
+                p.capIfWider(column, Direction.UP, w, widthOf(up.tank), still);
+            }
+        }
+    }
+
+    /** Horizontal connections, lighter-than-air fluid: a cube in the middle with a centred stub per connection. */
+    private static void renderCenteredCenter(Painter p, EntityPipe tile, BlockState state,
+                                             Mat still, Mat flowing, float fill) {
+        float w = halfWidth(fill);
+        Box cube = new Box(-w, w, -w, w, -w, w);
+
+        // Texture continuity: arm(in) | stub(in) | cube | stub(out) | arm(out)
+        float stubV = 0.5f - 2 * w;
+        float range = flowing.vRange();
+        Mat stubIn = flowing.withV(flowing.v0(), flowing.v0() + stubV * range);
+        Mat stubOut = flowing.withV(flowing.v1() - stubV * range, flowing.v1());
+        Mat cubeMat = flowing.withV(flowing.v0() + stubV * range, flowing.v1() - stubV * range);
+
+        boolean[] hasStub = new boolean[6];
+        for (Direction d : Direction.values()) {
+            PipeConnection c = tile.connections.get(d);
+            if (!c.isEnabled(state) || c.tank.isEmpty()) continue;
+            hasStub[d.ordinal()] = true;
+
+            float lo = d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? w : -CORE;
+            float hi = d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? CORE : -w;
+            Box stub = Box.along(d.getAxis(), lo, hi, w);
+
+            switch (armFlow(c)) {
+                case INWARD -> p.tube(stub, d.getAxis(), stubIn, d.getOpposite());
+                case OUTWARD -> p.tube(stub, d.getAxis(), stubOut, d);
+                case NONE -> p.tube(stub, d.getAxis(), still, null);
+            }
+            p.capIfWider(stub, d, w, widthOf(c.tank), still);
+        }
+
+        // Cube walls: only where no stub is attached (a stub is open into the cube).
+        Direction flow = centerFlow(tile, state, Direction.values());
+        for (Direction f : Direction.values()) {
+            if (hasStub[f.ordinal()]) continue;
+            boolean parallel = flow != null && f.getAxis() != flow.getAxis();
+            if (parallel) p.face(cube, f, cubeMat, flowLayout(f, flow));
+            else p.face(cube, f, still, Layout.STILL);
+        }
+    }
+
+    /** One connection arm, from the core out to the block face (or to the end of an attached tank). */
+    private static void renderArm(Painter p, EntityPipe tile, BlockState state, Direction dir) {
+        PipeConnection conn = tile.connections.get(dir);
+        if (!conn.isEnabled(state) || conn.tank.isEmpty()) return;
+
+        Mat still = Mat.still(conn.renderData);
+        Mat flowing = Mat.flowing(conn.renderData);
+        float halfV = 0.5f * flowing.vRange();
+
+        Mat mat = still;
+        Direction flow = null;
+        switch (armFlow(conn)) {
+            case INWARD -> {
+                mat = flowing.withV(flowing.v0() + halfV, flowing.v1());
+                flow = dir.getOpposite();
+            }
+            case OUTWARD -> {
+                mat = flowing.withV(flowing.v0(), flowing.v1() - halfV);
+                flow = dir;
+            }
+            case NONE -> {
+            }
+        }
+
+        float fill = fillOf(conn.tank);
+        IFluidHandler neighbour = conn.neighborFluidHandler();
+
+        float extension = tankExtended(tile, dir) ? TANK_EXTENSION : 0f;
+        boolean positive = dir.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+        float lo = positive ? CORE : -ARM_END - extension;
+        float hi = positive ? ARM_END + extension : -CORE;
+
+        boolean horizontal = dir.getAxis() != Direction.Axis.Y;
+        if (horizontal && !shouldRenderCentered(conn.tank.getFluid().getFluid())) {
+            float level = settledLevel(fill);
+            Box box = dir.getAxis() == Direction.Axis.X
+                    ? new Box(lo, hi, FLOOR, level, -CORE, CORE)
+                    : new Box(-CORE, CORE, FLOOR, level, lo, hi);
+
+            float[] wallBottom = new float[4];
+            Arrays.fill(wallBottom, FLOOR);
+            // inner end: meets the centre
+            if (!tile.tank.isEmpty())
+                wallBottom[dir.getOpposite().get2DDataValue()] = settledLevel(fillOf(tile.tank));
+            // outer end: meets a neighbouring pipe, if any
+            if (neighbour instanceof PipeConnection nc && !nc.tank.isEmpty())
+                wallBottom[dir.get2DDataValue()] = settledLevel(fillOf(nc.tank));
+
+            p.settledBox(box, mat, flow, wallBottom);
+            return;
+        }
+
+        float w = halfWidth(fill);
+        Box box = Box.along(dir.getAxis(), lo, hi, w);
+        p.tube(box, dir.getAxis(), mat, flow);
+        p.capIfWider(box, dir, w, neighbourWidth(neighbour), still);                  // outer end
+        p.capIfWider(box, dir.getOpposite(), w, widthOf(tile.tank), still);           // inner end
+    }
+
     // ──────────────────────────────────────────────────────────────────────────
     // BlockEntityRenderer entry point
     // ──────────────────────────────────────────────────────────────────────────
@@ -1313,145 +568,121 @@ public class RenderPipe implements BlockEntityRenderer<EntityPipe> {
     @Override
     public void render(EntityPipe tile, float partialTick, PoseStack stack,
                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        if (tile.vertexBuffer == null) return; // render-thread init hasn't run yet
 
         if (tile.requiresMeshUpdate || packedLight != tile.lastLight) {
-            // Rebuild fluid mesh
-            ByteBufferBuilder fluidBuf = new ByteBufferBuilder(TRANSIENT_BUFFER_SIZE);
-            BufferBuilder bb = new BufferBuilder(fluidBuf, VertexFormat.Mode.QUADS, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
-            RenderPipe.renderFluids(tile, bb, packedLight, 0);
-            tile.fluidMesh = bb.build();
-            if (tile.fluidMesh != null) {
-                tile.vertexBuffer.bind();
-                tile.vertexBuffer.upload(tile.fluidMesh);
-            }
-            fluidBuf.close();
-
-            // Rebuild pump arm mesh only when light changes
-            if (tile.lastLight != packedLight) {
-                uploadObjGroup(tile.vertexBufferPumpCube,         PIPE_PUMP, "base", packedLight);
-                uploadObjGroup(tile.vertexBufferPumpArm, PIPE_PUMP, "arm",  packedLight);
-            }
-
+            rebuildFluidMesh(tile, packedLight);
             tile.lastLight = packedLight;
             tile.requiresMeshUpdate = false;
         }
 
+        renderPumps(tile, partialTick, stack, bufferSource, packedLight, packedOverlay);
+
+        if (tile.hasFluidMesh) drawFluidMesh(tile, stack);
+    }
+
+    private static void rebuildFluidMesh(EntityPipe tile, int packedLight) {
+        try (ByteBufferBuilder buffer = new ByteBufferBuilder(TRANSIENT_BUFFER_SIZE)) {
+            BufferBuilder bb = new BufferBuilder(buffer, VertexFormat.Mode.QUADS, FLUID_FORMAT);
+            renderFluids(tile, bb, packedLight, FLUID_OVERLAY);
+            MeshData mesh = bb.build();
+            tile.hasFluidMesh = mesh != null;
+            if (mesh != null) {
+                tile.vertexBuffer.bind();
+                tile.vertexBuffer.upload(mesh); // closes the mesh
+            }
+        }
+    }
+
+    private static void drawFluidMesh(EntityPipe tile, PoseStack stack) {
         LEQUAL_DEPTH_TEST.setupRenderState();
         LIGHTMAP.setupRenderState();
+        RENDERTYPE_ENTITY_TRANSLUCENT_SHADER.setupRenderState();
+        TRANSLUCENT_TRANSPARENCY.setupRenderState();
 
-        // ── Pump rendering (crankshaft-driven AND automatic) ────────────────
-        // The little pump cube + moving inner cube are identical between the two;
-        // they only differ by the rotation that drives the oscillation.
-        boolean hasCrankPump = tile.crankShaftSide != null && tile.hasAnyExtractionConnections;
-        boolean hasAutoPump = tile.pumpUpgradeSide != null;
+        // Still and flowing sprites live in the same atlas.
+        RenderSystem.setShaderTexture(0, tile.renderData.spriteFLowing.atlasLocation());
+        ShaderInstance shader = RenderSystem.getShader();
+        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix())
+                .mul(stack.last().pose())
+                .translate(0.5f, 0.5f, 0.5f);
+        shader.setDefaultUniforms(VertexFormat.Mode.QUADS, modelView,
+                RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
+        shader.apply();
+        tile.vertexBuffer.bind();
+        tile.vertexBuffer.draw();
+        shader.clear();
+        VertexBuffer.unbind();
 
-        if (hasCrankPump || hasAutoPump) {
-            RenderSystem.setShader(GameRenderer::getRendertypeEntitySolidShader);
-            ShaderInstance shader = RenderSystem.getShader();
-            RenderSystem.setShaderTexture(0, pumpArmTexture);
-
-            double angle = tile.myMechanicalBlock.currentRotation / 180.0 * Math.PI+ tile.myMechanicalBlock.internalVelocity / TPS * partialTick;
-            if (hasCrankPump) {
-                if (tile.crankShaftSide == Direction.DOWN) angle -= Math.PI / 2.0;
-                renderPumpAssembly(tile, stack, tile.crankShaftSide, angle, shader, packedLight, true);
-            }
-
-            if (hasAutoPump) {
-                renderPumpAssembly(tile, stack, tile.pumpUpgradeSide, angle, shader, packedLight, false);
-            }
-
-            shader.clear();
-        }
-
-        // ── Fluid mesh ─────────────────────────────────────────────────────
-        if (tile.fluidMesh != null) {
-            RENDERTYPE_ENTITY_TRANSLUCENT_SHADER.setupRenderState();
-            TRANSLUCENT_TRANSPARENCY.setupRenderState();
-            // Use the flowing texture atlas location; still texture must reside at the same atlas.
-            RenderSystem.setShaderTexture(0, tile.renderData.spriteFLowing.atlasLocation());
-            ShaderInstance shader = RenderSystem.getShader();
-            Matrix4f m = new Matrix4f(RenderSystem.getModelViewMatrix())
-                    .mul(stack.last().pose())
-                    .translate(0.5f, 0.5f, 0.5f);
-            shader.setDefaultUniforms(VertexFormat.Mode.QUADS, m,
-                    RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-            shader.apply();
-            tile.vertexBuffer.bind();
-            tile.vertexBuffer.draw();
-            shader.clear();
-
-            RENDERTYPE_ENTITY_TRANSLUCENT_SHADER.clearRenderState();
-            TRANSLUCENT_TRANSPARENCY.clearRenderState();
-        }
-
+        TRANSLUCENT_TRANSPARENCY.clearRenderState();
+        RENDERTYPE_ENTITY_TRANSLUCENT_SHADER.clearRenderState();
         LIGHTMAP.clearRenderState();
         LEQUAL_DEPTH_TEST.clearRenderState();
-        VertexBuffer.unbind();
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // Private render utilities
+    // Pump parts (drawn through the normal buffer source, no VBOs)
     // ──────────────────────────────────────────────────────────────────────────
 
-    /**
-     * Sets the shader's default uniforms for the given pose matrix and applies it.
-     * Extracted from the three identical blocks in the crankshaft render path.
-     */
-    private static void applyShader(ShaderInstance shader, Matrix4f pose, VertexFormat.Mode mode) {
-        shader.setDefaultUniforms(mode,
-                new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose),
-                RenderSystem.getProjectionMatrix(),
-                Minecraft.getInstance().getWindow());
-        Uniform normalMat = shader.getUniform("NormalMat");
-        Matrix3f nm = new Matrix3f(pose);
-        nm.invert().transpose();
-        normalMat.set(nm);
-        shader.apply();
-    }
+    private void renderPumps(EntityPipe tile, float partialTick, PoseStack stack,
+                             MultiBufferSource bufferSource, int light, int overlay) {
+        boolean crankPump = tile.crankShaftSide != null && tile.hasAnyExtractionConnections;
+        boolean autoPump = tile.pumpUpgradeSide != null;
+        if (!crankPump && !autoPump) return;
 
-    /** Builds and uploads a named OBJ face group to the given vertex buffer. */
-    private static void uploadObjGroup(VertexBuffer target, WavefrontObject obj,
-                                       String groupName, int packedLight) {
-        ByteBufferBuilder buf = new ByteBufferBuilder(1024);
-        BufferBuilder bb = new BufferBuilder(buf, VertexFormat.Mode.QUADS, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
-        for (Face face : obj.groupObjects.get(groupName).faces)
-            face.addFaceForRender(new PoseStack(), bb, packedLight, 0, 0xffffffff);
-        MeshData mesh = bb.build();
-        target.bind();
-        target.upload(mesh);
-        buf.close();
-    }
+        VertexConsumer vc = bufferSource.getBuffer(pumpRenderType);
+        double angle = Math.toRadians(tile.myMechanicalBlock.currentRotation)
+                + tile.myMechanicalBlock.internalVelocity / TPS * partialTick;
 
-    private static void renderPumpAssembly(EntityPipe tile, PoseStack stack, Direction side,
-                                            double angleRad, ShaderInstance shader, int packedLight,
-                                            boolean renderArm) {
-        // Build base matrix: translate to block centre, then rotate so the
-        // assembly faces outward along `side`.
-        Matrix4f m1 = new Matrix4f(stack.last().pose()).translate(0.5f, 0.5f, 0.5f);
-        float yRot = switch (side) {
-            case WEST  ->   0f;
-            case EAST  -> 180f;
-            case SOUTH ->  90f;
-            case NORTH -> 270f;
-            default    ->   0f; // UP / DOWN
-        };
-        m1.rotate(new Quaternionf().fromAxisAngleDeg(0f, 1f, 0f, yRot));
-
-        // Downward-facing pumps hang below; tilt them so they extend downward.
-        if (side == Direction.DOWN) {
-            BlockState blockBelow = tile.getLevel().getBlockState(tile.getBlockPos().below());
-            if (blockBelow.getBlock() instanceof BlockCrankShaftBase crankShaftBase) {
-                m1.rotate(new Quaternionf().fromAxisAngleDeg(0f, 0f, 1f, 90f));
-                if (blockBelow.getValue(BlockCrankShaftBase.ROTATION_AXIS) == Direction.Axis.X)
-                    m1.rotate(new Quaternionf().fromAxisAngleDeg(1f, 0f, 0f, 90f));
-            } else {
-                m1.rotate(new Quaternionf().fromAxisAngleDeg(0f, 0f, 1f, 90f));
-            }
+        if (crankPump) {
+            double a = tile.crankShaftSide == Direction.DOWN ? angle - Math.PI / 2.0 : angle;
+            renderPumpAssembly(tile, stack, vc, tile.crankShaftSide, a, light, overlay, true);
+        }
+        if (autoPump) {
+            renderPumpAssembly(tile, stack, vc, tile.pumpUpgradeSide, angle, light, overlay, false);
         }
 
-        // Upward-facing pumps (crankshaft can not connect from above)
-        if (side == Direction.UP) {
-            m1.rotate(new Quaternionf().fromAxisAngleDeg(0f, 0f, 1f, -90f));
+        // The fluid mesh is drawn immediately and writes depth. Flush the (solid) pump first so it
+        // is already in the framebuffer and the translucent fluid blends over it correctly.
+        if (bufferSource instanceof MultiBufferSource.BufferSource bs) bs.endBatch(pumpRenderType);
+    }
+
+    private static Quaternionf rot(float x, float y, float z, float degrees) {
+        return new Quaternionf().fromAxisAngleDeg(x, y, z, degrees);
+    }
+
+    private static void drawGroup(PoseStack stack, VertexConsumer vc, String group, int light, int overlay) {
+        for (Face face : PIPE_PUMP.groupObjects.get(group).faces)
+            face.addFaceForRender(stack, vc, light, overlay, 0xffffffff);
+    }
+
+    /**
+     * Crank-driven pump (drawArm = true) or self-powered auto pump (drawArm = false).
+     * The auto pump has no crankshaft to reach, so its connecting rod would float and is skipped.
+     */
+    private static void renderPumpAssembly(EntityPipe tile, PoseStack stack, VertexConsumer vc,
+                                           Direction side, double angleRad,
+                                           int light, int overlay, boolean drawArm) {
+        stack.pushPose();
+        stack.translate(0.5, 0.5, 0.5);
+
+        float yRot = switch (side) {
+            case WEST -> 0f;
+            case EAST -> 180f;
+            case SOUTH -> 90f;
+            case NORTH -> 270f;
+            default -> 0f; // UP / DOWN
+        };
+        stack.mulPose(rot(0f, 1f, 0f, yRot));
+
+        if (side == Direction.DOWN) {
+            stack.mulPose(rot(0f, 0f, 1f, 90f));
+            BlockState below = tile.getLevel().getBlockState(tile.getBlockPos().below());
+            if (below.getBlock() instanceof BlockCrankShaftBase
+                    && below.getValue(BlockCrankShaftBase.ROTATION_AXIS) == Direction.Axis.X)
+                stack.mulPose(rot(1f, 0f, 0f, 90f));
+        } else if (side == Direction.UP) {
+            stack.mulPose(rot(0f, 0f, 1f, -90f));
         }
 
         // Crank oscillation geometry.
@@ -1459,39 +690,36 @@ public class RenderPipe implements BlockEntityRenderer<EntityPipe> {
         double armLength = 0.8;
         float xRotMul = switch (side) {
             case SOUTH, WEST -> -1f;
-            default          ->  1f;
+            default -> 1f;
         };
-        xRotMul *= (side.getAxis() == Direction.Axis.Y) ? -1f : 1f;
+        if (side.getAxis() == Direction.Axis.Y) xRotMul = -xRotMul;
 
         float txX = -1f + (float) Math.sin(angleRad) * crankR * xRotMul;
         float txY = (float) Math.cos(angleRad) * crankR;
         double armAngle = Math.asin(txY / armLength);
 
-        // Connecting arm (the rotating rod). Only drawn when the pump is actually
-        // linked to a crankshaft; the self-powered auto pump has nothing to reach,
-        // so the arm is skipped to keep it from floating.
-        Matrix4f m2;
-        if (renderArm) {
-            m2 = new Matrix4f(m1)
-                    .translate(txX, txY, 0f)
-                    .rotate(new Quaternionf().fromAxisAngleDeg(0f, 0f, 1f, -(float) (armAngle * 180.0 / Math.PI)))
-                    .rotate(new Quaternionf().fromAxisAngleDeg(0f, 0f, 1f, 180f));
-            applyShader(shader, m2, VertexFormat.Mode.TRIANGLES);
-            tile.vertexBufferPumpArm.bind();
-            tile.vertexBufferPumpArm.draw();
+        if (drawArm) {
+            stack.pushPose();
+            stack.translate(txX, txY, 0f);
+            stack.mulPose(rot(0f, 0f, 1f, 180f - (float) Math.toDegrees(armAngle)));
+            drawGroup(stack, vc, "arm", light, overlay);
+            stack.popPose();
         }
 
-        // Moving inner pump cube.
+        // Moving inner cube.
         float pumpX = -0.24f + (float) (txX + Math.cos(armAngle) * armLength) * 0.6f;
-        m2 = new Matrix4f(m1).translate(pumpX, 0f, 0f).scale(1f, 0.75f, 0.75f);
-        applyShader(shader, m2, VertexFormat.Mode.TRIANGLES);
-        tile.vertexBufferPumpCube.bind();
-        tile.vertexBufferPumpCube.draw();
+        stack.pushPose();
+        stack.translate(pumpX, 0f, 0f);
+        stack.scale(1f, 0.75f, 0.75f);
+        drawGroup(stack, vc, "base", light, overlay);
+        stack.popPose();
 
-        // Static outer pump shell.
-        m2 = new Matrix4f(m1).translate(-0.3f, 0f, 0f);
-        applyShader(shader, m2, VertexFormat.Mode.TRIANGLES);
-        tile.vertexBufferPumpCube.bind();
-        tile.vertexBufferPumpCube.draw();
+        // Static outer shell.
+        stack.pushPose();
+        stack.translate(-0.3f, 0f, 0f);
+        drawGroup(stack, vc, "base", light, overlay);
+        stack.popPose();
+
+        stack.popPose();
     }
 }
