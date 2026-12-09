@@ -4,6 +4,7 @@ import AOSSteamEngine.Blocks.IBoilerTankBlock;
 import AOSSteamEngine.Blocks.IFireBoxBlock;
 import AOSSteamEngine.Config;
 import AOSSteamEngine.IBoilerPart;
+import AOSSteamEngine.Registry;
 import AOSSteamEngine.Utils;
 import ARLib.utils.SimpleFluidContainer;
 import net.minecraft.core.BlockPos;
@@ -80,7 +81,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     }
 
     public void tick() {
-        
+
         if (isMaster() && !level.isClientSide) {
             waterContainer.performPossibleFluidTransfer();
 
@@ -116,7 +117,27 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
 
             if (Math.abs(deltaT) > 0.00001) {
                 waterTemperature += deltaT;
+                waterTemperature = Math.max(0, waterTemperature);
                 setChanged();
+            }
+
+            double boilingTemp = getBoilingPointK();
+            double overHeat = waterTemperature - boilingTemp;
+            double overEnergy = overHeat * thermalMass;
+            int canSteamMb = (int) (1000 * overEnergy / Config.INSTANCE.Water_Latent_Heat);
+            if (canSteamMb > 0) {
+                int canFillMax = steamTank.getCapacity() - steamTank.getFluidAmount();
+                int canExtractMax = waterTank.getFluidAmount();
+                int steamedMb = Math.min(canExtractMax, canSteamMb);
+                int produced = (int) (steamedMb * Config.INSTANCE.Steam_Water_Ratio);
+                int exhausted = Math.max(0, produced - canFillMax);
+                int filled = Math.min(produced, canFillMax);
+                waterTank.drain(steamedMb, IFluidHandler.FluidAction.EXECUTE);
+                steamTank.fill(new FluidStack(Registry.STEAM.get(), filled), IFluidHandler.FluidAction.EXECUTE);
+                exhaustSteam(exhausted);
+
+                double energyUsed = (double) steamedMb / 1000 * Config.INSTANCE.Water_Latent_Heat;
+                waterTemperature -= energyUsed / getThermalMass();
             }
 
             // drain steam into output pipes from tank valves
@@ -148,6 +169,13 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
         double waterInertia = waterBuckets * Config.INSTANCE.Water_Heat_Capacity;
         double tankInertia = Config.INSTANCE.Boiler_Thermal_Inertia_Per_m2_surface * surfaceArea;
         return waterInertia + tankInertia;
+    }
+
+    public double getBoilingPointK() {
+        double pressureAtm = getPressure();
+        // At 1 atm -> 373.15 K (100 °C). Scales gently with pressure.
+        // Example: +15 K per additional atm above 1 atm (tweak to taste)
+        return 373.15 + Math.max(0.0, pressureAtm - 1.0) * 15.0;
     }
 
     public double getPressure() {

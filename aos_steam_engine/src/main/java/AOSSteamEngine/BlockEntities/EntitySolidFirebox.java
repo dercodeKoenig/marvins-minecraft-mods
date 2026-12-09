@@ -2,11 +2,9 @@ package AOSSteamEngine.BlockEntities;
 
 import AOSSteamEngine.Config;
 import ARLib.gui.GuiHandlerBlockEntity;
-import ARLib.gui.modules.guiModuleFluidTankDisplay;
-import ARLib.gui.modules.guiModuleItemHandlerSlot;
-import ARLib.gui.modules.guiModulePlayerInventorySlot;
-import ARLib.gui.modules.guiModuleVerticalProgressBar;
+import ARLib.gui.modules.*;
 import ARLib.network.INetworkTagReceiver;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -19,6 +17,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import org.joml.Quaternionf;
 
 import static AOSSteamEngine.Registry.ENTITY_SOLID_FIREBOX;
 
@@ -26,6 +25,7 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
 
     GuiHandlerBlockEntity guiHandler = new GuiHandlerBlockEntity(this);
     guiModuleVerticalProgressBar heatBar;
+    guiModuleRotationalProgressRotated90 pressureBar;
     ItemStackHandler inventory = new ItemStackHandler(3) {
         @Override
         public void onContentsChanged(int slot) {
@@ -48,15 +48,18 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
 
         guiModuleFluidTankDisplay steamDisplay = new guiModuleFluidTankDisplay(0, steamTank, 0, guiHandler, 10, 10);
         guiHandler.modules.add(steamDisplay);
-        guiModuleFluidTankDisplay waterDisplay = new guiModuleFluidTankDisplay(1, waterTank, 0, guiHandler, 100, 10);
+        guiModuleFluidTankDisplay waterDisplay = new guiModuleFluidTankDisplay(1, waterTank, 0, guiHandler, 110, 10);
         guiHandler.modules.add(waterDisplay);
         guiHandler.modules.addAll(waterContainer.makeGuiModules(2, 130, 10, guiHandler));
 
         heatBar = new guiModuleVerticalProgressBar(4, guiHandler, 30, 10);
         guiHandler.modules.add(heatBar);
 
+        pressureBar = new guiModuleRotationalProgressRotated90(5,guiHandler,78,62);
+        guiHandler.modules.add(pressureBar);
+
         for (int i = 0; i < 3; i++) {
-            guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(10 + i, inventory, i, 1, 0, guiHandler, 50, 10 + 20 * i);
+            guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(10 + i, inventory, i, 1, 0, guiHandler, 50, 10 + 18 * i);
             guiHandler.modules.add(slot);
         }
 
@@ -100,6 +103,8 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
                 double k = 273.15;
                 heatBar.setProgressAndSync((heat-k) / (Config.INSTANCE.Boiler_Max_Heat-k));
                 heatBar.setHoverInfoAndSync((double)Math.round((heat-k) * 100) / 100 + "°C");
+
+                pressureBar.setProgressAndSync(getPressure() / Config.INSTANCE.Boiler_Max_Pressure);
             }
         }
     }
