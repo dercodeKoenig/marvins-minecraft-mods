@@ -2,9 +2,12 @@ package AOSSteamEngine.BlockEntities;
 
 import AOSSteamEngine.Blocks.IBoilerTankBlock;
 import AOSSteamEngine.Blocks.IFireBoxBlock;
+import AOSSteamEngine.Config;
 import AOSSteamEngine.IBoilerPart;
+import AOSSteamEngine.Utils;
 import ARLib.utils.SimpleFluidContainer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -14,6 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -22,21 +26,28 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
+
+    // water should only move from input to main if not pressurized
+    // else it requires mechanical energy to pump it in
 
     public BlockPos masterPos;
     public List<BlockPos> children = new ArrayList<>();
     public int fireBoxes = 0;
+    public int tankBlocks = 0;
+    public double surfaceArea = 0;
 
     public ItemStackHandler waterBucketInventory;
+    public FluidTank waterInputTank;
     public FluidTank waterTank;
     public FluidTank steamTank;
     public SimpleFluidContainer waterContainer;
 
     boolean isBurning = false; // is there still burning?
-    double fuelEnergy; // remaining energy of fuel that is currently burning
-    double systemEnergy; // heat energy in the watertank
+    double fuelEnergy; // remaining energy of fuel that is currently burning (like a piece of coal)
+    double waterTemperature = 200; // in kelvin please!
 
     public EntityBoilerPartBase(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
@@ -46,7 +57,13 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
                 setChanged();
             }
         };
-        waterTank = new FluidTank(1000, (stack) -> stack.getFluid().isSame(Fluids.WATER)) {
+        waterInputTank = new FluidTank(1000, (stack) -> stack.getFluid().isSame(Fluids.WATER)) {
+            @Override
+            public void onContentsChanged() {
+                setChanged();
+            }
+        };
+        waterTank = new FluidTank(1000) {
             @Override
             public void onContentsChanged() {
                 updateSteamTankCapacity();
@@ -59,31 +76,55 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
                 setChanged();
             }
         };
-        waterContainer = new SimpleFluidContainer(waterTank, waterBucketInventory);
+        waterContainer = new SimpleFluidContainer(waterInputTank, waterBucketInventory);
     }
 
     public void tick() {
+        
         if (isMaster() && !level.isClientSide) {
             waterContainer.performPossibleFluidTransfer();
 
+            double ambientTemp = Utils.getBiomeTemp(level.getBiome(getBlockPos()).value());
+            double deltaT = 0;
+            double thermalMass = getThermalMass();
+
+            // drain water into main tank
+            int maxFill = waterTank.getCapacity() - waterTank.getFluidAmount();
+            FluidStack drained = waterInputTank.drain(maxFill, IFluidHandler.FluidAction.EXECUTE);
+            if (!drained.isEmpty()) {
+                waterTemperature = (waterTemperature * waterTank.getFluidAmount() + drained.getAmount() * ambientTemp) / (waterTank.getFluidAmount() + drained.getAmount());
+                waterTank.fill(drained, IFluidHandler.FluidAction.EXECUTE);
+            }
+
             // burn added fuel energy slowly (not explosive all at once burn)
             if (fuelEnergy > 0) {
-                double toBurn = fuelEnergy / 50;
-                toBurn = Math.max(1, toBurn);
-                fuelEnergy -= toBurn;
-                systemEnergy += toBurn;
+                // more boilers per firebox allows better heat transfer and faster burndown without overheating parts of the tank (otherwise radiation would punish higher tanks)
+                double toBurnEnergy = fuelEnergy * Config.INSTANCE.Boiler_Burn_Fraction_Per_Tick * tankBlocks / fireBoxes;
+                toBurnEnergy = Math.max(1, toBurnEnergy);
+                fuelEnergy -= toBurnEnergy;
+                deltaT = toBurnEnergy / thermalMass;
                 isBurning = true;
             } else {
                 isBurning = false;
             }
 
+            // radiate heat away
+            double radiationEnergy = Math.clamp(
+                    (Math.pow(waterTemperature, 4) - Math.pow(ambientTemp, 4)) * Utils.SB_CONSTANT * surfaceArea
+                    , -100000, 100000);
+            deltaT -= radiationEnergy / thermalMass;
+
+            if (Math.abs(deltaT) > 0.00001) {
+                waterTemperature += deltaT;
+                setChanged();
+            }
+
             // drain steam into output pipes from tank valves
-            // lose some heat energy to radiation
         }
     }
 
     public double getTemperature() {
-        return (double) systemEnergy / (waterTank.getFluidAmount() + 1000) + 20;
+        return waterTemperature;
     }
 
     public void addFuelEnergy(double energy) {
@@ -102,8 +143,23 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
         steamTank.drain(amount, IFluidHandler.FluidAction.EXECUTE);
     }
 
+    public double getThermalMass() {
+        double waterBuckets = (double) waterTank.getFluidAmount() / 1000;
+        double waterInertia = waterBuckets * Config.INSTANCE.Water_Heat_Capacity;
+        double tankInertia = Config.INSTANCE.Boiler_Thermal_Inertia_Per_m2_surface * surfaceArea;
+        return waterInertia + tankInertia;
+    }
+
+    public double getPressure() {
+        return Math.max(1, (double) steamTank.getFluidAmount() / getBaseSteamCapacity());
+    }
+
+    public int getBaseSteamCapacity() {
+        return waterTank.getCapacity() - waterTank.getFluidAmount() + 1000;
+    }
+
     public void updateSteamTankCapacity() {
-        int newCapacity = waterTank.getCapacity() - waterTank.getFluidAmount() + 1000;
+        int newCapacity = (int) (getBaseSteamCapacity() * Config.INSTANCE.Boiler_Max_Pressure);
         int existing = steamTank.getFluidAmount();
         if (existing > newCapacity) {
             exhaustSteam(existing - newCapacity);
@@ -112,15 +168,28 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
         setChanged();
     }
 
+    public void computeBoilerSurfaceArea(Set<BlockPos> tankBlocks) {
+        surfaceArea = 0.0;
+        for (BlockPos pos : tankBlocks) {
+            for (Direction dir : Direction.values()) {
+                if (!tankBlocks.contains(pos.relative(dir))) {
+                    surfaceArea += 1.0;
+                }
+            }
+        }
+    }
+
     public void iterateChildren() {
         // whatever.... ensure we know the blocks and numbers
         int tankCapacity = 0;
         fireBoxes = 0;
+        tankBlocks = 0;
         for (BlockPos p : children) {
             ensureLoaded(level, p);
             BlockState s = level.getBlockState(p);
             if (s.getBlock() instanceof IBoilerTankBlock tankBlock) {
                 tankCapacity += tankBlock.getWaterCapacity();
+                tankBlocks++;
             }
             if (s.getBlock() instanceof IFireBoxBlock fireBoxBlock) {
                 fireBoxes++;
@@ -128,6 +197,15 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
         }
         waterTank.setCapacity(tankCapacity);
         updateSteamTankCapacity();
+        computeBoilerSurfaceArea(new HashSet<>(children));
+    }
+
+    public void popInventory() {
+        waterInputTank.setFluid(FluidStack.EMPTY);
+        waterTank.setFluid(FluidStack.EMPTY);
+        steamTank.setFluid(FluidStack.EMPTY);
+        waterContainer.popItems(level, getBlockPos());
+        setChanged();
     }
 
     @Override
@@ -148,6 +226,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     @Override
     public void setMasterPos(@Nullable BlockPos pos) {
         masterPos = pos;
+        popInventory();
         setChanged();
     }
 
@@ -161,7 +240,8 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.putDouble("energy", systemEnergy);
+        tag.putDouble("waterTemperature", waterTemperature);
+
         if (masterPos != null)
             tag.put("masterPos", NbtUtils.writeBlockPos(masterPos));
         ListTag childrenTag = new ListTag();
@@ -171,25 +251,27 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
             childrenTag.add(t);
         }
         tag.put("children", childrenTag);
+
         tag.put("water", waterTank.writeToNBT(registries, new CompoundTag()));
+        tag.put("waterInput", waterInputTank.writeToNBT(registries, new CompoundTag()));
         tag.put("steam", steamTank.writeToNBT(registries, new CompoundTag()));
     }
 
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.contains("energy"))
-            systemEnergy = tag.getDouble("energy");
+        waterTemperature = tag.getDouble("waterTemperature");
+
         if (tag.contains("masterPos"))
             masterPos = NbtUtils.readBlockPos(tag, "masterPos").get();
-        if (tag.contains("children")) {
-            children.clear();
-            ListTag childrenTag = tag.getList("children", Tag.TAG_COMPOUND);
-            for (int i = 0; i < childrenTag.size(); i++) {
-                children.add(NbtUtils.readBlockPos(childrenTag.getCompound(i), "pos").get());
-            }
+        children.clear();
+        ListTag childrenTag = tag.getList("children", Tag.TAG_COMPOUND);
+        for (int i = 0; i < childrenTag.size(); i++) {
+            children.add(NbtUtils.readBlockPos(childrenTag.getCompound(i), "pos").get());
         }
+
         waterTank.readFromNBT(registries, tag.getCompound("water"));
-        steamTank.readFromNBT(registries, tag.getCompound("steamTank"));
+        waterInputTank.readFromNBT(registries, tag.getCompound("waterInput"));
+        steamTank.readFromNBT(registries, tag.getCompound("steam"));
     }
 }

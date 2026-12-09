@@ -9,7 +9,12 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.BaseFlowingFluid;
+import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.function.Supplier;
 
@@ -18,6 +23,9 @@ public class Registry {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, Main.MODID);
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, Main.MODID);
 
+    public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(BuiltInRegistries.FLUID, advRocketry.Main.MODID);
+    public static final DeferredRegister<FluidType> FLUID_TYPES = DeferredRegister.create(NeoForgeRegistries.FLUID_TYPES, advRocketry.Main.MODID);
+
     public static Supplier<Block> BOILER_TANK = BLOCKS.register("boiler_tank", () -> new BoilerTank());
     public static Supplier<Item> ITEM_BOILER_TANK = registerBlockItem("boiler_tank", BOILER_TANK);
     public static Supplier<BlockEntityType<EntityBoilerTank>> ENTITY_BOILER_TANK = BLOCK_ENTITIES.register("boiler_tank", () -> BlockEntityType.Builder.of(EntityBoilerTank::new, BOILER_TANK.get()).build(null));
@@ -25,6 +33,21 @@ public class Registry {
     public static Supplier<Block> SOLID_FIREBOX = BLOCKS.register("solid_firebox", () -> new SolidFirebox());
     public static Supplier<Item> ITEM_SOLID_FIREBOX = registerBlockItem("solid_firebox", SOLID_FIREBOX);
     public static Supplier<BlockEntityType<EntitySolidFirebox>> ENTITY_SOLID_FIREBOX = BLOCK_ENTITIES.register("solid_firebox", () -> BlockEntityType.Builder.of(EntitySolidFirebox::new, SOLID_FIREBOX.get()).build(null));
+
+
+    public static final Supplier<FluidType> STEAM_TYPE = FLUID_TYPES.register("steam_type", () -> new FluidType(FluidType.Properties.create().density(500).viscosity(100).temperature(400)));
+
+    public static final DeferredHolder<Fluid, BaseFlowingFluid.Source> STEAM = FLUIDS.register("steam",
+            () -> new BaseFlowingFluid.Source(Registry.STEAM_PROPERTIES));
+
+    public static final DeferredHolder<Fluid, BaseFlowingFluid.Flowing> STEAM_FLOWING = FLUIDS.register("steam_flowing",
+            () -> new BaseFlowingFluid.Flowing(Registry.STEAM_PROPERTIES));
+
+    public static final BaseFlowingFluid.Properties STEAM_PROPERTIES = new BaseFlowingFluid.Properties(
+            STEAM_TYPE,
+            STEAM,
+            STEAM_FLOWING
+    );
 
     static Supplier<Item> registerBlockItem(String name, Supplier<Block> b) {
         return ITEMS.register(name, () -> new BlockItem(b.get(), new Item.Properties()));

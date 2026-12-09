@@ -1,5 +1,6 @@
 package AOSSteamEngine.BlockEntities;
 
+import AOSSteamEngine.Config;
 import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.modules.guiModuleFluidTankDisplay;
 import ARLib.gui.modules.guiModuleItemHandlerSlot;
@@ -13,15 +14,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemStackHandler;
-import org.checkerframework.checker.nullness.qual.Nullable;
-
-import java.util.List;
 
 import static AOSSteamEngine.Registry.ENTITY_SOLID_FIREBOX;
 
@@ -51,9 +48,11 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
 
         guiModuleFluidTankDisplay steamDisplay = new guiModuleFluidTankDisplay(0, steamTank, 0, guiHandler, 10, 10);
         guiHandler.modules.add(steamDisplay);
-        guiHandler.modules.addAll(waterContainer.makeGuiModules(1, 130, 10, guiHandler));
+        guiModuleFluidTankDisplay waterDisplay = new guiModuleFluidTankDisplay(1, waterTank, 0, guiHandler, 100, 10);
+        guiHandler.modules.add(waterDisplay);
+        guiHandler.modules.addAll(waterContainer.makeGuiModules(2, 130, 10, guiHandler));
 
-        heatBar = new guiModuleVerticalProgressBar(3, guiHandler, 30, 10);
+        heatBar = new guiModuleVerticalProgressBar(4, guiHandler, 30, 10);
         guiHandler.modules.add(heatBar);
 
         for (int i = 0; i < 3; i++) {
@@ -69,42 +68,48 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
         super.tick();
         if (isMaster() && !level.isClientSide) {
             guiHandler.serverTick();
-            double maxHeat = 200;
-            double heat = getTemperature();
 
             // burn new fuel
-            double maxFuelEnergy = 200 * fireBoxes;
-            if(getRemainingFuelEnergy() < maxFuelEnergy){
-                ItemStack item = inventory.extractItem(0, 1, false);
-                int burnTime = item.getBurnTime(null);
-                addFuelEnergy(burnTime * 30);
+            // fuel is added and slowly burns down, while it makes less heat while burning down.
+            // you can only refuel when the previous fuel is burned down enough.
+            // we do not burn by specific energy / tick, so coal can add more energy faster than a stick
+            // for reference, we say the heat box can refuel at energy equivalent of 1 coal.
+            double heatBoxMaxFuelEnergy = new ItemStack(Items.COAL)
+                    .getBurnTime(null)
+                    * Config.INSTANCE.Solid_Fuel_joule_Per_Tick
+                    * fireBoxes;
+
+            if (getRemainingFuelEnergy() < heatBoxMaxFuelEnergy) {
+                ItemStack fuelItem = inventory.extractItem(0, 1, false);
+                int burnTime = fuelItem.getBurnTime(null);
+                double energy = burnTime * Config.INSTANCE.Solid_Fuel_joule_Per_Tick;
+                addFuelEnergy(energy);
             }
 
             // move fuel up in slot
             for (int i = 1; i < inventory.getSlots(); i++) {
                 ItemStack canExtract = inventory.extractItem(i, 1, true);
-                ItemStack notInserted = inventory.insertItem(i-1, canExtract, true);
-                if(notInserted.isEmpty())
-                    inventory.insertItem(i-1, inventory.extractItem(i, 1, false), false);
+                ItemStack notInserted = inventory.insertItem(i - 1, canExtract, true);
+                if (notInserted.isEmpty())
+                    inventory.insertItem(i - 1, inventory.extractItem(i, 1, false), false);
             }
 
             // gui
             if (!guiHandler.playersTrackingGui.isEmpty()) {
-                heatBar.setProgressAndSync(heat / maxHeat);
-                heatBar.setHoverInfoAndSync(heat + "°C");
+                double heat = getTemperature();
+                double k = 273.15;
+                heatBar.setProgressAndSync((heat-k) / (Config.INSTANCE.Boiler_Max_Heat-k));
+                heatBar.setHoverInfoAndSync((double)Math.round((heat-k) * 100) / 100 + "°C");
             }
         }
     }
 
     public void popInventory() {
-        waterTank.setFluid(FluidStack.EMPTY);
-        steamTank.setFluid(FluidStack.EMPTY);
+       super.popInventory();
         for (int i = 0; i < inventory.getSlots(); i++) {
             Block.popResource(level, getBlockPos(), inventory.getStackInSlot(i).copy());
             inventory.setStackInSlot(0, ItemStack.EMPTY);
         }
-        waterContainer.popItems(level, getBlockPos());
-        setChanged();
     }
 
     @Override
@@ -112,17 +117,6 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
         if (player instanceof ServerPlayer serverPlayer)
             guiHandler.signalOpenGui(serverPlayer, 176, 168, true);
         return InteractionResult.SUCCESS;
-    }
-
-    @Override
-    public void iterateChildren() {
-        super.iterateChildren();
-    }
-
-    @Override
-    public void setMasterPos(@Nullable BlockPos pos) {
-        super.setMasterPos(pos);
-        popInventory();
     }
 
     @Override

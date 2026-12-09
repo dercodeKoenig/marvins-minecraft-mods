@@ -1,10 +1,13 @@
 package AOSSteamEngine;
 
 
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 
 import java.io.IOException;
@@ -16,15 +19,36 @@ public class Main {
 
     public Main(IEventBus modEventBus, ModContainer modContaine) throws IOException {
         modEventBus.addListener(this::addCreative);
+        modEventBus.addListener(this::registerFluidTypes);
         modEventBus.addListener(this::registerCapabilities);
 
         Registry.BLOCKS.register(modEventBus);
         Registry.ITEMS.register(modEventBus);
         Registry.BLOCK_ENTITIES.register(modEventBus);
+        Registry.FLUIDS.register(modEventBus);
+        Registry.FLUID_TYPES.register(modEventBus);
     }
 
     public void registerCapabilities(RegisterCapabilitiesEvent event) {
 
+    }
+
+    public void registerFluidTypes(RegisterClientExtensionsEvent event) {
+        event.registerFluidType(
+                new IClientFluidTypeExtensions() {
+                    public int getTintColor() {
+                        return 0xffffffff;
+                    }
+
+                    public ResourceLocation getStillTexture() {
+                        return ResourceLocation.fromNamespaceAndPath(Main.MODID, "block/fluid/steam");
+                    }
+
+                    public ResourceLocation getFlowingTexture() {
+                        return ResourceLocation.fromNamespaceAndPath(Main.MODID, "block/fluid/steam_flowing");
+                    }
+                }, Registry.STEAM_TYPE.get()
+        );
     }
 
     public void addCreative(BuildCreativeModeTabContentsEvent e) {
