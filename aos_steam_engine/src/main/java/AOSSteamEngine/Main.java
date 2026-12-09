@@ -5,6 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
@@ -30,7 +31,7 @@ public class Main {
     }
 
     public void registerCapabilities(RegisterCapabilitiesEvent event) {
-
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registry.ENTITY_BOILER_TANK.get(), (tank, direction) -> tank.getFluidHandler(direction));
     }
 
     public void registerFluidTypes(RegisterClientExtensionsEvent event) {
@@ -55,6 +56,8 @@ public class Main {
         if (e.getTab().equals(AgeOfSteam.Registry.AOS_CREATIVETAB.get())) {
             e.accept(Registry.BOILER_TANK.get());
             e.accept(Registry.SOLID_FIREBOX.get());
+            e.accept(Registry.ITEM_VALVE_INPUT.get());
+            e.accept(Registry.ITEM_VALVE_OUTPUT.get());
         }
     }
 }

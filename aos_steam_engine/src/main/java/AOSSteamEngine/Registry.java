@@ -34,8 +34,10 @@ public class Registry {
     public static Supplier<Item> ITEM_SOLID_FIREBOX = registerBlockItem("solid_firebox", SOLID_FIREBOX);
     public static Supplier<BlockEntityType<EntitySolidFirebox>> ENTITY_SOLID_FIREBOX = BLOCK_ENTITIES.register("solid_firebox", () -> BlockEntityType.Builder.of(EntitySolidFirebox::new, SOLID_FIREBOX.get()).build(null));
 
+    public static Supplier<Item> ITEM_VALVE_INPUT = ITEMS.register("valve_input", () -> new Item(new Item.Properties()));
+    public static Supplier<Item> ITEM_VALVE_OUTPUT = ITEMS.register("valve_output", () -> new Item(new Item.Properties()));
 
-    public static final Supplier<FluidType> STEAM_TYPE = FLUID_TYPES.register("steam_type", () -> new FluidType(FluidType.Properties.create().density(500).viscosity(100).temperature(400)));
+    public static final Supplier<FluidType> STEAM_TYPE = FLUID_TYPES.register("steam_type", () -> new FluidType(FluidType.Properties.create().density(-500).viscosity(100).temperature(400)));
 
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Source> STEAM = FLUIDS.register("steam",
             () -> new BaseFlowingFluid.Source(Registry.STEAM_PROPERTIES));

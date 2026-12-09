@@ -7,6 +7,7 @@ import AOSSteamEngine.IBoilerPart;
 import AOSSteamEngine.Registry;
 import AOSSteamEngine.Utils;
 import ARLib.utils.SimpleFluidContainer;
+import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -18,9 +19,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
@@ -36,6 +39,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
 
     public BlockPos masterPos;
     public List<BlockPos> children = new ArrayList<>();
+    public List<Pair<BlockPos, Direction>> outputValves = new ArrayList<>();
     public int fireBoxes = 0;
     public int tankBlocks = 0;
     public double surfaceArea = 0;
@@ -81,7 +85,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     }
 
     public void tick() {
-        if(getMasterPos() == null){
+        if (getMasterPos() == null) {
             temperature = 0;
             fuelEnergy = 0;
             isBurning = false;
@@ -99,7 +103,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
             if (!drained.isEmpty()) {
                 double energyExisting = temperature * thermalMass;
                 double thermalMassDrained = (double) drained.getAmount() / 1000 * Config.INSTANCE.Water_Heat_Capacity;
-                double energyAdded = ambientTemp  * thermalMassDrained;
+                double energyAdded = ambientTemp * thermalMassDrained;
                 double energyNew = energyExisting + energyAdded;
                 waterTank.fill(drained, IFluidHandler.FluidAction.EXECUTE);
                 thermalMass = getThermalMass();
@@ -132,6 +136,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
                 setChanged();
             }
 
+            // convert water to steam
             double boilingTemp = getBoilingPointK();
             double overHeat = temperature - boilingTemp;
             double overEnergy = overHeat * thermalMass;
@@ -152,6 +157,32 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
             }
 
             // drain steam into output pipes from tank valves
+            int maxDrain = (int) (getPressure() / Config.INSTANCE.Boiler_Max_Pressure * Config.INSTANCE.Boiler_Valve_Max_Output);
+            int validValves = 0;
+            if (maxDrain > 0) {
+                for (Pair<BlockPos, Direction> valve : outputValves) {
+                    BlockPos pos = valve.getFirst().relative(valve.getSecond());
+                    Direction face = valve.getSecond().getOpposite();
+                    if (level.getCapability(Capabilities.FluidHandler.BLOCK, pos, face) instanceof IFluidHandler handler) {
+                        int canFill = handler.fill(steamTank.getFluid(), IFluidHandler.FluidAction.SIMULATE);
+                        if (canFill > 0)
+                            validValves++;
+                    }
+                }
+            }
+            if (validValves > 0) {
+                int fillPerValve = maxDrain / validValves + 1;
+                for (Pair<BlockPos, Direction> valve : outputValves) {
+                    BlockPos pos = valve.getFirst().relative(valve.getSecond());
+                    Direction face = valve.getSecond().getOpposite();
+                    if (level.getCapability(Capabilities.FluidHandler.BLOCK, pos, face) instanceof IFluidHandler handler) {
+                        int canFill = handler.fill(steamTank.drain(fillPerValve, IFluidHandler.FluidAction.SIMULATE), IFluidHandler.FluidAction.SIMULATE);
+                        if (canFill > 0) {
+                            handler.fill(steamTank.drain(canFill, IFluidHandler.FluidAction.EXECUTE), IFluidHandler.FluidAction.EXECUTE);
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -165,10 +196,6 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
 
     public double getRemainingFuelEnergy() {
         return fuelEnergy;
-    }
-
-    public boolean isBurning() {
-        return isBurning;
     }
 
     public void exhaustSteam(int amount) {
@@ -223,12 +250,16 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
         int tankCapacity = 0;
         fireBoxes = 0;
         tankBlocks = 0;
+        outputValves.clear();
         for (BlockPos p : children) {
             ensureLoaded(level, p);
             BlockState s = level.getBlockState(p);
             if (s.getBlock() instanceof IBoilerTankBlock tankBlock) {
-                tankCapacity += tankBlock.getWaterCapacity();
+                tankCapacity += tankBlock.getWaterCapacity(s, p, level);
                 tankBlocks++;
+                for (Direction i : tankBlock.getOutputValveDirections(s, p, level)) {
+                    outputValves.add(Pair.of(p, i));
+                }
             }
             if (s.getBlock() instanceof IFireBoxBlock fireBoxBlock) {
                 fireBoxes++;

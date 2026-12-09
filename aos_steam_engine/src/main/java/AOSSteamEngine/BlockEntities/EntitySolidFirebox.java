@@ -90,9 +90,9 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
                             pos.y,
                             pos.z,
                             level.random.nextInt(3),
-                            Math.pow((Math.random() - 0.5), 2) * 0.95,
-                            Math.pow((Math.random() - 0.5), 2) * 0.5,
-                            Math.pow((Math.random() - 0.5), 2) * 0.95,
+                            Math.pow((Math.random() - 0.5) * 2, 3) * 0.95,
+                            Math.pow((Math.random() - 0.5) * 2, 3) * 0.5,
+                            Math.pow((Math.random() - 0.5) * 2, 3) * 0.95,
                             0.002
                     );
                 }
