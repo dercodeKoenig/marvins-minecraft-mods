@@ -1,12 +1,16 @@
 package AOSSteamEngine;
 
 
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -22,6 +26,8 @@ public class Main {
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(this::registerFluidTypes);
         modEventBus.addListener(this::registerCapabilities);
+        modEventBus.addListener(this::onClientSetup);
+        modEventBus.addListener(this::registerEntityRenderers);
 
         Registry.BLOCKS.register(modEventBus);
         Registry.ITEMS.register(modEventBus);
@@ -30,8 +36,19 @@ public class Main {
         Registry.FLUID_TYPES.register(modEventBus);
     }
 
+
+    public void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        // use renderer::new and not new xyz() or server crashes
+        event.registerBlockEntityRenderer(Registry.ENTITY_STEAM_PIPE.get(), BetterPipes.PipeBase.RenderPipe::new);
+    }
+
     public void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registry.ENTITY_BOILER_TANK.get(), (tank, direction) -> tank.getFluidHandler(direction));
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registry.ENTITY_STEAM_PIPE.get(), (tile, side) -> tile.getFluidHandler(side));
+    }
+
+    public void onClientSetup(FMLClientSetupEvent event) {
+        ItemBlockRenderTypes.setRenderLayer(Registry.STEAM_PIPE.get(), RenderType.cutout());
     }
 
     public void registerFluidTypes(RegisterClientExtensionsEvent event) {
@@ -58,6 +75,7 @@ public class Main {
             e.accept(Registry.SOLID_FIREBOX.get());
             e.accept(Registry.ITEM_VALVE_INPUT.get());
             e.accept(Registry.ITEM_VALVE_OUTPUT.get());
+            e.accept(Registry.STEAM_PIPE.get());
         }
     }
 }

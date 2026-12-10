@@ -2,12 +2,15 @@ package AOSSteamEngine;
 
 import AOSSteamEngine.BlockEntities.EntityBoilerTank;
 import AOSSteamEngine.BlockEntities.EntitySolidFirebox;
+import AOSSteamEngine.BlockEntities.EntitySteamPipe;
 import AOSSteamEngine.Blocks.BoilerTank;
 import AOSSteamEngine.Blocks.SolidFirebox;
+import AOSSteamEngine.Blocks.SteamPipe;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
@@ -36,6 +39,11 @@ public class Registry {
 
     public static Supplier<Item> ITEM_VALVE_INPUT = ITEMS.register("valve_input", () -> new Item(new Item.Properties()));
     public static Supplier<Item> ITEM_VALVE_OUTPUT = ITEMS.register("valve_output", () -> new Item(new Item.Properties()));
+
+    public static Supplier<Block> STEAM_PIPE = BLOCKS.register("steam_pipe", () -> new SteamPipe());
+    public static Supplier<BlockEntityType<EntitySteamPipe>>  ENTITY_STEAM_PIPE = BLOCK_ENTITIES.register("steam_pipe", () -> BlockEntityType.Builder.of(EntitySteamPipe::new, STEAM_PIPE.get()).build(null));
+    public static Supplier<Item> ITEM_STEAM_PIPE = registerBlockItem("steam_pipe", STEAM_PIPE);
+
 
     public static final Supplier<FluidType> STEAM_TYPE = FLUID_TYPES.register("steam_type", () -> new FluidType(FluidType.Properties.create().density(-500).viscosity(100).temperature(400)));
 

@@ -140,8 +140,9 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
         super.popInventory();
         for (int i = 0; i < inventory.getSlots(); i++) {
             Block.popResource(level, getBlockPos(), inventory.getStackInSlot(i).copy());
-            inventory.setStackInSlot(0, ItemStack.EMPTY);
+            inventory.setStackInSlot(i, ItemStack.EMPTY);
         }
+        setChanged();
     }
 
     @Override

@@ -226,7 +226,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     }
 
     public int getBaseSteamCapacity() {
-        return waterTank.getCapacity() - waterTank.getFluidAmount() + 1000;
+        return waterTank.getCapacity() * 2 - waterTank.getFluidAmount();
     }
 
     public void updateSteamTankCapacity() {
