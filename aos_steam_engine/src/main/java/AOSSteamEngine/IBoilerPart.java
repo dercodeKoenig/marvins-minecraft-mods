@@ -21,7 +21,7 @@ import java.util.List;
 public interface IBoilerPart {
 
     int maxW = 3;
-    int maxH = 5;
+    int maxH = 3;
 
     static LinkedList<BlockPos> resetConnectedParts(Level l, BlockPos p) {
         if (l.isClientSide) return new LinkedList<>();
@@ -60,20 +60,20 @@ public interface IBoilerPart {
 
     void onStructureComplete(List<BlockPos> children);
 
-    default InteractionResult interactMaster(Player player, BlockHitResult hitResult){
+    default InteractionResult interactMaster(Player player, BlockHitResult hitResult) {
         return InteractionResult.PASS;
     }
 
-    default InteractionResult interact(Player player, BlockHitResult hitResult){
-        if(getMasterPos() != null){
-            if(getBlockEntity().getLevel().getBlockEntity(getMasterPos()) instanceof IBoilerPart master){
+    default InteractionResult interact(Player player, BlockHitResult hitResult) {
+        if (getMasterPos() != null) {
+            if (getBlockEntity().getLevel().getBlockEntity(getMasterPos()) instanceof IBoilerPart master) {
                 return master.interactMaster(player, hitResult);
             }
         }
         return InteractionResult.PASS;
     }
 
-    default boolean isMaster(){
+    default boolean isMaster() {
         return getBlockEntity().getBlockPos().equals(getMasterPos());
     }
 
@@ -107,8 +107,8 @@ public interface IBoilerPart {
                 xMax = Math.max(i.getX(), xMax);
                 zMin = Math.min(i.getZ(), zMin);
                 zMax = Math.max(i.getZ(), zMax);
-                if(xMax - xMin >= maxW)return;
-                if(zMax - zMin >= maxW)return;
+                if (xMax - xMin >= maxW) return;
+                if (zMax - zMin >= maxW) return;
             }
 
             boolean allValid = true;
@@ -128,9 +128,10 @@ public interface IBoilerPart {
 
             if (allValid) {
                 LinkedList<BlockPos> children = new LinkedList<>();
+                int allowedHeight = maxH + Math.min(xMax - xMin, zMax - zMin);
                 for (int x = xMin; x <= xMax; x++) {
                     for (int z = zMin; z <= zMax; z++) {
-                        for (int y = p.getY(); y <= p.getY() + maxH; y++) {
+                        for (int y = p.getY(); y <= p.getY() + allowedHeight; y++) {
                             BlockPos otherPos = new BlockPos(x, y, z);
                             ensureLoaded(l, otherPos);
                             BlockState otherState = l.getBlockState(otherPos);
