@@ -101,7 +101,7 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
             if (getRemainingBurnTicks() < fireBoxes * 2) {
                 ItemStack fuelItem = inventory.extractItem(0, 1, false);
                 int burnTime = fuelItem.getBurnTime(null);
-                addBurnTime(burnTime);
+                addBurnTime(burnTime * Config.INSTANCE.Solid_Burn_Time_Multiplier);
             }
 
             // move fuel up in slot

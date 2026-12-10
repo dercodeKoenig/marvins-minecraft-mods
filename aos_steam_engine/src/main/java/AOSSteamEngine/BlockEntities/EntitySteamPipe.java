@@ -14,15 +14,13 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import static AOSSteamEngine.Registry.ENTITY_STEAM_PIPE;
 
 public class EntitySteamPipe extends EntityPipe {
-    public static int tankCapacity = 10000;
-    public static int flowRate = 1000;
 
     public EntitySteamPipe(BlockPos pos, BlockState blockState) {
-        super(ENTITY_STEAM_PIPE.get(), pos, blockState, tankCapacity, flowRate);
+        super(ENTITY_STEAM_PIPE.get(), pos, blockState, Config.INSTANCE.pipeCapacity, Config.INSTANCE.pipeFlowRate);
 
         // reinit connection tanks to only accept steam fluid
         for(Direction i : Direction.values()) {
-            this.connections.get(i).tank = new FluidTank(tankCapacity / 2, (stack) -> stack.is(Registry.STEAM.get())) {
+            this.connections.get(i).tank = new FluidTank(Config.INSTANCE.pipeCapacity / 2, (stack) -> stack.is(Registry.STEAM.get())) {
                 protected void onContentsChanged() {
                     connections.get(i).parent.setChanged(); // long for this...
                 }

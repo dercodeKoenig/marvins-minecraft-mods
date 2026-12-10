@@ -158,7 +158,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
             }
 
             // drain steam into output pipes from tank valves
-            int maxDrain = (int) ((double) steamTank.getFluidAmount() / steamTank.getCapacity() * EntitySteamPipe.flowRate * 1.1);
+            int maxDrain = (int) ((double) steamTank.getFluidAmount() / steamTank.getCapacity() * Config.INSTANCE.pipeFlowRate * 1.1);
             int validValves = 0;
             if (maxDrain > 0) {
                 for (Pair<BlockPos, Direction> valve : outputValves) {
