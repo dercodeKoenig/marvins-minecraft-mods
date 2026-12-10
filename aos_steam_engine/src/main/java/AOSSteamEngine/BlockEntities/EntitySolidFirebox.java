@@ -28,7 +28,6 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
 
     GuiHandlerBlockEntity guiHandler = new GuiHandlerBlockEntity(this);
     guiModuleVerticalProgressBar heatBar;
-    guiModuleRotationalProgressRotated90 pressureBar;
     ItemStackHandler inventory = new ItemStackHandler(3) {
         @Override
         public void onContentsChanged(int slot) {
@@ -57,9 +56,6 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
 
         heatBar = new guiModuleVerticalProgressBar(4, guiHandler, 30, 10);
         guiHandler.modules.add(heatBar);
-
-        pressureBar = new guiModuleRotationalProgressRotated90(5, guiHandler, 78, 62);
-        guiHandler.modules.add(pressureBar);
 
         for (int i = 0; i < 3; i++) {
             guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(10 + i, inventory, i, 1, 0, guiHandler, 50, 10 + 18 * i);
@@ -102,18 +98,10 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
         if (isMaster() && !level.isClientSide) {
             guiHandler.serverTick();
 
-            // burn new fuel
-            // fuel is added and slowly burns down, while it makes less heat while burning down.
-            // you can only refuel when the previous fuel is burned down enough.
-            // we do not burn by specific energy / tick, so coal can add more energy faster than a stick
-            // for reference, we say the heat box can refuel at energy equivalent of 1 coal.
-            double heatBoxMaxFuelEnergy = Config.INSTANCE.Solid_Firebox_Fuel_Energy_Capacity * fireBoxes;
-
-            if (getRemainingFuelEnergy() < heatBoxMaxFuelEnergy) {
+            if (getRemainingBurnTicks() < fireBoxes * 2) {
                 ItemStack fuelItem = inventory.extractItem(0, 1, false);
                 int burnTime = fuelItem.getBurnTime(null);
-                double energy = burnTime * Config.INSTANCE.Solid_Fuel_joule_Per_Tick;
-                addFuelEnergy(energy);
+                addBurnTime(burnTime);
             }
 
             // move fuel up in slot
@@ -128,10 +116,8 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
             if (!guiHandler.playersTrackingGui.isEmpty()) {
                 double heat = getTemperature();
                 double k = 273.15;
-                heatBar.setProgressAndSync((heat - k) / (Config.INSTANCE.Boiler_Max_Heat - k));
+                heatBar.setProgressAndSync((heat - k) / (Config.INSTANCE.Boiler_Target_Heat - k));
                 heatBar.setHoverInfoAndSync((double) Math.round((heat - k) * 100) / 100 + "°C");
-
-                pressureBar.setProgressAndSync(getPressure() / Config.INSTANCE.Boiler_Max_Pressure);
             }
         }
     }

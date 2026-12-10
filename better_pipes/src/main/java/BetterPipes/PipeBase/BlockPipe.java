@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.SupportType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -81,6 +82,10 @@ abstract public class BlockPipe extends Block implements EntityBlock {
                         level.setBlock(pos, state.setValue(BlockPipe.connections.get(hitFace), ConnectionState.EXTRACTION), 3);
                     } else if (state.getValue(BlockPipe.connections.get(hitFace)) == ConnectionState.EXTRACTION) {
                         // set to blocked mode
+                        pipe.blockedSides.put(hitFace, true);
+                        level.setBlock(pos, state.setValue(BlockPipe.connections.get(hitFace), ConnectionState.NONE), 3);
+                    } else if (state.getValue(BlockPipe.connections.get(hitFace)) == ConnectionState.STRUCTURE) {
+                        // set structure also to blocked mode so you can remove legs
                         pipe.blockedSides.put(hitFace, true);
                         level.setBlock(pos, state.setValue(BlockPipe.connections.get(hitFace), ConnectionState.NONE), 3);
                     } else if (pipe.blockedSides.get(hitFace) == true) {
@@ -161,7 +166,7 @@ abstract public class BlockPipe extends Block implements EntityBlock {
             if (current != ConnectionState.CONNECTED && current != ConnectionState.EXTRACTION)
                 state = state.setValue(connections.get(direction), ConnectionState.CONNECTED);
         } else {
-            if (neighborState.isFaceSturdy(level, neighborPos, direction.getOpposite())) {
+            if (neighborState.isFaceSturdy(level, neighborPos, direction.getOpposite(), SupportType.CENTER)) {
                 state = state.setValue(connections.get(direction), ConnectionState.STRUCTURE);
             } else {
                 state = state.setValue(connections.get(direction), ConnectionState.NONE);

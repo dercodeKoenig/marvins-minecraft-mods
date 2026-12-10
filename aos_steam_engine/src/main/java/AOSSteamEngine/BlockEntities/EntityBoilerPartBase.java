@@ -23,7 +23,6 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
@@ -51,9 +50,8 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     public SimpleFluidContainer waterContainer;
 
     boolean isBurning = false; // is there still burning?
-    double fuelEnergy; // remaining energy of fuel that is currently burning (like a piece of coal)
+    double burnTicksRemaining = 0;
     double temperature = 200; // in kelvin please!
-    double mbSteamCurrent = 0; // interpolate to a steam per tick target for stability reasons
 
     public EntityBoilerPartBase(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
@@ -72,7 +70,6 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
         waterTank = new FluidTank(1000) {
             @Override
             public void onContentsChanged() {
-                updateSteamTankCapacity();
                 setChanged();
             }
         };
@@ -88,7 +85,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     public void tick() {
         if (getMasterPos() == null) {
             temperature = 0;
-            fuelEnergy = 0;
+            burnTicksRemaining = 0;
             isBurning = false;
         }
 
@@ -113,13 +110,20 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
 
             double deltaT = 0;
 
+            Config.INSTANCE.Solid_Fuel_joule_Per_Tick = 80000;
+            Config.INSTANCE.Boiler_Thermal_Inertia_Per_Tank_Block = 40000;
+            Config.INSTANCE.Water_Heat_Capacity = 300000;
+            Config.INSTANCE.Steam_Water_Ratio = 20;
+            Config.INSTANCE.Boiler_Target_Steam = 10; // per bucket
+
             // burn added fuel energy slowly (not explosive all at once burn)
-            if (fuelEnergy > 0) {
+            if (burnTicksRemaining > 0) {
+                // every firebox can burn 1 tick
                 // more boilers per firebox allows better heat transfer and faster burndown without overheating parts of the tank (otherwise radiation would punish higher tanks)
-                double toBurnEnergy = fuelEnergy * Config.INSTANCE.Boiler_Burn_Fraction_Per_Tick * Math.pow(((double) tankBlocks / fireBoxes), 0.5);
-                toBurnEnergy = Math.max(Config.INSTANCE.Solid_Fuel_joule_Per_Tick, toBurnEnergy);
-                fuelEnergy -= toBurnEnergy;
-                deltaT = toBurnEnergy / thermalMass;
+                double toBurnTicks = Math.min(burnTicksRemaining, fireBoxes);
+                burnTicksRemaining -= toBurnTicks;
+                double energyAdded = Config.INSTANCE.Solid_Fuel_joule_Per_Tick * toBurnTicks;
+                deltaT = energyAdded / thermalMass;
                 isBurning = true;
             } else {
                 isBurning = false;
@@ -128,7 +132,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
             // radiate heat away
             double radiationEnergy = Math.clamp(
                     (Math.pow(temperature, 4) - Math.pow(ambientTemp, 4)) * Utils.SB_CONSTANT * surfaceArea
-                    , -100000, 100000);
+                    , -100000000, 100000000);
             deltaT -= radiationEnergy / thermalMass;
 
             if (Math.abs(deltaT) > 0.00001) {
@@ -138,30 +142,29 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
             }
 
             // convert water to steam
-            double boilingTemp = getBoilingPointK();
-            double overHeat = temperature - boilingTemp;
-            double overEnergy = overHeat * thermalMass;
-            double steamTargetMb = (1000 * overEnergy / Config.INSTANCE.Water_Latent_Heat);
-            mbSteamCurrent += (steamTargetMb - mbSteamCurrent) * 0.01;
-            mbSteamCurrent = Math.max(0, mbSteamCurrent);
-            int canSteamMb = (int) mbSteamCurrent;
-            if (canSteamMb > 0) {
+            double boilingTemp = 100 + 273.15;
+            double steamMultiplier = Math.max(0, (temperature - boilingTemp) / Config.INSTANCE.Boiler_Target_Heat) * waterTank.getFluidAmount() / 1000;
+            double steamTarget = steamMultiplier * Config.INSTANCE.Boiler_Target_Steam;
+            if (steamTarget > 0) {
+                double waterTarget = Math.min(steamTarget / Config.INSTANCE.Steam_Water_Ratio, waterTank.getFluidAmount());
+                int waterTargetInt = (int) waterTarget;
+                if (waterTargetInt == 0) waterTargetInt = Math.random() < waterTarget ? 1 : 0;
+                int producedSteam = (int) (waterTargetInt * Config.INSTANCE.Steam_Water_Ratio);
+
                 int canFillMax = steamTank.getCapacity() - steamTank.getFluidAmount();
-                int canExtractMax = waterTank.getFluidAmount();
-                int steamedMb = Math.min(canExtractMax, canSteamMb);
-                int produced = (int) (steamedMb * Config.INSTANCE.Steam_Water_Ratio);
-                int exhausted = Math.max(0, produced - canFillMax);
-                int filled = Math.min(produced, canFillMax);
-                waterTank.drain(steamedMb, IFluidHandler.FluidAction.EXECUTE);
+                int exhausted = Math.max(0, producedSteam - canFillMax);
+                int filled = Math.min(producedSteam, canFillMax);
+
+                waterTank.drain(waterTargetInt, IFluidHandler.FluidAction.EXECUTE);
                 steamTank.fill(new FluidStack(Registry.STEAM.get(), filled), IFluidHandler.FluidAction.EXECUTE);
                 exhaustSteam(exhausted);
 
-                double energyUsed = (double) steamedMb / 1000 * Config.INSTANCE.Water_Latent_Heat;
+                double energyUsed = (double) waterTargetInt / 1000 * Config.INSTANCE.Water_Latent_Heat;
                 temperature -= energyUsed / getThermalMass();
             }
 
             // drain steam into output pipes from tank valves
-            int maxDrain = (int) (getPressure() / Config.INSTANCE.Boiler_Max_Pressure * Config.INSTANCE.Boiler_Valve_Max_Output);
+            int maxDrain = (int) ((double) steamTank.getFluidAmount() / steamTank.getCapacity() * EntitySteamPipe.flowRate * 1.1);
             int validValves = 0;
             if (maxDrain > 0) {
                 for (Pair<BlockPos, Direction> valve : outputValves) {
@@ -195,12 +198,12 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
         return temperature;
     }
 
-    public void addFuelEnergy(double energy) {
-        this.fuelEnergy += energy;
+    public void addBurnTime(double ticks) {
+        this.burnTicksRemaining += ticks;
     }
 
-    public double getRemainingFuelEnergy() {
-        return fuelEnergy;
+    public double getRemainingBurnTicks() {
+        return burnTicksRemaining;
     }
 
     public void exhaustSteam(int amount) {
@@ -210,33 +213,8 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     public double getThermalMass() {
         double waterBuckets = (double) waterTank.getFluidAmount() / 1000;
         double waterInertia = waterBuckets * Config.INSTANCE.Water_Heat_Capacity;
-        double tankInertia = Config.INSTANCE.Boiler_Thermal_Inertia_Per_m2_surface * surfaceArea;
+        double tankInertia = Config.INSTANCE.Boiler_Thermal_Inertia_Per_Tank_Block * tankBlocks;
         return waterInertia + tankInertia;
-    }
-
-    public double getBoilingPointK() {
-        double pressureAtm = getPressure();
-        // At 1 atm -> 373.15 K (100 °C). Scales gently with pressure.
-        // Example: +15 K per additional atm above 1 atm (tweak to taste)
-        return 373.15 + Math.max(0.0, pressureAtm - 1.0) * 15.0;
-    }
-
-    public double getPressure() {
-        return Math.max(1, (double) steamTank.getFluidAmount() / steamTank.getCapacity() * Config.INSTANCE.Boiler_Max_Pressure);
-    }
-
-    public int getBaseSteamCapacity() {
-        return waterTank.getCapacity() * 2 - waterTank.getFluidAmount();
-    }
-
-    public void updateSteamTankCapacity() {
-        int newCapacity = (int) (getBaseSteamCapacity() * Config.INSTANCE.Boiler_Max_Pressure);
-        int existing = steamTank.getFluidAmount();
-        if (existing > newCapacity) {
-            exhaustSteam(existing - newCapacity);
-        }
-        steamTank.setCapacity(newCapacity);
-        setChanged();
     }
 
     public void computeBoilerSurfaceArea(Set<BlockPos> tankBlocks) {
@@ -271,7 +249,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
             }
         }
         waterTank.setCapacity(tankCapacity);
-        updateSteamTankCapacity();
+        steamTank.setCapacity(tankCapacity * 4);
         computeBoilerSurfaceArea(new HashSet<>(children));
     }
 

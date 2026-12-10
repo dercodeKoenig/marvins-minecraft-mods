@@ -14,8 +14,8 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import static AOSSteamEngine.Registry.ENTITY_STEAM_PIPE;
 
 public class EntitySteamPipe extends EntityPipe {
-    public static int tankCapacity = (int) Config.INSTANCE.Boiler_Valve_Max_Output * 10;
-    public static int flowRate = (int) Config.INSTANCE.Boiler_Valve_Max_Output;
+    public static int tankCapacity = 10000;
+    public static int flowRate = 1000;
 
     public EntitySteamPipe(BlockPos pos, BlockState blockState) {
         super(ENTITY_STEAM_PIPE.get(), pos, blockState, tankCapacity, flowRate);
