@@ -110,12 +110,6 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
 
             double deltaT = 0;
 
-            Config.INSTANCE.Solid_Fuel_joule_Per_Tick = 80000;
-            Config.INSTANCE.Boiler_Thermal_Inertia_Per_Tank_Block = 40000;
-            Config.INSTANCE.Water_Heat_Capacity = 300000;
-            Config.INSTANCE.Steam_Water_Ratio = 20;
-            Config.INSTANCE.Boiler_Target_Steam = 10; // per bucket
-
             // burn added fuel energy slowly (not explosive all at once burn)
             if (burnTicksRemaining > 0) {
                 // every firebox can burn 1 tick
