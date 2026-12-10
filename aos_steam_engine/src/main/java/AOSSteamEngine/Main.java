@@ -76,6 +76,7 @@ public class Main {
             e.accept(Registry.ITEM_VALVE_INPUT.get());
             e.accept(Registry.ITEM_VALVE_OUTPUT.get());
             e.accept(Registry.STEAM_PIPE.get());
+            e.accept(Registry.STEAM_ENGINE.get());
         }
     }
 }
