@@ -1,4 +1,4 @@
-# Blender 5.3.1 MTL File: 'steam_engine - Kopie1.blend'
+# Blender 5.3.1 MTL File: 'steam_engine_block.blend'
 # www.blender.org
 
 newmtl steam_engine
@@ -9,4 +9,4 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 1
-map_Kd C:/Users/Dr-Hc/Documents/aos_mods/aos_steam_engine/src/main/resources/assets/aos_steam_engine/textures/block/steam_engine.png
+map_Kd aos_steam_engine:block/steam_engine

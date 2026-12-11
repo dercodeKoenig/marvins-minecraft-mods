@@ -1,6 +1,8 @@
 package AOSSteamEngine.Blocks;
 
 import AOSSteamEngine.BlockEntities.EntityBoilerTank;
+import AOSSteamEngine.BlockEntities.EntitySteamEngine;
+import AOSSteamEngine.BlockEntities.EntitySteamEngineCrankshaft;
 import AOSSteamEngine.Registry;
 import ARLib.multiblockCore.BlockMultiblockMaster;
 import net.minecraft.core.BlockPos;
@@ -16,6 +18,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -43,5 +47,10 @@ public class SteamEngine extends BlockMultiblockMaster implements EntityBlock {
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos blockPos, BlockState blockState) {
         return ENTITY_STEAM_ENGINE.get().create(blockPos, blockState);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return (x, y, z, tank) -> ((EntitySteamEngine) tank).tick();
     }
 }

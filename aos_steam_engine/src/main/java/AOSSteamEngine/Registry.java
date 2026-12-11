@@ -1,13 +1,7 @@
 package AOSSteamEngine;
 
-import AOSSteamEngine.BlockEntities.EntityBoilerTank;
-import AOSSteamEngine.BlockEntities.EntitySolidFirebox;
-import AOSSteamEngine.BlockEntities.EntitySteamEngine;
-import AOSSteamEngine.BlockEntities.EntitySteamPipe;
-import AOSSteamEngine.Blocks.BoilerTank;
-import AOSSteamEngine.Blocks.SolidFirebox;
-import AOSSteamEngine.Blocks.SteamEngine;
-import AOSSteamEngine.Blocks.SteamPipe;
+import AOSSteamEngine.BlockEntities.*;
+import AOSSteamEngine.Blocks.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -49,6 +43,10 @@ public class Registry {
     public static Supplier<Block> STEAM_ENGINE = BLOCKS.register("steam_engine", () -> new SteamEngine());
     public static Supplier<BlockEntityType<EntitySteamEngine>>  ENTITY_STEAM_ENGINE = BLOCK_ENTITIES.register("steam_engine", () -> BlockEntityType.Builder.of(EntitySteamEngine::new, STEAM_ENGINE.get()).build(null));
     public static Supplier<Item> ITEM_STEAM_ENGINE = registerBlockItem("steam_engine", STEAM_ENGINE);
+
+    public static Supplier<Block> STEAM_ENGINE_CRANKSHAFT = BLOCKS.register("steam_engine_crankshaft", () -> new SteamEngineCrankshaftBlock());
+    public static Supplier<BlockEntityType<EntitySteamEngineCrankshaft>>  ENTITY_STEAM_ENGINE_CRANKSHAFT = BLOCK_ENTITIES.register("steam_engine_crankshaft", () -> BlockEntityType.Builder.of(EntitySteamEngineCrankshaft::new, STEAM_ENGINE_CRANKSHAFT.get()).build(null));
+    public static Supplier<Item> ITEM_STEAM_ENGINE_CRANKSHAFT = registerBlockItem("steam_engine_crankshaft", STEAM_ENGINE_CRANKSHAFT);
 
 
     public static final Supplier<FluidType> STEAM_TYPE = FLUID_TYPES.register("steam_type", () -> new FluidType(FluidType.Properties.create().density(-500).viscosity(100).temperature(400)));

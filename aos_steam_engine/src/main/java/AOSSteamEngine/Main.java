@@ -1,6 +1,8 @@
 package AOSSteamEngine;
 
 
+import AOSSteamEngine.Renderer.RenderSteamEngine;
+import AOSSteamEngine.Renderer.RenderSteamEngineCrankshaft;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -40,6 +42,8 @@ public class Main {
     public void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         // use renderer::new and not new xyz() or server crashes
         event.registerBlockEntityRenderer(Registry.ENTITY_STEAM_PIPE.get(), BetterPipes.PipeBase.RenderPipe::new);
+        event.registerBlockEntityRenderer(Registry.ENTITY_STEAM_ENGINE.get(), RenderSteamEngine::new);
+        event.registerBlockEntityRenderer(Registry.ENTITY_STEAM_ENGINE_CRANKSHAFT.get(), RenderSteamEngineCrankshaft::new);
     }
 
     public void registerCapabilities(RegisterCapabilitiesEvent event) {
@@ -77,6 +81,7 @@ public class Main {
             e.accept(Registry.ITEM_VALVE_OUTPUT.get());
             e.accept(Registry.STEAM_PIPE.get());
             e.accept(Registry.STEAM_ENGINE.get());
+            e.accept(Registry.STEAM_ENGINE_CRANKSHAFT.get());
         }
     }
 }
