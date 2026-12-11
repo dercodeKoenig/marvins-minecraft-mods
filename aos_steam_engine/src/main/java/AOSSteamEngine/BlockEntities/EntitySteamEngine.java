@@ -62,7 +62,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
         @Override
         public double getTorqueProduced(Direction direction) {
-            return - 5 + Math.abs(internalVelocity);
+            return -5 + Math.abs(internalVelocity);
         }
 
         @Override
@@ -126,7 +126,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         Map<Direction, AbstractMechanicalBlock> parts = new HashMap<>();
         Direction facing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
         if (level.getBlockEntity(getBlockPos().relative(facing, 2)) instanceof EntitySteamEngineCrankshaft cs) {
-            if (cs.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == facing.getAxis())
+            if (cs.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING) == facing)
                 parts.put(facing, cs.myMechanicalBlock);
         }
         return parts;

@@ -42,19 +42,26 @@ public class RenderSteamEngineCrankshaft implements BlockEntityRenderer<EntitySt
 
         Direction facing = axle.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
         float facingRot = 0;
-        if (facing == Direction.SOUTH)
-            facingRot = 0;
-        if (facing == Direction.NORTH)
-            facingRot = 180;
-        if (facing == Direction.EAST)
+        float directionMultiplier = 1;
+        if (facing == Direction.SOUTH) {
             facingRot = 90;
-        if (facing == Direction.WEST)
+        }
+        if (facing == Direction.NORTH) {
             facingRot = 270;
+            directionMultiplier = -1;
+        }
+        if (facing == Direction.EAST) {
+            facingRot = 180;
+            directionMultiplier = -1;
+        }
+        if (facing == Direction.WEST) {
+            facingRot = 0;
+        }
 
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));
 
-        double rot = axle.myMechanicalBlock.currentRotation + partialTick * AgeOfSteam.Static.rad_to_degree(axle.myMechanicalBlock.internalVelocity) / AgeOfSteam.Static.TPS;
-        stack.mulPose(Axis.XP.rotationDegrees((float) rot));
+        double rot = directionMultiplier * (axle.myMechanicalBlock.currentRotation + partialTick * AgeOfSteam.Static.rad_to_degree(axle.myMechanicalBlock.internalVelocity) / AgeOfSteam.Static.TPS);
+        stack.mulPose(Axis.ZP.rotationDegrees((float) rot));
 
         v = multiBufferSource.getBuffer(Static.ENTITY_SOLID_TRIANGLES.apply(tex));
         model.renderPart("crankshaft", stack, v, light, overlay);

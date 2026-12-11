@@ -98,11 +98,9 @@ public class EntitySteamEngineCrankshaft extends BlockEntity implements IMechani
     @Override
     public Map<Direction, AbstractMechanicalBlock> getConnectedParts(IMechanicalBlockProvider mechanicalBlockProvider, @javax.annotation.Nullable AbstractMechanicalBlock MechanicalBlock) {
         Map<Direction, AbstractMechanicalBlock> connectedBlocks = IMechanicalBlockProvider.super.getConnectedParts(mechanicalBlockProvider, myMechanicalBlock);
-        Direction facing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
-        for (Direction side : List.of(facing, facing.getOpposite())) {
-            if (level.getBlockEntity(getBlockPos().relative(side, 2)) instanceof EntitySteamEngine steamEngine && steamEngine.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING) == side.getOpposite()) {
-                connectedBlocks.put(side, steamEngine.myMechanicalBlock);
-            }
+        Direction side = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();
+        if (level.getBlockEntity(getBlockPos().relative(side, 2)) instanceof EntitySteamEngine steamEngine && steamEngine.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING) == side) {
+            connectedBlocks.put(side, steamEngine.myMechanicalBlock);
         }
         return connectedBlocks;
     }
