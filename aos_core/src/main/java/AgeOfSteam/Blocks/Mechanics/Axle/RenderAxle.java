@@ -32,11 +32,11 @@ public class RenderAxle implements BlockEntityRenderer<EntityAxleBase> {
     WavefrontObject model;
     ResourceLocation texture;
 
-    public RenderAxle(BlockEntityRendererProvider.Context c, ResourceLocation tex) {
+    public RenderAxle(BlockEntityRendererProvider.Context c, ResourceLocation tex, ResourceLocation model) {
         super();
         this.texture = tex;
         try {
-            model = new WavefrontObject(ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/rod_new.obj"));
+            this.model = new WavefrontObject(model);
         } catch (ModelFormatException ex) {
             throw new RuntimeException(ex);
         }
@@ -66,8 +66,6 @@ public class RenderAxle implements BlockEntityRenderer<EntityAxleBase> {
 
         VertexConsumer v = bufferSource.getBuffer(RenderType.entitySolid(texture));
 
-        for (Face i : model.groupObjects.get("Cube").faces) {
-            i.addFaceForRender(stack, v, packedLight, packedOverlay, 0xffffffff);
-        }
+        model.renderPart("axle", stack, v, packedLight, packedOverlay, 0xffffffff);
     }
 }

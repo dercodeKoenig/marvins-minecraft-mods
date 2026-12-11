@@ -104,12 +104,12 @@ public abstract class BlockAxleBase extends BlockMultiblockPart implements Entit
         else return Shapes.empty();
     }
 
+    protected boolean isPathfindable(BlockState state, PathComputationType pathComputationType) {
+        return false;
+    }
+
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return EntityAxleBase::tick;
-    }
-
-    protected boolean isPathfindable(BlockState state, PathComputationType pathComputationType) {
-        return false;
     }
 }
