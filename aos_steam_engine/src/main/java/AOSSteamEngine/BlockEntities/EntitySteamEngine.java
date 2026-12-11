@@ -65,7 +65,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
     }
 
-    public FluidTank inputTank = new FluidTank((int) Config.INSTANCE.Steam_Engine_Pressure_Chamber_Capacity * 10, Utils::isSteam) {
+    public FluidTank inputTank = new FluidTank(Config.INSTANCE.Steam_Engine_Pressure_Buffer, Utils::isSteam) {
         // usually you would have the entire pipes and boiler pressurized and not just the piston chamber
         // so the input tank will act as this "buffer" to calculate pressure so that no all pressure is lost on every piston move
         // the large capacity is used to represent the pipe and boiler pressure
@@ -188,8 +188,6 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
     }
 
     public void tick() {
-        Config.INSTANCE.Steam_Engine_Pressure_Chamber_Capacity = 3000;
-        Config.INSTANCE.Steam_Engine_Max_Torque = 1000;
         myMechanicalBlock.mechanicalTick();
         if (!level.isClientSide) {
             guiHandler.serverTick();

@@ -18,6 +18,7 @@ public class Config {
     public int pipeCapacity = 5000;
     public int pipeFlowRate = 500;
 
-    public double Steam_Engine_Pressure_Chamber_Capacity = 100000;
-    public double Steam_Engine_Max_Torque = 500;
+    public double Steam_Engine_Pressure_Chamber_Capacity = 3000;
+    public double Steam_Engine_Max_Torque = 1000;
+    public int Steam_Engine_Pressure_Buffer = 30000; // usually you would have boiler and pipes under pressure...
 }
