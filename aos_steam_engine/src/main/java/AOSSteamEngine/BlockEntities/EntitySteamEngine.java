@@ -1,16 +1,16 @@
 package AOSSteamEngine.BlockEntities;
 
-import AOSSteamEngine.Blocks.BoilerTank;
-import AOSSteamEngine.Registry;
+import AOSSteamEngine.Config;
 import AOSSteamEngine.Utils;
 import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.modules.guiModuleFluidTankDisplay;
+import ARLib.gui.modules.guiModuleRotationalProgress;
+import ARLib.gui.modules.guiModuleRotationalProgressRotated90;
 import ARLib.multiblockCore.BlockMultiblockMaster;
 import ARLib.multiblockCore.EntityMultiblockMaster;
 import ARLib.network.INetworkTagReceiver;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
-import jdk.jshell.execution.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -28,13 +28,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import org.checkerframework.checker.units.qual.A;
 
 import javax.annotation.Nullable;
 import java.util.*;
 
 import static AOSSteamEngine.Registry.*;
-import static AOSWorkshopExpansion.Registry.WOODMILL;
 import static AgeOfSteam.Registry.CASING_SLAB;
 
 public class EntitySteamEngine extends EntityMultiblockMaster implements IMechanicalBlockProvider, INetworkTagReceiver {
@@ -67,7 +65,10 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
     }
 
-    public FluidTank inputTank = new FluidTank(4000, Utils::isSteam) {
+    public FluidTank inputTank = new FluidTank((int) Config.INSTANCE.Steam_Engine_Pressure_Chamber_Capacity * 10, Utils::isSteam) {
+        // usually you would have the entire pipes and boiler pressurized and not just the piston chamber
+        // so the input tank will act as this "buffer" to calculate pressure so that no all pressure is lost on every piston move
+        // the large capacity is used to represent the pipe and boiler pressure
         @Override
         public void onContentsChanged() {
             scanStructure();
@@ -85,6 +86,9 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
             scanStructure();
         }
     };
+    GuiHandlerBlockEntity guiHandler = new GuiHandlerBlockEntity(this);
+    guiModuleRotationalProgress torqueBar;
+    double currentForce = 0;
     public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
         @Override
         public double getMaxStress() {
@@ -98,7 +102,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
         @Override
         public double getTorqueResistance(Direction direction) {
-            return 10;
+            return 50;
         }
 
         @Override
@@ -115,9 +119,6 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         }
     };
 
-    GuiHandlerBlockEntity guiHandler = new GuiHandlerBlockEntity(this);
-    double currentForce = 0;
-
     public EntitySteamEngine(BlockPos pos, BlockState blockState) {
         super(ENTITY_STEAM_ENGINE.get(), pos, blockState);
         super.forwardInteractionToMaster = true;
@@ -127,10 +128,13 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         guiHandler.modules.add(
                 new guiModuleFluidTankDisplay(1, backTank, 0, guiHandler, 30, 10)
         );
+        torqueBar = new guiModuleRotationalProgressRotated90(2, guiHandler, 60, 60);
+        guiHandler.modules.add(torqueBar);
     }
 
     @Override
     public void onLoad() {
+        super.onLoad();
         myMechanicalBlock.mechanicalOnload();
     }
 
@@ -150,56 +154,82 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         return null;
     }
 
-    public void transferFromInput(FluidTank target) {
-        FluidStack canExtract = inputTank.drain(inputTank.getFluidAmount(), IFluidHandler.FluidAction.SIMULATE);
-        if (!canExtract.isEmpty()) {
-            int canFill = target.fill(canExtract, IFluidHandler.FluidAction.SIMULATE);
-            if (canFill > 0) {
-                target.fill(inputTank.drain(canFill, IFluidHandler.FluidAction.EXECUTE), IFluidHandler.FluidAction.EXECUTE);
-            }
-        }
+    public void equalizePressure(FluidTank target) {
+        // equalize pressure (relative fill) between input tank (simulated pipes/boiler) and piston chamber
+        int inCap = inputTank.getCapacity();
+        int outCap = target.getCapacity();
+        if (inCap <= 0 || outCap <= 0) return;
+
+        int inAmt = inputTank.getFluidAmount();
+        int outAmt = target.getFluidAmount();
+        if (inAmt <= 0) return;
+
+        // Positive when inputTank has a higher fill ratio than target
+        double diff = ((double) inAmt / inCap) - ((double) outAmt / outCap);
+        if (diff <= 0.0) return;
+
+        // Exact mB needed from inputTank to equalize fill ratios
+        long numerator = (long) outCap * inAmt - (long) inCap * outAmt;
+        long denom = (long) inCap + outCap;
+        int toMove = (int) Math.min(inAmt, Math.max(0L, numerator / denom));
+        if (toMove == 0) return;
+
+        // 1. Simulate drain from inputTank
+        FluidStack simulatedDrain = inputTank.drain(toMove, IFluidHandler.FluidAction.SIMULATE);
+        if (simulatedDrain.isEmpty()) return;
+
+        // 2. Check how much target can actually accept
+        int accepted = target.fill(simulatedDrain, IFluidHandler.FluidAction.SIMULATE);
+        if (accepted <= 0) return;
+
+        // 3. Commit drain and fill
+        FluidStack drained = inputTank.drain(accepted, IFluidHandler.FluidAction.EXECUTE);
+        target.fill(drained, IFluidHandler.FluidAction.EXECUTE);
     }
 
     public void tick() {
+        Config.INSTANCE.Steam_Engine_Pressure_Chamber_Capacity = 3000;
+        Config.INSTANCE.Steam_Engine_Max_Torque = 1000;
         myMechanicalBlock.mechanicalTick();
         if (!level.isClientSide) {
             guiHandler.serverTick();
             double rotation = getRotationProgress();
             double rotationRad = rotation / 180 * Math.PI;
 
-            double capacityMultiplier = 200000;
-            double forceMultiplier = 200;
-
-            frontTank.setCapacity((int) ((1.1 + Math.cos(rotationRad + Math.PI)) * capacityMultiplier));
-            backTank.setCapacity((int) ((1.1 + Math.cos(rotationRad)) * capacityMultiplier));
+            frontTank.setCapacity((int) ((0.2 + (1 + Math.cos(rotationRad + Math.PI))) * Config.INSTANCE.Steam_Engine_Pressure_Chamber_Capacity));
+            backTank.setCapacity((int) ((0.2 + (1 + Math.cos(rotationRad))) * Config.INSTANCE.Steam_Engine_Pressure_Chamber_Capacity));
 
             if (rotation > 352.5 || rotation < 137.5) {
                 // front steam inlet open
-                transferFromInput(frontTank);
+                equalizePressure(frontTank);
             }
-            if (rotation > 155 && rotationRad < 335) {
+            if (rotation > 155 && rotation < 335) {
                 // front steam outlet open
                 frontTank.drain(frontTank.getFluidAmount(), IFluidHandler.FluidAction.EXECUTE);
             }
 
             if (rotation > 172.5 && rotation < 317.5) {
                 // back steam inlet open
-                transferFromInput(backTank);
+                equalizePressure(backTank);
             }
-            if (rotation > 335 || rotation < 115) {
+            if (rotation > 335 || rotation < 155) {
                 // back steam outlet open
                 backTank.drain(backTank.getFluidAmount(), IFluidHandler.FluidAction.EXECUTE);
             }
 
             double pressureDiff = (double) frontTank.getFluidAmount() / frontTank.getCapacity() - (double) backTank.getFluidAmount() / backTank.getCapacity();
-            currentForce = Math.sin(rotationRad) * forceMultiplier * pressureDiff;
+            currentForce = Math.sin(rotationRad) * Config.INSTANCE.Steam_Engine_Max_Torque * pressureDiff;
+
+            if (!guiHandler.playersTrackingGui.isEmpty()) {
+                torqueBar.setProgressAndSync(currentForce / Config.INSTANCE.Steam_Engine_Max_Torque);
+            }
         }
     }
 
     @Override
     public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (player instanceof ServerPlayer serverPlayer)
-            guiHandler.signalOpenGui(serverPlayer, 80, 80, true);
+            guiHandler.signalOpenGui(serverPlayer, 100, 70, true);
         return InteractionResult.SUCCESS;
     }
 

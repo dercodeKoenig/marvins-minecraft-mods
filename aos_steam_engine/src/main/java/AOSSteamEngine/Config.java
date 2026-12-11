@@ -17,4 +17,7 @@ public class Config {
 
     public int pipeCapacity = 5000;
     public int pipeFlowRate = 500;
+
+    public double Steam_Engine_Pressure_Chamber_Capacity = 100000;
+    public double Steam_Engine_Max_Torque = 500;
 }
