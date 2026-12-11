@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
 
 public class RenderSteamEngine implements BlockEntityRenderer<EntitySteamEngine> {
 
@@ -31,6 +32,12 @@ public class RenderSteamEngine implements BlockEntityRenderer<EntitySteamEngine>
 
     public RenderSteamEngine(BlockEntityRendererProvider.Context context) {
     }
+
+    @Override
+    public AABB getRenderBoundingBox(EntitySteamEngine blockEntity) {
+        return new AABB(blockEntity.getBlockPos()).inflate(3);
+    }
+
 
     @Override
     public void render(EntitySteamEngine engine, float partialTick, PoseStack stack, MultiBufferSource multiBufferSource, int light, int overlay) {
