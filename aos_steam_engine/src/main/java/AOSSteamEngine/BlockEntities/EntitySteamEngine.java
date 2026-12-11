@@ -80,7 +80,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
             // the direction is dictated by the steering gear of the model at 115°.
             // the engine can not run the other direction!
             // has to be adjusted per facing
-            return -2.5 + Math.abs(internalVelocity);
+            return 3 - Math.abs(internalVelocity);
         }
 
         @Override
