@@ -1,6 +1,7 @@
 package AOSSteamEngine.BlockEntities;
 
 import AOSSteamEngine.Blocks.BoilerTank;
+import AOSSteamEngine.Registry;
 import ARLib.multiblockCore.EntityMultiblockMaster;
 import ARLib.network.INetworkTagReceiver;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
@@ -11,6 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -30,7 +32,11 @@ import static AgeOfSteam.Registry.CASING_SLAB;
 public class EntitySteamEngine extends EntityMultiblockMaster implements IMechanicalBlockProvider, INetworkTagReceiver {
 
     public static Object[][][] structure = {
-            {{'C'}, {'c'}, {'C'}}
+            {
+                    {null, 'A', null},
+                    {'C', 'a', 'C'},
+                    {'C', 'c', 'C'},
+            }
     };
     public static HashMap<Character, List<Block>> charMapping = new HashMap<>();
 
@@ -42,6 +48,15 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         List<Block> C = new ArrayList<>();
         C.add(CASING_SLAB.get());
         charMapping.put('C', C);
+
+        List<Block> a = new ArrayList<>();
+        a.add(Blocks.AIR);
+        charMapping.put('a', a);
+
+        List<Block> A = new ArrayList<>();
+        A.add(STEAM_ENGINE_CRANKSHAFT.get());
+        charMapping.put('A', A);
+
     }
 
     public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
@@ -62,7 +77,9 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
         @Override
         public double getTorqueProduced(Direction direction) {
-            return -5 + Math.abs(internalVelocity);
+            // the direction is dictated by the steering gear of the model at 115°.
+            // the engine can not run the other direction!
+            return -3 + Math.abs(internalVelocity);
         }
 
         @Override

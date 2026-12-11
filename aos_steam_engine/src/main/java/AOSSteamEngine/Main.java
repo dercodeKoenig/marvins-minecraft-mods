@@ -1,8 +1,10 @@
 package AOSSteamEngine;
 
 
+import AOSSteamEngine.BlockEntities.EntitySteamEngine;
 import AOSSteamEngine.Renderer.RenderSteamEngine;
 import AOSSteamEngine.Renderer.RenderSteamEngineCrankshaft;
+import BetterPipes.PipeBase.EntityPipe;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -10,6 +12,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -30,6 +33,7 @@ public class Main {
         modEventBus.addListener(this::registerCapabilities);
         modEventBus.addListener(this::onClientSetup);
         modEventBus.addListener(this::registerEntityRenderers);
+        modEventBus.addListener(this::loadComplete);
 
         Registry.BLOCKS.register(modEventBus);
         Registry.ITEMS.register(modEventBus);
@@ -83,5 +87,9 @@ public class Main {
             e.accept(Registry.STEAM_ENGINE.get());
             e.accept(Registry.STEAM_ENGINE_CRANKSHAFT.get());
         }
+    }
+
+    public void loadComplete(FMLLoadCompleteEvent event){
+        ARLib.holoProjector.itemHoloProjector.registerMultiblock("Steam Engine", EntitySteamEngine.structure, EntitySteamEngine.charMapping);
     }
 }
