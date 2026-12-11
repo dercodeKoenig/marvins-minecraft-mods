@@ -2,28 +2,36 @@ package AOSSteamEngine.BlockEntities;
 
 import AOSSteamEngine.Blocks.BoilerTank;
 import AOSSteamEngine.Registry;
+import AOSSteamEngine.Utils;
+import ARLib.gui.GuiHandlerBlockEntity;
+import ARLib.gui.modules.guiModuleFluidTankDisplay;
+import ARLib.multiblockCore.BlockMultiblockMaster;
 import ARLib.multiblockCore.EntityMultiblockMaster;
 import ARLib.network.INetworkTagReceiver;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
+import jdk.jshell.execution.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.checkerframework.checker.units.qual.A;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static AOSSteamEngine.Registry.*;
 import static AOSWorkshopExpansion.Registry.WOODMILL;
@@ -59,6 +67,24 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
     }
 
+    public FluidTank inputTank = new FluidTank(4000, Utils::isSteam) {
+        @Override
+        public void onContentsChanged() {
+            scanStructure();
+        }
+    };
+    public FluidTank frontTank = new FluidTank(4000, Utils::isSteam) {
+        @Override
+        public void onContentsChanged() {
+            scanStructure();
+        }
+    };
+    public FluidTank backTank = new FluidTank(4000, Utils::isSteam) {
+        @Override
+        public void onContentsChanged() {
+            scanStructure();
+        }
+    };
     public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
         @Override
         public double getMaxStress() {
@@ -72,7 +98,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
         @Override
         public double getTorqueResistance(Direction direction) {
-            return 1;
+            return 10;
         }
 
         @Override
@@ -80,7 +106,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
             // the direction is dictated by the steering gear of the model at 115°.
             // the engine can not run the other direction!
             // has to be adjusted per facing
-            return 3 - Math.abs(internalVelocity);
+            return currentForce * getRotationDirection();
         }
 
         @Override
@@ -89,8 +115,18 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         }
     };
 
+    GuiHandlerBlockEntity guiHandler = new GuiHandlerBlockEntity(this);
+    double currentForce = 0;
+
     public EntitySteamEngine(BlockPos pos, BlockState blockState) {
         super(ENTITY_STEAM_ENGINE.get(), pos, blockState);
+        super.forwardInteractionToMaster = true;
+        guiHandler.modules.add(
+                new guiModuleFluidTankDisplay(0, frontTank, 0, guiHandler, 10, 10)
+        );
+        guiHandler.modules.add(
+                new guiModuleFluidTankDisplay(1, backTank, 0, guiHandler, 30, 10)
+        );
     }
 
     @Override
@@ -98,18 +134,87 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         myMechanicalBlock.mechanicalOnload();
     }
 
+    public int getRotationDirection() {
+        Direction facing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+        return (facing == Direction.NORTH || facing == Direction.EAST) ? -1 : 1;
+    }
+
+    // normalize rotation, 0° when fully extended
+    public double getRotationProgress() {
+        return (getRotationDirection() * myMechanicalBlock.currentRotation + 540) % 360;
+    }
+
+    public IFluidHandler getFluidHandler(Direction face) {
+        if (face == Direction.UP && getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED))
+            return inputTank;
+        return null;
+    }
+
+    public void transferFromInput(FluidTank target) {
+        FluidStack canExtract = inputTank.drain(inputTank.getFluidAmount(), IFluidHandler.FluidAction.SIMULATE);
+        if (!canExtract.isEmpty()) {
+            int canFill = target.fill(canExtract, IFluidHandler.FluidAction.SIMULATE);
+            if (canFill > 0) {
+                target.fill(inputTank.drain(canFill, IFluidHandler.FluidAction.EXECUTE), IFluidHandler.FluidAction.EXECUTE);
+            }
+        }
+    }
+
     public void tick() {
         myMechanicalBlock.mechanicalTick();
+        if (!level.isClientSide) {
+            guiHandler.serverTick();
+            double rotation = getRotationProgress();
+            double rotationRad = rotation / 180 * Math.PI;
+
+            double capacityMultiplier = 200000;
+            double forceMultiplier = 200;
+
+            frontTank.setCapacity((int) ((1.1 + Math.cos(rotationRad + Math.PI)) * capacityMultiplier));
+            backTank.setCapacity((int) ((1.1 + Math.cos(rotationRad)) * capacityMultiplier));
+
+            if (rotation > 352.5 || rotation < 137.5) {
+                // front steam inlet open
+                transferFromInput(frontTank);
+            }
+            if (rotation > 155 && rotationRad < 335) {
+                // front steam outlet open
+                frontTank.drain(frontTank.getFluidAmount(), IFluidHandler.FluidAction.EXECUTE);
+            }
+
+            if (rotation > 172.5 && rotation < 317.5) {
+                // back steam inlet open
+                transferFromInput(backTank);
+            }
+            if (rotation > 335 || rotation < 115) {
+                // back steam outlet open
+                backTank.drain(backTank.getFluidAmount(), IFluidHandler.FluidAction.EXECUTE);
+            }
+
+            double pressureDiff = (double) frontTank.getFluidAmount() / frontTank.getCapacity() - (double) backTank.getFluidAmount() / backTank.getCapacity();
+            currentForce = Math.sin(rotationRad) * forceMultiplier * pressureDiff;
+        }
+    }
+
+    @Override
+    public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hitResult) {
+        if (player instanceof ServerPlayer serverPlayer)
+            guiHandler.signalOpenGui(serverPlayer, 80, 80, true);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
     public void readServer(CompoundTag compoundTag, ServerPlayer serverPlayer) {
+        super.readServer(compoundTag, serverPlayer);
         myMechanicalBlock.mechanicalReadServer(compoundTag, serverPlayer);
+        guiHandler.readServer(compoundTag);
     }
 
     @Override
     public void readClient(CompoundTag compoundTag) {
+        super.readClient(compoundTag);
         myMechanicalBlock.mechanicalReadClient(compoundTag);
+        guiHandler.readClient(compoundTag);
     }
 
     @Override

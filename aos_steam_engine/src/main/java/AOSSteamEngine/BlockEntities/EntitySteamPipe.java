@@ -2,6 +2,7 @@ package AOSSteamEngine.BlockEntities;
 
 import AOSSteamEngine.Config;
 import AOSSteamEngine.Registry;
+import AOSSteamEngine.Utils;
 import BetterPipes.PipeBase.EntityPipe;
 import BetterPipes.PipeBase.PipeConnection;
 import net.minecraft.core.BlockPos;
@@ -20,7 +21,7 @@ public class EntitySteamPipe extends EntityPipe {
 
         // reinit connection tanks to only accept steam fluid
         for(Direction i : Direction.values()) {
-            this.connections.get(i).tank = new FluidTank(Config.INSTANCE.pipeCapacity / 2, (stack) -> stack.is(Registry.STEAM.get())) {
+            this.connections.get(i).tank = new FluidTank(Config.INSTANCE.pipeCapacity / 2, Utils::isSteam) {
                 protected void onContentsChanged() {
                     connections.get(i).parent.setChanged(); // long for this...
                 }

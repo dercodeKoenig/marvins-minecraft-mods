@@ -53,6 +53,7 @@ public class Main {
     public void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registry.ENTITY_BOILER_TANK.get(), (tank, direction) -> tank.getFluidHandler(direction));
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registry.ENTITY_STEAM_PIPE.get(), (tile, side) -> tile.getFluidHandler(side));
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registry.ENTITY_STEAM_ENGINE.get(), (tile, side) -> tile.getFluidHandler(side));
     }
 
     public void onClientSetup(FMLClientSetupEvent event) {
