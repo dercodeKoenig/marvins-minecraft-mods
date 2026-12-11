@@ -3,7 +3,7 @@
   "textures": {
     "0": "age_of_steam:block/andesite_casing",
     "1": "age_of_steam:block/gearbox2_closed",
-    "2": "age_of_steam:block/andesite_casing_horizontal_support",
+    "2": "age_of_steam:block/andesite_casing1",
     "particle": "age_of_steam:block/andesite_casing"
   },
   "elements": [

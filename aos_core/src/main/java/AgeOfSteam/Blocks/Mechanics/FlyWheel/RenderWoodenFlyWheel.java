@@ -8,8 +8,8 @@ public class RenderWoodenFlyWheel extends RenderFlyWheelBase {
     public RenderWoodenFlyWheel(BlockEntityRendererProvider.Context c) {
         super(c,
                 ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/block/planks.png"),
-                ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/axle.obj"),
-                ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/flywheel.obj")
+                ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/flywheel.obj"),
+                ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/axle.obj")
         );
     }
 }
