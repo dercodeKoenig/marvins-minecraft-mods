@@ -39,7 +39,6 @@ public abstract class BlockTJunctionBase extends Block implements EntityBlock, I
 
     public static EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
     public static EnumProperty<Direction> FACING = BlockStateProperties.FACING;
-    ;
 
     public static Map<Direction, BooleanProperty> solidBlockConnections = new HashMap<>();
 
@@ -50,6 +49,8 @@ public abstract class BlockTJunctionBase extends Block implements EntityBlock, I
             solidBlockConnections.put(i, BooleanProperty.create("solid_conn_" + i.getName()));
         }
     }
+
+    VoxelShape shape = Shapes.create(1f / 16, 1f / 16, 1f / 16, 15f / 16, 15f / 16, 15f / 16);
 
     public BlockTJunctionBase() {
         super(Properties.of().noOcclusion().strength(1.0f));
@@ -75,7 +76,7 @@ public abstract class BlockTJunctionBase extends Block implements EntityBlock, I
     }
 
     @Override
-    public InteractionResult onHammer(ItemStack hammer, Level level, BlockPos pos,BlockState state, Player player, InteractionHand hand) {
+    public InteractionResult onHammer(ItemStack hammer, Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand) {
         BlockEntity tile = level.getBlockEntity(pos);
         if (tile instanceof EntityTJunctionBase tj) {
             if (player.isShiftKeyDown()) {
@@ -133,7 +134,6 @@ public abstract class BlockTJunctionBase extends Block implements EntityBlock, I
         super.setPlacedBy(level, pos, state, placer, stack); // Call the super method for any additional behavior
     }
 
-
     @Override
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
 
@@ -150,10 +150,8 @@ public abstract class BlockTJunctionBase extends Block implements EntityBlock, I
         return EntityTJunctionBase::tick;
     }
 
-    VoxelShape notFullBlock = Shapes.create(0.01, 0.01, 0.01, 0.99, 0.99, 0.99);
-
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return notFullBlock;
+        return shape;
     }
 
     protected boolean isPathfindable(BlockState state, PathComputationType pathComputationType) {

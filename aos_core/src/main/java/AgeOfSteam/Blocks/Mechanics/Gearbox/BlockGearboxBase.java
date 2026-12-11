@@ -87,9 +87,9 @@ public abstract class BlockGearboxBase extends Block implements EntityBlock {
         return EntityGearboxBase::tick;
     }
 
-    VoxelShape notFullBlock = Shapes.create(0.01,0.01,0.01,0.99,0.99,0.99);
+    VoxelShape shape = Shapes.create(1f / 16, 1f / 16, 1f / 16, 15f / 16, 15f / 16, 15f / 16);
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return notFullBlock;
+        return shape;
     }
     protected boolean isPathfindable(BlockState state, PathComputationType pathComputationType) {
         return false;

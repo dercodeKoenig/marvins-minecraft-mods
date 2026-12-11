@@ -35,9 +35,11 @@ public abstract class BlockDistributorGearboxbase extends Block implements Entit
 
     static {
         for (Direction i : Direction.values()) {
-            solidBlockConnections.put(i, BooleanProperty.create("solid_conn_"+i.getName()));
+            solidBlockConnections.put(i, BooleanProperty.create("solid_conn_" + i.getName()));
         }
     }
+
+    VoxelShape shape = Shapes.create(1f / 16, 1f / 16, 1f / 16, 15f / 16, 15f / 16, 15f / 16);
 
     public BlockDistributorGearboxbase() {
         super(BlockBehaviour.Properties.of().noOcclusion().strength(1.0f));
@@ -63,28 +65,27 @@ public abstract class BlockDistributorGearboxbase extends Block implements Entit
         if (placer != null) {
             Vec3 lookVec = placer.getLookAngle();
             Direction.Axis newAxis = Direction.Axis.Y;
-            
+
             if (Math.abs(lookVec.y) > 0.8) {
-                if(Math.abs(lookVec.x) > Math.abs(lookVec.z))
+                if (Math.abs(lookVec.x) > Math.abs(lookVec.z))
                     newAxis = Direction.Axis.X; // Dominant X-axis
-                if(Math.abs(lookVec.x) < Math.abs(lookVec.z))
+                if (Math.abs(lookVec.x) < Math.abs(lookVec.z))
                     newAxis = Direction.Axis.Z; // Dominant Z-axis
             }
 
             state = state.setValue(ROTATION_AXIS, newAxis);
-            level.setBlock(pos, updateFromNeighbourShapes(state, level, pos),3) ;
+            level.setBlock(pos, updateFromNeighbourShapes(state, level, pos), 3);
         }
 
         super.setPlacedBy(level, pos, state, placer, stack); // Call the super method for any additional behavior
     }
 
-
     @Override
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
 
-        if(neighborState.isSolidRender(level, neighborPos)){
+        if (neighborState.isSolidRender(level, neighborPos)) {
             state = state.setValue(solidBlockConnections.get(direction), true);
-        }else{
+        } else {
             state = state.setValue(solidBlockConnections.get(direction), false);
         }
         return state;
@@ -95,11 +96,10 @@ public abstract class BlockDistributorGearboxbase extends Block implements Entit
         return EntityDistributorGearboxBase::tick;
     }
 
-
-    VoxelShape notFullBlock = Shapes.create(0.01,0.01,0.01,0.99,0.99,0.99);
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return notFullBlock;
+        return shape;
     }
+
     protected boolean isPathfindable(BlockState state, PathComputationType pathComputationType) {
         return false;
     }
