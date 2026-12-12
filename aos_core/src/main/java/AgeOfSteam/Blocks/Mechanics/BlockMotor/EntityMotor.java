@@ -533,6 +533,8 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
 
     @Override
     public boolean canReceive() {
+        if (!level.hasNeighborSignal(getBlockPos()))
+            return false; // do not receive when in generator mode. BE logic should bypass this and set energy directly
         return energyStorage.canReceive();
     }
 }
