@@ -113,9 +113,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
     // ------------------------------------------------------------------ visuals
 
     private int sentHeatLevel;
-    private int sentRpmLevel;
     private int clientHeatLevel;
-    private int clientRpmLevel;
 
     public VertexBuffer vertexBuffer;
     public MeshData mesh;
@@ -229,6 +227,11 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
     public void onLoad() {
         super.onLoad();
         myMechanicalBlock.mechanicalOnload();
+        if(level.isClientSide){
+            CompoundTag info = new CompoundTag();
+            info.put("client_onLoad", new CompoundTag());
+            PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(this, info));
+        }
     }
 
     // ------------------------------------------------------------------ ticking
@@ -324,7 +327,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
     private void pushEnergyToNeighbors() {
         for (Direction direction : Direction.allShuffled(level.random)) {
             if (getEnergyStored() <= 0) return;
-            IEnergyStorage neighbor = level.getCapability(Capabilities.EnergyStorage.BLOCK, getBlockPos().relative(direction), null);
+            IEnergyStorage neighbor = level.getCapability(Capabilities.EnergyStorage.BLOCK, getBlockPos().relative(direction), direction.getOpposite());
             if (neighbor != null) {
                 extractEnergy(neighbor.receiveEnergy(getEnergyStored(), false), false);
             }
@@ -351,10 +354,6 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
 
     private int heatLevel() {
         return (int) Math.round(heatFraction() * 10);
-    }
-
-    private int rpmLevel() {
-        return (int) Math.round(currentRpm() / MAX_RPM * 10);
     }
 
     private boolean explodeIfOverLimit() {
@@ -406,10 +405,11 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
                     pos.getCenter().x + x, pos.getCenter().y + 0.5 + y, pos.getCenter().z + z, x, y, z);
         }
 
+        // the client knows the shaft speed itself, no sync needed
         double relativeSpeed = currentRpm() / MAX_RPM;
         if (relativeSpeed > 0.5 && level.getGameTime() % 5 == 0) {
             level.playSound(ClientUtils.getLocalPlayer(), pos, SOUND_MOTOR.get(), SoundSource.BLOCKS,
-                    (float) Math.max(0, relativeSpeed-0.5) * 2, (float) (relativeSpeed - 0.5) * 4f);
+                    (float) (relativeSpeed - 0.5) * 2, (float) (relativeSpeed - 0.5) * 5f);
         }
     }
 
@@ -417,37 +417,19 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
 
     private CompoundTag writeVisuals(CompoundTag tag) {
         tag.putInt("heatLvl", heatLevel());
-        tag.putInt("rpmLvl", rpmLevel());
         return tag;
     }
 
     private void readVisuals(CompoundTag tag) {
         if (tag.contains("heatLvl")) clientHeatLevel = tag.getInt("heatLvl");
-        if (tag.contains("rpmLvl")) clientRpmLevel = tag.getInt("rpmLvl");
     }
 
-    /** Sent only when a level changes, so traffic stays low. */
     private void syncVisualsIfChanged() {
         int heat = heatLevel();
-        int rpm = rpmLevel();
-        if (heat == sentHeatLevel && rpm == sentRpmLevel) return;
+        if (heat == sentHeatLevel) return;
 
         sentHeatLevel = heat;
-        sentRpmLevel = rpm;
-        PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()),
-                PacketBlockEntity.getBlockEntityPacket(this, writeVisuals(new CompoundTag())));
-    }
-
-    /** Initial values travel with the chunk data, no request packet needed. */
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return writeVisuals(super.getUpdateTag(registries));
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        // no super call: it would run loadAdditional on this partial tag
-        readVisuals(tag);
+        PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, writeVisuals(new CompoundTag())));
     }
 
     @Override
@@ -461,15 +443,18 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
     public void readServer(CompoundTag tag, ServerPlayer p) {
         myMechanicalBlock.mechanicalReadServer(tag, p);
         guiHandler.readServer(tag);
+        if (tag.contains("client_onLoad"))
+            PacketDistributor.sendToPlayer(p, PacketBlockEntity.getBlockEntityPacket(this, writeVisuals(new CompoundTag())));
 
-        if (!tag.contains("guiButtonClick")) return;
-        int id = tag.getInt("guiButtonClick");
-        if (id == 7) rfPerTick += rfPerTick >= 10 ? 10 : 1;
-        if (id == 8) rfPerTick -= rfPerTick >= 20 ? 10 : 1;
-        if (id == 11) directionMultiplier = -directionMultiplier;
-        rfPerTick = Math.max(1, rfPerTick);
-        refreshControls();
-        setChanged();
+        if (tag.contains("guiButtonClick")) {
+            int id = tag.getInt("guiButtonClick");
+            if (id == 7) rfPerTick += rfPerTick >= 10 ? 10 : 1;
+            if (id == 8) rfPerTick -= rfPerTick >= 20 ? 10 : 1;
+            if (id == 11) directionMultiplier = -directionMultiplier;
+            rfPerTick = Math.max(1, rfPerTick);
+            refreshControls();
+            setChanged();
+        }
     }
 
     // ------------------------------------------------------------------ saving
