@@ -34,7 +34,7 @@ public abstract class RenderDistributorGearboxBase implements BlockEntityRendere
         super();
         this.tex = texture;
         try {
-            model = new WavefrontObject(ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/distributor_gearbox.obj"));
+            model = new WavefrontObject(ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/distributor_gear.obj"));
         } catch (ModelFormatException ex) {
             throw new RuntimeException(ex);
         }
@@ -48,7 +48,7 @@ public abstract class RenderDistributorGearboxBase implements BlockEntityRendere
 
             ByteBufferBuilder byteBuffer = new ByteBufferBuilder(1024);
             BufferBuilder b = new BufferBuilder(byteBuffer, VertexFormat.Mode.TRIANGLES, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
-            for (Face i : model.groupObjects.get("Cube").faces) {
+            for (Face i : model.groupObjects.get("gear1").faces) {
                 i.addFaceForRender(new PoseStack(), b, packedLight, 0, 0xffffffff);
             }
             tile.mesh = b.build();

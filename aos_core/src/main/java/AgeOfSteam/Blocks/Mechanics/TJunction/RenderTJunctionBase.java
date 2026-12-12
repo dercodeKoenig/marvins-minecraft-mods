@@ -1,6 +1,5 @@
 package AgeOfSteam.Blocks.Mechanics.TJunction;
 
-import ARLib.mixins.ShaderInstanceMixin;
 import ARLib.obj.Face;
 import ARLib.obj.ModelFormatException;
 import ARLib.obj.WavefrontObject;
@@ -18,7 +17,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -35,7 +33,7 @@ public abstract class RenderTJunctionBase implements BlockEntityRenderer<EntityT
         super();
         this.tex = texture;
         try {
-            model = new WavefrontObject(ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/t_junction.obj"));
+            model = new WavefrontObject(ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/distributor_gear.obj"));
         } catch (ModelFormatException ex) {
             throw new RuntimeException(ex);
         }
@@ -48,14 +46,14 @@ public abstract class RenderTJunctionBase implements BlockEntityRenderer<EntityT
         if (tile.lastLight != packedLight) {
             tile.lastLight = packedLight;
 
-            ByteBufferBuilder byteBuffer = new ByteBufferBuilder(2048);
+            ByteBufferBuilder byteBuffer = new ByteBufferBuilder(1024);
             BufferBuilder b = new BufferBuilder(byteBuffer, VertexFormat.Mode.TRIANGLES, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
             for (Face i : model.groupObjects.get("gear2").faces) {
                 i.addFaceForRender(new PoseStack(), b, packedLight, 0, 0xffffffff);
             }
-            tile.mesh2 = b.build();
+            tile.gear2 = b.build();
             tile.vertexBuffer2.bind();
-            tile.vertexBuffer2.upload(tile.mesh2);
+            tile.vertexBuffer2.upload(tile.gear2);
             byteBuffer.close();
 
             byteBuffer = new ByteBufferBuilder(1024);
@@ -63,14 +61,13 @@ public abstract class RenderTJunctionBase implements BlockEntityRenderer<EntityT
             for (Face i : model.groupObjects.get("gear1").faces) {
                 i.addFaceForRender(new PoseStack(), b, packedLight, 0, 0xffffffff);
             }
-            tile.mesh = b.build();
+            tile.gear = b.build();
             tile.vertexBuffer.bind();
-            tile.vertexBuffer.upload(tile.mesh);
+            tile.vertexBuffer.upload(tile.gear);
             byteBuffer.close();
         }
 
         BlockState myState = tile.getBlockState();
-        if (!(myState.getBlock() instanceof BlockTJunctionBase)) return;
         Direction.Axis axis = myState.getValue(BlockTJunctionBase.AXIS);
         Direction facing = myState.getValue(BlockTJunctionBase.FACING);
 
@@ -81,6 +78,7 @@ public abstract class RenderTJunctionBase implements BlockEntityRenderer<EntityT
         RenderSystem.setShaderTexture(0, tex);
 
         ShaderInstance shader = RenderSystem.getShader();
+        Uniform NormalMat = shader.getUniform("NormalMat");
 
         boolean isInverted = myState.getValue(BlockTJunctionBase.INVERTED);
         float inversionMultiplier = isInverted ? -1f : 1f;
@@ -117,8 +115,7 @@ public abstract class RenderTJunctionBase implements BlockEntityRenderer<EntityT
         modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg(0f, 0f, 1f, (float) (inversionMultiplier * 14.7f + (tile.myMechanicalBlock.currentRotation * rotationMultiplier + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick * rotationMultiplier))));
 
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(modelMat2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        Uniform NormalMat = shader.getUniform("NormalMat");
-        if(NormalMat != null)
+        if (NormalMat != null)
             NormalMat.set(Static.getNormalMat(modelMat2));
         shader.apply();
 
@@ -127,31 +124,25 @@ public abstract class RenderTJunctionBase implements BlockEntityRenderer<EntityT
 
 
         modelMat2 = new Matrix4f(modelMat);
-        if (axis == Direction.Axis.Z) {
-        }
         if (axis == Direction.Axis.X) {
             modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg(0f, 1f, 0f, 90f));
         }
-        if (axis != Direction.Axis.Y) {
-            if (isInverted)
-                modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg(0f, 1f, 0f, 180f));
+        if (axis != Direction.Axis.Y && isInverted) {
+            modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg(0f, 1f, 0f, 180f));
         }
 
         modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg(0f, 0f, 1f, inversionMultiplier * (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
 
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(modelMat2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        NormalMat = shader.getUniform("NormalMat");
-        if(NormalMat != null)
+        if (NormalMat != null)
             NormalMat.set(Static.getNormalMat(modelMat2));
         shader.apply();
 
         tile.vertexBuffer2.bind();
         tile.vertexBuffer2.draw();
 
-
-        VertexBuffer.unbind();
-
         shader.clear();
+        VertexBuffer.unbind();
 
         LIGHTMAP.clearRenderState();
         LEQUAL_DEPTH_TEST.clearRenderState();

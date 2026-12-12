@@ -26,9 +26,9 @@ import java.util.Map;
 public abstract class EntityTJunctionBase extends BlockEntity implements IMechanicalBlockProvider, INetworkTagReceiver {
 
     public VertexBuffer vertexBuffer;
-    public MeshData mesh;
-    public     VertexBuffer vertexBuffer2;
-    public MeshData mesh2;
+    public MeshData gear;
+    public VertexBuffer vertexBuffer2;
+    public MeshData gear2;
     public int lastLight = -1;
 
     double myInertia;
@@ -63,53 +63,69 @@ public abstract class EntityTJunctionBase extends BlockEntity implements IMechan
 
             if (myState.getBlock() instanceof BlockTJunctionBase) {
                 Direction.Axis myAxis = myState.getValue(BlockTJunctionBase.AXIS);
-                if(myAxis == receivingFace.getAxis()){
+                if (myAxis == receivingFace.getAxis()) {
                     return 1;
                 }
             }
 
-            double inversionMultiplier =myState.getValue(BlockTJunctionBase.INVERTED) ? -1:1;
-            if(receivingFace == myState.getValue(BlockTJunctionBase.FACING)){
-                if(receivingFace.getAxisDirection() == Direction.AxisDirection.NEGATIVE)
-                    return -1*inversionMultiplier;
+            double inversionMultiplier = myState.getValue(BlockTJunctionBase.INVERTED) ? -1 : 1;
+            if (receivingFace == myState.getValue(BlockTJunctionBase.FACING)) {
+                if (receivingFace.getAxisDirection() == Direction.AxisDirection.NEGATIVE)
+                    return -1 * inversionMultiplier;
                 else
-                    return 1*inversionMultiplier;
+                    return 1 * inversionMultiplier;
             }
             return 1;
         }
 
-        double getRotationOffsetForFace(Direction face){
+        double getRotationOffsetForFace(Direction face) {
 
-            if(face == null)return 0;
+            if (face == null) return 0;
 
             BlockState myState = getBlockState();
-            if(myState.getValue(BlockTJunctionBase.FACING) == face) {
-                    return 14.7f;
+            if (myState.getValue(BlockTJunctionBase.FACING) == face) {
+                return 14.7f;
             }
 
             return 0;
         }
 
         @Override
-        public void propagateResetRotation(double rotation,Direction receivingFace, HashSet<AbstractMechanicalBlock> workedPositions) {
+        public void propagateResetRotation(double rotation, Direction receivingFace, HashSet<AbstractMechanicalBlock> workedPositions) {
             if (!workedPositions.contains(this)) {
                 workedPositions.add(this);
                 Map<Direction, AbstractMechanicalBlock> connections = me.getConnectedParts(me, this);
 
                 if (receivingFace != null) {
-                    rotation +=getRotationOffsetForFace(receivingFace) * getRotationMultiplierToInside(receivingFace);
+                    rotation += getRotationOffsetForFace(receivingFace) * getRotationMultiplierToInside(receivingFace);
                     rotation *= getRotationMultiplierToInside(receivingFace);
                 }
 
                 currentRotation = rotation;
 
                 for (Direction i : connections.keySet()) {
-                    double rotationToOutside = (-getRotationOffsetForFace(i)+currentRotation) * getRotationMultiplierToOutside(i);
+                    double rotationToOutside = (-getRotationOffsetForFace(i) + currentRotation) * getRotationMultiplierToOutside(i);
                     connections.get(i).propagateResetRotation(rotationToOutside, i.getOpposite(), workedPositions);
                 }
             }
         }
     };
+
+    public EntityTJunctionBase(BlockEntityType type, BlockPos pos, BlockState blockState) {
+        super(type, pos, blockState);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            RenderSystem.recordRenderCall(() -> {
+                vertexBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+                vertexBuffer2 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+                VertexBufferCleaner.register(this, vertexBuffer);
+                VertexBufferCleaner.register(this, vertexBuffer2);
+            });
+        }
+    }
+
+    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
+        ((EntityTJunctionBase) t).tick();
+    }
 
     @Override
     public BlockEntity getBlockEntity() {
@@ -122,11 +138,9 @@ public abstract class EntityTJunctionBase extends BlockEntity implements IMechan
         myMechanicalBlock.mechanicalOnload();
     }
 
-
     public void tick() {
         myMechanicalBlock.mechanicalTick();
     }
-
 
     @Override
     public void readClient(CompoundTag tag) {
@@ -135,7 +149,7 @@ public abstract class EntityTJunctionBase extends BlockEntity implements IMechan
 
     @Override
     public void readServer(CompoundTag tag, ServerPlayer p) {
-        myMechanicalBlock.mechanicalReadServer(tag,p);
+        myMechanicalBlock.mechanicalReadServer(tag, p);
     }
 
     @Override
@@ -150,29 +164,11 @@ public abstract class EntityTJunctionBase extends BlockEntity implements IMechan
         myMechanicalBlock.mechanicalSaveAdditional(tag, registries);
     }
 
-
-    public EntityTJunctionBase(BlockEntityType type, BlockPos pos, BlockState blockState) {
-        super(type, pos, blockState);
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            RenderSystem.recordRenderCall(() -> {
-                vertexBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer2 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                VertexBufferCleaner.register(this, vertexBuffer);
-                VertexBufferCleaner.register(this, vertexBuffer2);
-            });
-        }
-    }
-
     @Override
     public AbstractMechanicalBlock getMechanicalBlock(Direction side) {
         BlockState myState = getBlockState();
         if (side.getAxis() == myState.getValue(BlockTJunctionBase.AXIS) || side == myState.getValue(BlockTJunctionBase.FACING))
             return myMechanicalBlock;
         return null;
-    }
-
-
-    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
-        ((EntityTJunctionBase) t).tick();
     }
 }

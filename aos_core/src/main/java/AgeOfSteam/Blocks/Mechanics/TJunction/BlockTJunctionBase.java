@@ -115,16 +115,12 @@ public abstract class BlockTJunctionBase extends Block implements EntityBlock, I
             Direction.Axis newAxis = Direction.Axis.X;
             Direction newFacing = placer.getDirection().getOpposite();
 
-            //if (Math.abs(lookVec.y) < 0.8) { // maybe later....
             if (Math.abs(lookVec.x) > Math.abs(lookVec.z)) {
                 newAxis = Direction.Axis.Z; // Dominant X-axis
             }
             if (Math.abs(lookVec.x) < Math.abs(lookVec.z)) {
                 newAxis = Direction.Axis.X; // Dominant Z-axis
             }
-            //}else{
-            //newAxis = Direction.Axis.Y;
-            //}
 
             state = state.setValue(AXIS, newAxis);
             state = state.setValue(FACING, newFacing);
@@ -136,7 +132,6 @@ public abstract class BlockTJunctionBase extends Block implements EntityBlock, I
 
     @Override
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-
         if (neighborState.isSolidRender(level, neighborPos)) {
             state = state.setValue(solidBlockConnections.get(direction), true);
         } else {
