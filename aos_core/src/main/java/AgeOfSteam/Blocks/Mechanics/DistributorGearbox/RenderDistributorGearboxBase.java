@@ -58,7 +58,6 @@ public abstract class RenderDistributorGearboxBase implements BlockEntityRendere
         }
 
         BlockState myState = tile.getBlockState();
-        if (!(myState.getBlock() instanceof BlockDistributorGearboxbase)) return;
         Direction.Axis normalAxis = myState.getValue(BlockDistributorGearboxbase.ROTATION_AXIS);
 
         Matrix4f modelMat = new Matrix4f();
@@ -81,7 +80,6 @@ public abstract class RenderDistributorGearboxBase implements BlockEntityRendere
         RenderSystem.setShaderTexture(0, tex);
 
         ShaderInstance shader = RenderSystem.getShader();
-        Uniform NormalMat = shader.getUniform("NormalMat");
 
         tile.vertexBuffer.bind();
 
@@ -92,19 +90,19 @@ public abstract class RenderDistributorGearboxBase implements BlockEntityRendere
             if (i == 0)
                 modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 0, 1.0f, (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
             if (i == 1)
-                modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 0, 1.0f, 14.7f - (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
+                modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 0, 1.0f, 15f - (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
             if (i == 2)
                 modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 0, 1.0f, (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
             if (i == 3)
-                modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 0, 1.0f, 14.7f - (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
+                modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 0, 1.0f, 15f - (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
 
-            shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES,new Matrix4f(RenderSystem.getModelViewMatrix()).mul(modelMat2) , RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-            if(NormalMat != null)
+            shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(modelMat2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
+            Uniform NormalMat = shader.getUniform("NormalMat");
+            if (NormalMat != null)
                 NormalMat.set(Static.getNormalMat(modelMat2));
             shader.apply();
             tile.vertexBuffer.draw();
         }
-
 
         shader.clear();
         VertexBuffer.unbind();
