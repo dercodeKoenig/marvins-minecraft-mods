@@ -59,7 +59,7 @@ import static AgeOfSteam.Static.*;
  * Heating is a separate penalty. It is NOT subtracted from the RF or torque,
  * so energy is not strictly conserved once heat is counted.
  */
-public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider, INetworkTagReceiver, IEnergyStorage {
+public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider, INetworkTagReceiver {
 
     // ------------------------------------------------------------------ tuning
 
@@ -89,10 +89,10 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
 
     // ------------------------------------------------------------------ saved state
 
-    int rfPerTick = 100;
-    int directionMultiplier = 1;
-    double currentHeat = AMBIENT_HEAT;
-    final BlockEntityBattery energyStorage;
+    public int rfPerTick = 100;
+    public int directionMultiplier = 1;
+    public double currentHeat = AMBIENT_HEAT;
+    public BlockEntityBattery energyStorage;
 
     // ------------------------------------------------------------------ per-tick results (server)
 
@@ -164,7 +164,15 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
 
     public EntityMotor(BlockPos pos, BlockState blockState) {
         super(ENTITY_MOTOR.get(), pos, blockState);
-        energyStorage = new BlockEntityBattery(this, 10000);
+        energyStorage = new BlockEntityBattery(this, 10000) {
+            @Override
+            public boolean canReceive() {
+                if (!level.hasNeighborSignal(getBlockPos()))
+                    return false; // do not receive when in generator mode. BE logic should bypass this and set energy directly
+                return super.canReceive();
+            }
+
+        };
         buildGui();
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
@@ -276,7 +284,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
     }
 
     private void runMotor() {
-        int consumed = Math.min(getEnergyStored(), rfPerTick);
+        int consumed = Math.min(energyStorage.getEnergyStored(), rfPerTick);
         if (consumed <= 0) return; // no power: spin freely
 
         double facing = getBlockState().getValue(BlockMotor.FACING).getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : -1;
@@ -289,7 +297,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
         double torque = baseTorque * multiplier;
 
         currentForceProduced = torque * pushDirection;
-        energyStorage.setEnergy(getEnergyStored() - consumed);
+        energyStorage.setEnergy(energyStorage.getEnergyStored() - consumed);
 
         displayTorque = torque;
         heatingTorque = baseTorque;
@@ -307,11 +315,11 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
         double availableRf = fullBrake * speed / Config.INSTANCE.motor_rf_multiplier;
         if (!(availableRf > 0) || Double.isInfinite(availableRf)) return;
 
-        int freeCapacity = getMaxEnergyStored() - getEnergyStored();
+        int freeCapacity = energyStorage.getMaxEnergyStored() - energyStorage.getEnergyStored();
         double exactRf = Math.min(availableRf + rfRemainder, freeCapacity);
         generatedRfPerTick = (int) exactRf;
         rfRemainder = exactRf - generatedRfPerTick;
-        energyStorage.setEnergy(getEnergyStored() + generatedRfPerTick);
+        energyStorage.setEnergy(energyStorage.getEnergyStored() + generatedRfPerTick);
 
         // only brake as much as the buffer can take
         double brake = fullBrake * Math.min(1, freeCapacity / availableRf);
@@ -326,10 +334,10 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
 
     private void pushEnergyToNeighbors() {
         for (Direction direction : Direction.allShuffled(level.random)) {
-            if (getEnergyStored() <= 0) return;
+            if (energyStorage.getEnergyStored() <= 0) return;
             IEnergyStorage neighbor = level.getCapability(Capabilities.EnergyStorage.BLOCK, getBlockPos().relative(direction), direction.getOpposite());
             if (neighbor != null) {
-                extractEnergy(neighbor.receiveEnergy(getEnergyStored(), false), false);
+                energyStorage.extractEnergy(neighbor.receiveEnergy(energyStorage.getEnergyStored(), false), false);
             }
         }
     }
@@ -477,7 +485,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
         tag.putInt("direction", directionMultiplier);
         tag.putInt("rfpt", rfPerTick);
         tag.putDouble("heat", currentHeat);
-        tag.putInt("energy", getEnergyStored());
+        tag.putInt("energy", energyStorage.getEnergyStored());
     }
 
     // ------------------------------------------------------------------ helpers and interfaces
@@ -504,37 +512,5 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
             return myMechanicalBlock;
         }
         return null;
-    }
-
-    @Override
-    public int receiveEnergy(int i, boolean b) {
-        return energyStorage.receiveEnergy(i, b);
-    }
-
-    @Override
-    public int extractEnergy(int i, boolean b) {
-        return energyStorage.extractEnergy(i, b);
-    }
-
-    @Override
-    public int getEnergyStored() {
-        return energyStorage.getEnergyStored();
-    }
-
-    @Override
-    public int getMaxEnergyStored() {
-        return energyStorage.getMaxEnergyStored();
-    }
-
-    @Override
-    public boolean canExtract() {
-        return energyStorage.canExtract();
-    }
-
-    @Override
-    public boolean canReceive() {
-        if (!level.hasNeighborSignal(getBlockPos()))
-            return false; // do not receive when in generator mode. BE logic should bypass this and set energy directly
-        return energyStorage.canReceive();
     }
 }

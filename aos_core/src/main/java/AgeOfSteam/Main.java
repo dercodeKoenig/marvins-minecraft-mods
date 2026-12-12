@@ -105,6 +105,6 @@ public class Main {
     }
 
     private void RegisterCapabilities(RegisterCapabilitiesEvent e) {
-        e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ENTITY_MOTOR.get(), (x, y) -> (x));
+        e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ENTITY_MOTOR.get(), (x, y) -> (x.energyStorage));
     }
 }
