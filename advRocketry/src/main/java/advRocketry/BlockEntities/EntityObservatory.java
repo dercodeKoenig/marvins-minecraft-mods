@@ -8,6 +8,7 @@ import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.modules.*;
 import ARLib.multiblockCore.BlockMultiblockMaster;
 import ARLib.network.PacketBlockEntity;
+import AgeOfSteam.Registry;
 import advRocketry.Blocks.Observatory;
 import advRocketry.Config;
 import advRocketry.Data.DataTypes;
@@ -47,6 +48,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
@@ -105,7 +107,10 @@ public class EntityObservatory extends EntityMultiblockMachineMasterWithData {
         charMapping.put('t', List.of(advRocketry.Registry.Blocks.STRUCTURE_TOWER.get()));
         charMapping.put('g', List.of(Blocks.GLASS));
         charMapping.put('a', List.of(Blocks.AIR));
-        charMapping.put('m', List.of(ARLibRegistry.BLOCK_MOTOR.get()));
+        if(FMLLoader.getLoadingModList().getMods().stream().anyMatch((info) -> info.getNamespace().equals("age_of_steam")))
+            charMapping.put('m', List.of(Registry.MOTOR.get()));
+        else
+            charMapping.put('m', List.of(Blocks.PISTON));
         charMapping.put('*', List.of(
                 ARLibRegistry.BLOCK_STRUCTURE.get(),
                 ARLibRegistry.BLOCK_ITEM_INPUT_BLOCK.get(),

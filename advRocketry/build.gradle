@@ -116,8 +116,6 @@ configurations {
 
 dependencies {
 
-    implementation fileTree(dir: '../libs', include: ['*.jar'])
-
     implementation "curse.maven:dynamicdimension-ar-edition-1469680:7707789"
     implementation "curse.maven:badpackets-615134:6067146" // for DynamicDimension
 
@@ -127,9 +125,10 @@ dependencies {
     implementation "curse.maven:terrablender-neoforge-940057:6054947"
     implementation "curse.maven:glitchcore-955399:5660740"
 
-    //implementation "curse.maven:distant-horizons-508933:6791190" // appears to crash in dynamicdimensions
+    implementation "curse.maven:arlib-1038780:10023663"
+    compileOnly "curse.maven:age-of-steam-1157793:7846463" // observatory uses AOS motor if installed
 
-    //implementation("dev.galacticraft:dynamicdimensions-neoforge:0.9.1+34")
+    implementation fileTree(dir: '../libs', include: ['*.jar'])
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
