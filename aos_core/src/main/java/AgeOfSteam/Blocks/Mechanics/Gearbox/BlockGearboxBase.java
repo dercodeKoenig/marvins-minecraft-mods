@@ -28,15 +28,17 @@ import java.util.Map;
 
 public abstract class BlockGearboxBase extends Block implements EntityBlock {
 
-    public static EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;;
+    public static EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    ;
     public static Map<Direction, BooleanProperty> solidBlockConnections = new HashMap<>();
 
     static {
         for (Direction i : Direction.values()) {
-            solidBlockConnections.put(i, BooleanProperty.create("solid_conn_"+i.getName()));
+            solidBlockConnections.put(i, BooleanProperty.create("solid_conn_" + i.getName()));
         }
     }
 
+    VoxelShape shape = Shapes.create(1f / 16, 1f / 16, 1f / 16, 15f / 16, 15f / 16, 15f / 16);
 
     public BlockGearboxBase() {
         super(Properties.of().noOcclusion().strength(1.0f));
@@ -60,37 +62,34 @@ public abstract class BlockGearboxBase extends Block implements EntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         if (placer != null) {
-            if(!placer.isShiftKeyDown())
-                state =  state.setValue(FACING, placer.getDirection());
+            if (!placer.isShiftKeyDown())
+                state = state.setValue(FACING, placer.getDirection().getOpposite());
             else
-                state =  state.setValue(FACING, placer.getDirection().getOpposite());
+                state = state.setValue(FACING, placer.getDirection());
         }
 
-        level.setBlock(pos, updateFromNeighbourShapes(state, level, pos),3) ;
+        level.setBlock(pos, updateFromNeighbourShapes(state, level, pos), 3);
     }
 
     @Override
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-
-        if(neighborState.isSolidRender(level, neighborPos)){
+        if (neighborState.isSolidRender(level, neighborPos)) {
             state = state.setValue(solidBlockConnections.get(direction), true);
-        }else{
+        } else {
             state = state.setValue(solidBlockConnections.get(direction), false);
         }
         return state;
     }
-
-
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return EntityGearboxBase::tick;
     }
 
-    VoxelShape shape = Shapes.create(1f / 16, 1f / 16, 1f / 16, 15f / 16, 15f / 16, 15f / 16);
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shape;
     }
+
     protected boolean isPathfindable(BlockState state, PathComputationType pathComputationType) {
         return false;
     }

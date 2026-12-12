@@ -35,7 +35,7 @@ public abstract class RenderGearboxBase implements BlockEntityRenderer<EntityGea
         super();
         this.tex = texture;
         try {
-            model = new WavefrontObject(ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/gearbox.obj"));
+            model = new WavefrontObject(ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/transmission_gear.obj"));
         } catch (ModelFormatException ex) {
             throw new RuntimeException(ex);
         }
@@ -112,6 +112,7 @@ public abstract class RenderGearboxBase implements BlockEntityRenderer<EntityGea
         RenderSystem.setShaderTexture(0, tex);
 
         ShaderInstance shader = RenderSystem.getShader();
+        Uniform NormalMat = shader.getUniform("NormalMat");
 
         Matrix4f modelMat2 = new Matrix4f(modelMat);
         modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 1, 0f, (float) 0));
@@ -121,8 +122,7 @@ public abstract class RenderGearboxBase implements BlockEntityRenderer<EntityGea
 
 
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(modelMat2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        Uniform NormalMat = shader.getUniform("NormalMat");
-        if(NormalMat != null)
+        if (NormalMat != null)
             NormalMat.set(Static.getNormalMat(modelMat2));
         shader.apply();
 
@@ -137,8 +137,7 @@ public abstract class RenderGearboxBase implements BlockEntityRenderer<EntityGea
                 (float) (facingBasedRotationMultiplier * tile.myMechanicalBlock.getRotationMultiplierToOutside(facing.getOpposite()) * (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick))));
 
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(modelMat2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        NormalMat = shader.getUniform("NormalMat");
-        if(NormalMat != null)
+        if (NormalMat != null)
             NormalMat.set(Static.getNormalMat(modelMat2));
         shader.apply();
 
@@ -155,8 +154,7 @@ public abstract class RenderGearboxBase implements BlockEntityRenderer<EntityGea
                 (float) (facingBasedRotationMultiplier * (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick))));
 
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(modelMat2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        NormalMat = shader.getUniform("NormalMat");
-        if(NormalMat != null)
+        if (NormalMat != null)
             NormalMat.set(Static.getNormalMat(modelMat2));
         shader.apply();
 
@@ -172,8 +170,7 @@ public abstract class RenderGearboxBase implements BlockEntityRenderer<EntityGea
                 (float) (facingBasedRotationMultiplier * (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick))));
 
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(modelMat2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        NormalMat = shader.getUniform("NormalMat");
-        if(NormalMat != null)
+        if (NormalMat != null)
             NormalMat.set(Static.getNormalMat(modelMat2));
         shader.apply();
 
