@@ -29,10 +29,12 @@ public class RenderCrankShaftBase implements BlockEntityRenderer<EntityCrankShaf
 
     WavefrontObject model;
     ResourceLocation tex;
+    String axleKey;
 
-    public RenderCrankShaftBase(BlockEntityRendererProvider.Context c, ResourceLocation texture, ResourceLocation model) {
+    public RenderCrankShaftBase(BlockEntityRendererProvider.Context c, ResourceLocation texture, ResourceLocation model, String axleKey) {
         super();
         this.tex = texture;
+        this.axleKey = axleKey;
         try {
             this.model = new WavefrontObject(model);
         } catch (ModelFormatException ex) {
@@ -47,8 +49,8 @@ public class RenderCrankShaftBase implements BlockEntityRenderer<EntityCrankShaf
         if (tile.lastLight != packedLight) {
             tile.lastLight = packedLight;
             ByteBufferBuilder byteBuffer = new ByteBufferBuilder(1024);
-            BufferBuilder b = new BufferBuilder(byteBuffer, VertexFormat.Mode.TRIANGLES, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
-            for (Face i : model.groupObjects.get("axle").faces) {
+            BufferBuilder b = new BufferBuilder(byteBuffer, VertexFormat.Mode.QUADS, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
+            for (Face i : model.groupObjects.get(axleKey).faces) {
                 i.addFaceForRender(new PoseStack(), b, packedLight, 0, 0xffffffff);
             }
             tile.mesh = b.build();
@@ -58,7 +60,6 @@ public class RenderCrankShaftBase implements BlockEntityRenderer<EntityCrankShaf
         }
 
         BlockState state = tile.getBlockState();
-        if (!(state.getBlock() instanceof BlockCrankShaftBase)) return;
         Direction.Axis facingAxis = state.getValue(BlockCrankShaftBase.ROTATION_AXIS);
 
         Matrix4f modelMat = new Matrix4f();
@@ -75,7 +76,6 @@ public class RenderCrankShaftBase implements BlockEntityRenderer<EntityCrankShaf
         }
 
         modelMat = modelMat.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 0, 1.0f, (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
-        //System.out.println(tile.currentRotation);
 
         RenderSystem.setShader(GameRenderer::getRendertypeEntitySolidShader);
         LIGHTMAP.setupRenderState();
@@ -86,7 +86,7 @@ public class RenderCrankShaftBase implements BlockEntityRenderer<EntityCrankShaf
         ShaderInstance shader = RenderSystem.getShader();
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(modelMat), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
         Uniform NormalMat = shader.getUniform("NormalMat");
-        if(NormalMat != null)
+        if (NormalMat != null)
             NormalMat.set(Static.getNormalMat(modelMat));
         shader.apply();
 
