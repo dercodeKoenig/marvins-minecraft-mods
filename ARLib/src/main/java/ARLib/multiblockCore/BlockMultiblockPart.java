@@ -20,6 +20,8 @@ import static ARLib.multiblockCore.BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED
 
 public class BlockMultiblockPart extends Block {
 
+    // use a map to store positions so subclasses dont need to extend a parent blockentity or implement interface
+    // used to open gui and tell master to rescan when the block is removed
     static final Map<BlockIdentifier, BlockPos> multiblockMasterPositions = new HashMap<>();
 
     public boolean isSpecialBlock = false; // special blocks have their own flag of forward interaction to master
