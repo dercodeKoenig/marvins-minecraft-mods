@@ -75,7 +75,7 @@ public class Main {
     }
 
     public static void onDatapackSync(OnDatapackSyncEvent event) {
-        for (ServerPlayer p : event.getPlayerList().getPlayers()) {
+        for (ServerPlayer p : event.getRelevantPlayers().toList()) {
             WoodMillRecipeManager.syncRecipes(p);
             MillstoneRecipeManager.syncRecipes(p);
             SieveRecipeManager.syncRecipes(p);

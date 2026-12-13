@@ -4,6 +4,8 @@ import ARLib.multiblockCore.BlockMultiblockMaster;
 import ARLib.multiblockCore.EntityMultiblockMaster;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -15,6 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 import static AOSWorkshopExpansion.Registry.ENTITY_WOODMILL;
@@ -49,6 +52,20 @@ public class BlockWoodMill extends BlockMultiblockMaster implements EntityBlock 
             mm.scanStructure();
         }
         return state;
+    }
+
+    @Override
+    public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hitResult) {
+        if (!world.isClientSide) {
+            if (player.isShiftKeyDown()) {
+                BlockEntity e = world.getBlockEntity(pos);
+                if (e instanceof EntityWoodMill m) {
+                    m.placeStructurePreview();
+                    return InteractionResult.SUCCESS_NO_ITEM_USED;
+                }
+            }
+        }
+        return super.useWithoutItem(state, world, pos, player, hitResult);
     }
 
     @Override

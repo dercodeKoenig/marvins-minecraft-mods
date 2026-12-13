@@ -25,7 +25,6 @@ public class MillstoneRecipeManager extends SimpleJsonResourceReloadListener imp
     public static final String PACKET_ID = Main.MODID + "_MillstoneRecipeManager";
     public static final MillstoneRecipeManager INSTANCE = new MillstoneRecipeManager();
 
-    public static Runnable jeiRunnableOnRecipeSync = null;
 
     public List<MillstoneRecipe> recipes = new ArrayList<>();
 
@@ -61,8 +60,6 @@ public class MillstoneRecipeManager extends SimpleJsonResourceReloadListener imp
         };
         INSTANCE.recipes = new Gson().fromJson(data, token);
         System.out.println("client loaded millstone recipes:" + data);
-        if (jeiRunnableOnRecipeSync != null)
-            jeiRunnableOnRecipeSync.run();
     }
 
 

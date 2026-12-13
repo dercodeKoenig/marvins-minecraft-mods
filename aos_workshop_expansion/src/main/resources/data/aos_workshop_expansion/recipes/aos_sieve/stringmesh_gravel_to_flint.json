@@ -1,13 +1,11 @@
 {
   "requiredMesh": "aos_workshop_expansion:string_mesh",
-  "inputItem": {
-    "id": "minecraft:gravel"
-  },
+  "inputItemId": "minecraft:gravel",
   "outputItems": [
     {
       "id": "minecraft:flint",
       "amount": 1,
-      "p": 0.05
+      "p": 0.1
     }
   ],
   "timeRequired": 3.0,

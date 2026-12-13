@@ -84,7 +84,7 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
 
         @Override
         public double getInertia(Direction face) {
-            return 0.1;
+            return 1;
         }
 
         @Override
@@ -131,28 +131,29 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
         }
     }
 
-    void readUpdateTag(CompoundTag tag){
-        if(tag.contains("updateTag")){
+    void readUpdateTag(CompoundTag tag) {
+        if (tag.contains("updateTag")) {
             CompoundTag info = tag.getCompound("updateTag");
+
+            if (info.contains("mesh"))
+                myMesh = ItemStack.parse(level.registryAccess(), info.getCompound("mesh")).get();
+            else
+                myMesh = ItemStack.EMPTY;
+
+            if (info.contains("hopperInputs"))
+                myHopperInputs = ItemStack.parse(level.registryAccess(), info.getCompound("hopperInputs")).get();
+            else
+                myHopperInputs = ItemStack.EMPTY;
+
+            if (info.contains("inputs"))
+                myInputs = ItemStack.parse(level.registryAccess(), info.getCompound("inputs")).get();
+            else
+                myInputs = ItemStack.EMPTY;
+
+            currentProgress = info.getDouble("currentProgress");
+            if (info.contains("timeRequired"))
+                syncedCurrentRecipeTime = info.getDouble("timeRequired");
         }
-        if (tag.contains("mesh"))
-            myMesh = ItemStack.parse(level.registryAccess(), tag.getCompound("mesh")).get();
-        else
-            myMesh = ItemStack.EMPTY;
-
-        if (tag.contains("hopperInputs"))
-            myHopperInputs = ItemStack.parse(level.registryAccess(), tag.getCompound("hopperInputs")).get();
-        else
-            myHopperInputs = ItemStack.EMPTY;
-
-        if (tag.contains("inputs"))
-            myInputs = ItemStack.parse(level.registryAccess(), tag.getCompound("inputs")).get();
-        else
-            myInputs = ItemStack.EMPTY;
-
-        currentProgress = tag.getDouble("currentProgress");
-        if(tag.contains("timeRequired"))
-            syncedCurrentRecipeTime = tag.getDouble("timeRequired");
     }
 
     CompoundTag getUpdateTag() {

@@ -1,5 +1,6 @@
 package AOSWorkshopExpansion.Piston;
 
+import AOSWorkshopExpansion.Config;
 import AgeOfSteam.Items.Hammer.ItemHammer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -48,10 +49,9 @@ public class Piston extends Block implements EntityBlock, ItemHammer.HammerInter
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.literal("Max Stress: " + PistonConfig.INSTANCE.maxStress));
-        tooltipComponents.add(Component.literal("Friction: " + PistonConfig.INSTANCE.baseResistance));
-        tooltipComponents.add(Component.literal("Friction per block: " + PistonConfig.INSTANCE.perBlockResistance));
-        tooltipComponents.add(Component.literal("Inertia: " + PistonConfig.INSTANCE.inertia));
+        tooltipComponents.add(Component.literal("Max Stress: " + Config.INSTANCE.Piston_Max_Stress));
+        tooltipComponents.add(Component.literal("Friction: " + Config.INSTANCE.Piston_Base_Resistance));
+        tooltipComponents.add(Component.literal("Friction per block: " + Config.INSTANCE.Piston_Per_Block_Resistance));
     }
 
     @Override

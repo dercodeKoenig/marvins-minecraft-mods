@@ -27,7 +27,6 @@ public class WoodMillRecipeManager extends SimpleJsonResourceReloadListener impl
     public static final String PACKET_ID = Main.MODID + "_WoodMillRecipeManager";
     public static final WoodMillRecipeManager INSTANCE = new WoodMillRecipeManager();
 
-    public static Runnable jeiRunnableOnRecipeSync = null;
 
     public List<WoodMillRecipe> recipes = new ArrayList<>();
 
@@ -75,9 +74,7 @@ public class WoodMillRecipeManager extends SimpleJsonResourceReloadListener impl
         TypeToken<List<WoodMillRecipe>> token = new TypeToken<>() {
         };
         INSTANCE.recipes = new Gson().fromJson(data, token);
-        System.out.println("client loaded spinning wheel recipes:" + data);
-        if (jeiRunnableOnRecipeSync != null)
-            jeiRunnableOnRecipeSync.run();
+        System.out.println("client loaded woodmill recipes:" + data);
     }
 
 

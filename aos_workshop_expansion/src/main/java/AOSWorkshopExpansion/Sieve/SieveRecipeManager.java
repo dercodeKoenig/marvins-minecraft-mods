@@ -19,7 +19,6 @@ public class SieveRecipeManager extends SimpleJsonResourceReloadListener impleme
     public static final String PACKET_ID = Main.MODID + "_SieveRecipeManager";
     public static final SieveRecipeManager INSTANCE = new SieveRecipeManager();
 
-    public static Runnable jeiRunnableOnRecipeSync = null;
 
     public List<SieveRecipe> recipes = new ArrayList<>();
 
@@ -70,8 +69,6 @@ public class SieveRecipeManager extends SimpleJsonResourceReloadListener impleme
         };
         INSTANCE.recipes = new Gson().fromJson(data, token);
         System.out.println("client loaded sieve recipes:" + data);
-        if (jeiRunnableOnRecipeSync != null)
-            jeiRunnableOnRecipeSync.run();
     }
 
     public static class SieveRecipe {

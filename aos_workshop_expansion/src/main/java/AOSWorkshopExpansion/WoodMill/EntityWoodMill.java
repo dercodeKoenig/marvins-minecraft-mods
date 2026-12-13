@@ -1,6 +1,8 @@
 package AOSWorkshopExpansion.WoodMill;
 
 import AOSWorkshopExpansion.Config;
+import ARLib.ARLibRegistry;
+import ARLib.holoProjector.itemHoloProjector;
 import ARLib.multiblockCore.BlockMultiblockMaster;
 import ARLib.multiblockCore.EntityMultiblockMaster;
 import ARLib.network.INetworkTagReceiver;
@@ -159,6 +161,21 @@ public class EntityWoodMill extends EntityMultiblockMaster implements IMechanica
         }
         currentWorkingRecipes.clear();
         broadcastUpdateTagAndSetChanged();
+    }
+
+    public void placeStructurePreview() {
+        Direction facing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+        CompoundTag info = new CompoundTag();
+        info.putString("dimension", DimensionUtils.getLevelId(level));
+        info.putString("selectedMachine", "WoodMill");
+        info.putInt("y", 0);
+        BlockPos offset = new BlockPos(0, 0, 0).relative(facing);
+        info.putInt("posX", getBlockPos().getX() + offset.getX());
+        info.putInt("posY", getBlockPos().getY());
+        info.putInt("posZ", getBlockPos().getZ() + offset.getZ());
+        info.putInt("stepX", facing.getStepX());
+        info.putInt("stepZ", facing.getStepZ());
+        ((itemHoloProjector) ARLibRegistry.ITEM_HOLOPROJECTOR.get()).placeLayer(info);
     }
 
     void completeRecipe(workingRecipe r) {

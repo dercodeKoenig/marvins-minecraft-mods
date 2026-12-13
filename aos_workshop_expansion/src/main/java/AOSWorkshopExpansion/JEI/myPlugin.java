@@ -28,7 +28,10 @@ public class myPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        //this is delayed to register only after recipes are synced to client
+        registration.addRecipes(SieveCategory.recipeType, SieveRecipeManager.INSTANCE.recipes);
+        registration.addRecipes(SpinningWheelCategory.recipeType, SpinningWheelRecipeManager.INSTANCE.recipes);
+        registration.addRecipes(WoodMillCategory.recipeType, WoodMillRecipeManager.INSTANCE.recipes);
+        registration.addRecipes(MillStoneCategory.recipeType, MillstoneRecipeManager.INSTANCE.recipes);
     }
 
     @Override
@@ -50,29 +53,5 @@ public class myPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
         runtime = jeiRuntime;
-        SieveRecipeManager.jeiRunnableOnRecipeSync = new Runnable() {
-            @Override
-            public void run() {
-                runtime.getRecipeManager().addRecipes(SieveCategory.recipeType, SieveRecipeManager.INSTANCE.recipes);
-            }
-        };
-        SpinningWheelRecipeManager.jeiRunnableOnRecipeSync = new Runnable() {
-            @Override
-            public void run() {
-                runtime.getRecipeManager().addRecipes(SpinningWheelCategory.recipeType, SpinningWheelRecipeManager.INSTANCE.recipes);
-            }
-        };
-        WoodMillRecipeManager.jeiRunnableOnRecipeSync = new Runnable() {
-            @Override
-            public void run() {
-                runtime.getRecipeManager().addRecipes(WoodMillCategory.recipeType, WoodMillRecipeManager.INSTANCE.recipes);
-            }
-        };
-        MillstoneRecipeManager.jeiRunnableOnRecipeSync = new Runnable() {
-            @Override
-            public void run() {
-                runtime.getRecipeManager().addRecipes(MillStoneCategory.recipeType, MillstoneRecipeManager.INSTANCE.recipes);
-            }
-        };
     }
 }

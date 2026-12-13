@@ -52,7 +52,7 @@ public class Main {
     }
 
     public static void onDatapackSync(OnDatapackSyncEvent event) {
-        for (ServerPlayer p : event.getPlayerList().getPlayers()) {
+        for (ServerPlayer p : event.getRelevantPlayers().toList()) {
             CraftingRecipeManager.INSTANCE.syncRecipesToPlayer(p);
             ResearchRecipeManager.INSTANCE.syncRecipesToPlayer(p);
         }

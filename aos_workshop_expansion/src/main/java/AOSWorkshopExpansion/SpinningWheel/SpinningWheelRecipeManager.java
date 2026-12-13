@@ -24,7 +24,6 @@ public class SpinningWheelRecipeManager extends SimpleJsonResourceReloadListener
     public static final String PACKET_ID = Main.MODID + "_SpinningWheelRecipeManager";
     public static final SpinningWheelRecipeManager INSTANCE = new SpinningWheelRecipeManager();
 
-    public static Runnable jeiRunnableOnRecipeSync = null;
 
     public List<SpinningWheelRecipe> recipes = new ArrayList<>();
 
@@ -68,8 +67,6 @@ public class SpinningWheelRecipeManager extends SimpleJsonResourceReloadListener
         };
         INSTANCE.recipes = new Gson().fromJson(data, token);
         System.out.println("client loaded spinning wheel recipes:" + data);
-        if (jeiRunnableOnRecipeSync != null)
-            jeiRunnableOnRecipeSync.run();
     }
 
     public static class SpinningWheelRecipe {
