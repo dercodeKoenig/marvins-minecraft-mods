@@ -32,7 +32,7 @@ import static AOSWorkshopExpansion.Registry.ENTITY_CONVEYOR_ENGINE;
 public class ConveyorEngine extends Block implements EntityBlock {
     public static EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
     VoxelShape shapeX = Shapes.create(0, 0, 1d / 16, 1, 1, 15d / 16);
-    VoxelShape shapeZ = Shapes.create(1d / 16, 0, 1, 15d / 16, 1, 1);
+    VoxelShape shapeZ = Shapes.create(1d / 16, 0, 0, 15d / 16, 1, 1);
 
     public ConveyorEngine() {
         super(Properties.of().noOcclusion().strength(1.0f));
