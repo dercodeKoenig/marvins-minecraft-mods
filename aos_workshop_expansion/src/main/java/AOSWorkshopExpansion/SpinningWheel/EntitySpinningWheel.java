@@ -100,29 +100,29 @@ public class EntitySpinningWheel extends BlockEntity implements INetworkTagRecei
 
 
         guiHandler = new GuiHandlerBlockEntity(this);
-        for (guiModulePlayerInventorySlot i : guiModulePlayerInventorySlot.makePlayerHotbarModules(10, 130, 100, 1, 0, guiHandler)) {
+        for (guiModulePlayerInventorySlot i : guiModulePlayerInventorySlot.makePlayerHotbarModules(7, 140, 100, 1, 0, guiHandler)) {
             guiHandler.getModules().add(i);
         }
-        for (guiModulePlayerInventorySlot i : guiModulePlayerInventorySlot.makePlayerInventoryModules(10, 70, 200, 1, 0, guiHandler)) {
+        for (guiModulePlayerInventorySlot i : guiModulePlayerInventorySlot.makePlayerInventoryModules(7, 80, 200, 1, 0, guiHandler)) {
             guiHandler.getModules().add(i);
         }
 
         for (int y = 0; y < 3; y++) {
             for (int x = 0; x < 3; x++) {
-                guiModuleItemHandlerSlot i1 = new guiModuleItemHandlerSlot(x + y * 3 + 10000, inventoryInput, x + y * 3, 0, 1, guiHandler, 20 + x * 20, 10 + y * 20);
+                guiModuleItemHandlerSlot i1 = new guiModuleItemHandlerSlot(x + y * 3 + 10000, inventoryInput, x + y * 3, 0, 1, guiHandler, 10 + x * 20, 10 + y * 20);
                 guiHandler.getModules().add(i1);
             }
         }
 
         for (int y = 0; y < 3; y++) {
             for (int x = 0; x < 3; x++) {
-                guiModuleItemHandlerSlot o1 = new guiModuleItemHandlerSlot(x + y * 3 + 10100, inventoryOutput, x + y * 3, 2, 1, guiHandler, 110 + x * 20, 10 + y * 20);
+                guiModuleItemHandlerSlot o1 = new guiModuleItemHandlerSlot(x + y * 3 + 10100, inventoryOutput, x + y * 3, 2, 1, guiHandler, 100 + x * 20, 10 + y * 20);
                 guiHandler.getModules().add(o1);
             }
         }
 
         guiHandler.getModules().add(
-                new guiModuleImage(guiHandler, 80, 30, 20, 18, ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/arrow_right.png"), 16, 12)
+                new guiModuleImage(guiHandler, 70, 30, 20, 18, ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/arrow_right.png"), 16, 12)
         );
 
         if (FMLEnvironment.dist == Dist.CLIENT) {

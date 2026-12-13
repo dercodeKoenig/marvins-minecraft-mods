@@ -192,7 +192,7 @@ public class EntityPiston extends BlockEntity implements IMechanicalBlockProvide
         // Initiate movement is client & server. Client will start movement on its own and sets blocks to air.
         // End movement is server side. Client should not place final blocks on its own or there is ghost block risk.
 
-        if (currentAction != 0) {
+        if (currentAction == 0) {
             if(myMechanicalBlock.internalVelocity == 0){
                 extraResistance = 0;
             }
