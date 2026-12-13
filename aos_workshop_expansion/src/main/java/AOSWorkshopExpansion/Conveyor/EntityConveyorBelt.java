@@ -57,7 +57,7 @@ public class EntityConveyorBelt extends BlockEntity implements IMechanicalBlockP
 
         @Override
         public double getRotationMultiplierToInside(@org.jetbrains.annotations.Nullable Direction receivingFace) {
-            return 0.5;
+            return 1;
         }
 
         @Override
