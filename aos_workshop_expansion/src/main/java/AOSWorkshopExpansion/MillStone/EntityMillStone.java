@@ -3,6 +3,7 @@ package AOSWorkshopExpansion.MillStone;
 import AOSWorkshopExpansion.Config;
 import ARLib.ARLibRegistry;
 import ARLib.gui.GuiHandlerBlockEntity;
+import ARLib.gui.modules.guiModuleButton;
 import ARLib.holoProjector.itemHoloProjector;
 import ARLib.multiblockCore.BlockMultiblockMaster;
 import ARLib.multiblockCore.EntityMultiblockMaster;
@@ -52,6 +53,7 @@ import java.util.*;
 
 import static AOSWorkshopExpansion.Registry.ENTITY_MILLSTONE;
 import static AOSWorkshopExpansion.Registry.MILLSTONE;
+import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.*;
 import static AgeOfSteam.Registry.WOODEN_AXLE;
 
 public class EntityMillStone extends EntityMultiblockMaster implements IMechanicalBlockProvider {
@@ -170,6 +172,10 @@ public class EntityMillStone extends EntityMultiblockMaster implements IMechanic
                 );
             }
         }
+
+        guiModuleButton takeAllButton = new guiModuleButton(99,"\\/",guiHandler, 60,50,60,16,BTN_BLACK, BTN_W, BTN_H);
+        takeAllButton.color = 0xffffffff;
+        guiHandler.modules.add(takeAllButton);
     }
 
     public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
@@ -329,6 +335,17 @@ public class EntityMillStone extends EntityMultiblockMaster implements IMechanic
         guiHandler.readServer(tag);
         if (tag.contains("client_onLoad"))
             sendUpdateTag(p);
+        if(tag.contains("guiButtonClick")){
+            if(tag.getInt("guiButtonClick") == 99){
+                // take all
+                for (int i = 0; i < inventory.getSlots(); i++) {
+                    ItemStack stack = inventory.getStackInSlot(i);
+                    p.getInventory().placeItemBackInInventory(stack.copy());
+                    inventory.setStackInSlot(i, ItemStack.EMPTY);
+                    setChanged();
+                }
+            }
+        }
         super.readServer(tag, p);
     }
 

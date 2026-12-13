@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
@@ -45,6 +46,15 @@ public class RenderPiston implements BlockEntityRenderer<EntityPiston> {
     @Override
     public boolean shouldRender(EntityPiston piston, Vec3 cameraPos) {
         return piston.currentAction != 0;
+    }
+
+    @Override
+    public AABB getRenderBoundingBox(EntityPiston tile) {
+        AABB box = new AABB(tile.getBlockPos());
+        for (BlockPos p : tile.movingBlocks.keySet()) {
+            box = box.minmax(new AABB(p));
+        }
+        return box.inflate(1);
     }
 
     @Override
