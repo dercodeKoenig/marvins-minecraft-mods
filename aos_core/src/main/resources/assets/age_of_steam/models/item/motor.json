@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/cube",
   "loader": "neoforge:obj",
-  "model": "age_of_steam:models/item/motor_hull.obj",
-  "mtl_override": "age_of_steam:models/item/motor_hull.mtl",
+  "model": "age_of_steam:models/item/motor.obj",
+  "mtl_override": "age_of_steam:models/item/motor.mtl",
   "automatic_culling": false,
   "flip_v": true,
   "emissive_ambient": false,
