@@ -40,6 +40,8 @@ public class ConveyorBelt extends Block implements EntityBlock, ItemHammer.Hamme
 
     public static EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static BooleanProperty DIAGONAL = BooleanProperty.create("diagonal");
+    VoxelShape myShape = Shapes.create(0, 0, 0, 1, (double) 2 / 16, 1);
+    VoxelShape myShapeDiagonal = Shapes.create(0, 0, 0, 1, (double) 8 / 16, 1);
 
     public ConveyorBelt() {
         super(Properties.of().noOcclusion());
@@ -70,16 +72,16 @@ public class ConveyorBelt extends Block implements EntityBlock, ItemHammer.Hamme
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        level.setBlock(pos, updateFromNeighbourShapes(state, level, pos),3);
+        level.setBlock(pos, updateFromNeighbourShapes(state, level, pos), 3);
         // this should now update neighbor blocks of the change
         // but diagonal blocks could update too, so we need to update them ourselves
-        for(Direction i : Direction.values()){
-            if(i == Direction.UP || i == Direction.DOWN) continue;
-            for (int y : List.of(-1,1)) {
+        for (Direction i : Direction.values()) {
+            if (i == Direction.UP || i == Direction.DOWN) continue;
+            for (int y : List.of(-1, 1)) {
                 BlockPos otherPos = (pos.relative(i).relative(Direction.UP, y));
                 BlockState otherState = level.getBlockState(otherPos);
-                otherState = Block.updateFromNeighbourShapes(otherState,level,otherPos);
-                level.setBlock(otherPos,otherState,3);
+                otherState = Block.updateFromNeighbourShapes(otherState, level, otherPos);
+                level.setBlock(otherPos, otherState, 3);
             }
         }
     }
@@ -137,8 +139,8 @@ public class ConveyorBelt extends Block implements EntityBlock, ItemHammer.Hamme
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof EntityConveyorBelt conveyorBelt) {
-            for (Long id : new ArrayList<>(conveyorBelt.id_items.keySet())) {
-                ItemStack item = conveyorBelt.id_items.get(id);
+            for (Long id : new ArrayList<>(conveyorBelt.items.keySet())) {
+                ItemStack item = conveyorBelt.items.get(id).stack;
                 conveyorBelt.popItem(item, Direction.UP);
                 conveyorBelt.removeItem(id, true);
             }
@@ -151,11 +153,8 @@ public class ConveyorBelt extends Block implements EntityBlock, ItemHammer.Hamme
         return EntityConveyorBelt::tick;
     }
 
-    VoxelShape myShape = Shapes.create(0, 0, 0, 1, (double) 2 / 16, 1);
-    VoxelShape myShapeDiagonal = Shapes.create(0, 0, 0, 1, (double) 8 / 16, 1);
-
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if(state.getValue(DIAGONAL))
+        if (state.getValue(DIAGONAL))
             return myShapeDiagonal;
         else
             return myShape;
@@ -172,7 +171,7 @@ public class ConveyorBelt extends Block implements EntityBlock, ItemHammer.Hamme
         if (block.getBlock() instanceof ConveyorBelt) {
             if (player.isShiftKeyDown()) {
                 block = block.setValue(DIAGONAL, !block.getValue(DIAGONAL));
-            }else
+            } else
                 block = block.setValue(FACING, block.getValue(FACING).getClockWise());
             level.setBlock(blockPos, block, 3);
         }
