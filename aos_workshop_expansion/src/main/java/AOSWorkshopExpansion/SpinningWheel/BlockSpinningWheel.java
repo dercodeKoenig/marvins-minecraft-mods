@@ -25,9 +25,6 @@ public class BlockSpinningWheel extends Block implements EntityBlock {
 
     public BlockSpinningWheel() {
         super(Properties.of().noOcclusion().strength(1.0f).noOcclusion());
-        BlockState state = this.stateDefinition.any();
-        state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
-        this.registerDefaultState(state);
     }
 
     @Override
@@ -52,7 +49,7 @@ public class BlockSpinningWheel extends Block implements EntityBlock {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (blockEntity instanceof EntitySpinningWheel s) {
+        if (blockEntity instanceof EntitySpinningWheel s && !s.isValidBlockState(newState)) {
             s.popInventory();
         }
         super.onRemove(state, level, pos, newState, isMoving);

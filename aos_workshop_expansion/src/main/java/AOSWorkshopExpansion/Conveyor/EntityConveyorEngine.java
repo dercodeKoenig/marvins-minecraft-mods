@@ -1,5 +1,6 @@
 package AOSWorkshopExpansion.Conveyor;
 
+import AOSWorkshopExpansion.Config;
 import ARLib.network.INetworkTagReceiver;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
@@ -21,18 +22,16 @@ public class EntityConveyorEngine extends BlockEntity implements IMechanicalBloc
     public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
         @Override
         public double getMaxStress() {
-            return ConveyorConfig.INSTANCE.conveyorEngineMaxStress;
+            return Config.INSTANCE.Conveyor_Engine_Max_Stress;
         }
 
         @Override
         public double getInertia(Direction face) {
-            return ConveyorConfig.INSTANCE.conveyorEngineInertia;
+            return Config.INSTANCE.Conveyor_Engine_Inertia;
         }
 
         @Override
-        public double getTorqueResistance(Direction face) {
-            return ConveyorConfig.INSTANCE.conveyorEngineResistance;
-        }
+        public double getTorqueResistance(Direction face) {return Config.INSTANCE.Conveyor_Engine_Resistance;}
 
         @Override
         public double getTorqueProduced(Direction face) {

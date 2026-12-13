@@ -1,5 +1,5 @@
 {
   "inputItem": { "id": "minecraft:cherry_log", "amount": 1 },
-  "outputItems": [{ "id": "minecraft:cherry_planks", "amount": 8 }],
+  "outputItems": [{ "id": "minecraft:cherry_planks", "amount": 6 }],
   "additionalResistance": 20.0
 }

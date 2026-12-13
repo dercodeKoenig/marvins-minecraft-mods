@@ -1,0 +1,5 @@
+{
+  "inputItem": { "id": "minecraft:dark_oak_log", "amount": 1 },
+  "outputItems": [{ "id": "minecraft:dark_oak_planks", "amount": 6 }],
+  "additionalResistance": 30.0
+}

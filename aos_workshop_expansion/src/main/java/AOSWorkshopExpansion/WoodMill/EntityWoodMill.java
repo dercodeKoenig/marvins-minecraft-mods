@@ -1,5 +1,6 @@
 package AOSWorkshopExpansion.WoodMill;
 
+import AOSWorkshopExpansion.Config;
 import ARLib.multiblockCore.BlockMultiblockMaster;
 import ARLib.multiblockCore.EntityMultiblockMaster;
 import ARLib.network.INetworkTagReceiver;
@@ -42,7 +43,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.*;
 
@@ -51,61 +51,6 @@ import static AgeOfSteam.Registry.CASING_SLAB;
 
 public class EntityWoodMill extends EntityMultiblockMaster implements IMechanicalBlockProvider, INetworkTagReceiver, ICrankShaftConnector {
 
-
-    public VertexBuffer vertexBuffer_saw;
-    public MeshData mesh_saw;
-    public VertexBuffer vertexBuffer_arm;
-    public MeshData mesh_arm;
-    public int lastLight;
-
-    // aw npc compat
-    public static Set<BlockIdentifier> knownBlockEntities = new HashSet<>();
-    public HashMap<Entity, Integer> workersWorkingHereWithTimeout = new HashMap<>();
-
-
-    public static class workingRecipe {
-        ItemStack currentInput;
-        double progress = 0;
-        double additionalResistance = 0;
-        List<ItemStack> outputStacks = new ArrayList<>();
-    }
-
-    public List<workingRecipe> currentWorkingRecipes = new ArrayList<>();
-
-    double myFriction = 1;
-    double timeRequired = 50;
-
-    public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
-        @Override
-        public double getMaxStress() {
-            return WoodMillConfig.INSTANCE.maxStress;
-        }
-
-        @Override
-        public double getInertia(Direction face) {
-            return 1;
-        }
-
-        @Override
-        public double getTorqueResistance(Direction face) {
-            return myFriction;
-        }
-
-        @Override
-        public double getTorqueProduced(Direction face) {
-            return 0;
-        }
-
-        @Override
-        public double getRotationMultiplierToInside(@org.jetbrains.annotations.Nullable Direction receivingFace) {
-            return 1;
-        }
-    };
-
-    @Override
-    public BlockEntity getBlockEntity() {
-        return this;
-    }
 
     public static Object[][][] structure = {
             {{'C'}, {'c'}, {'C'}}
@@ -122,14 +67,68 @@ public class EntityWoodMill extends EntityMultiblockMaster implements IMechanica
         charMapping.put('C', C);
     }
 
-    @Override
-    public Object[][][] getStructure() {
-        return structure;
+    public VertexBuffer vertexBuffer_saw;
+    public MeshData mesh_saw;
+    public VertexBuffer vertexBuffer_arm;
+    public MeshData mesh_arm;
+    public int lastLight;
+
+    public List<workingRecipe> currentWorkingRecipes = new ArrayList<>();
+    public double extraFriction = 0;
+    public double timeRequired = 50;
+
+    public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
+        @Override
+        public double getMaxStress() {
+            return 1000;
+        }
+
+        @Override
+        public double getInertia(Direction face) {
+            return Config.INSTANCE.Woodmill_Inertia;
+        }
+
+        @Override
+        public double getTorqueResistance(Direction face) {
+            return Config.INSTANCE.Woodmill_Base_resistance + extraFriction;
+        }
+
+        @Override
+        public double getTorqueProduced(Direction face) {
+            return 0;
+        }
+
+        @Override
+        public double getRotationMultiplierToInside(@org.jetbrains.annotations.Nullable Direction receivingFace) {
+            return 1;
+        }
+    };
+
+    public EntityWoodMill(BlockPos pos, BlockState blockState) {
+        super(ENTITY_WOODMILL.get(), pos, blockState);
+        super.forwardInteractionToMaster = true;
+
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            RenderSystem.recordRenderCall(() -> {
+                vertexBuffer_arm = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+                vertexBuffer_saw = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+                VertexBufferCleaner.register(this, vertexBuffer_arm);
+                VertexBufferCleaner.register(this, vertexBuffer_saw);
+            });
+        }
     }
 
-    @Override
-    public HashMap<Character, List<Block>> getCharMapping() {
-        return charMapping;
+    public static WoodMillRecipeManager.WoodMillRecipe getRecipeForInputs(ItemStack inputs) {
+        for (WoodMillRecipeManager.WoodMillRecipe i : WoodMillRecipeManager.INSTANCE.recipes) {
+            if (ItemUtils.matches(i.inputItemId, inputs)) {
+                return i;
+            }
+        }
+        return null;
+    }
+
+    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
+        ((EntityWoodMill) t).tick();
     }
 
     @Override
@@ -146,26 +145,147 @@ public class EntityWoodMill extends EntityMultiblockMaster implements IMechanica
     public void onLoad() {
         if (level.isClientSide) {
             CompoundTag myOnloadTag = new CompoundTag();
-            myOnloadTag.putUUID("ClientWoodMillOnload", Minecraft.getInstance().player.getUUID());
+            myOnloadTag.putUUID("client_onLoad", Minecraft.getInstance().player.getUUID());
             PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(this, myOnloadTag));
-        }
-        if (!level.isClientSide) {
-            knownBlockEntities.add(new BlockIdentifier(level, getBlockPos()));
         }
         super.onLoad();
     }
 
-    @Override
-    public void setRemoved() {
-        if (!level.isClientSide) {
-            knownBlockEntities.remove(new BlockIdentifier(level, getBlockPos()));
+    void popInventory() {
+        for (workingRecipe i : currentWorkingRecipes) {
+            BlockPos op = getBlockPos();
+            ItemEntity ie = new ItemEntity(level, op.getX(), op.getY() + 3, op.getZ(), i.currentInput);
+            level.addFreshEntity(ie);
         }
-        super.setRemoved();
+        currentWorkingRecipes.clear();
+        broadcastUpdateTagAndSetChanged();
+    }
+
+    void completeRecipe(workingRecipe r) {
+        for (ItemStack output : r.outputStacks) {
+            if (!output.isEmpty()) {
+                Vec3 op = getBlockPos().relative(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite()).getCenter();
+                ItemEntity ie = new ItemEntity(level, op.x, op.y, op.z, output);
+                float speed = 0.1f;
+                ie.setDeltaMovement(-getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getStepX() * speed, speed * 2, -getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getStepZ() * speed);
+                level.addFreshEntity(ie);
+            }
+        }
+    }
+
+    public boolean canFitInput() {
+        return currentWorkingRecipes.stream().noneMatch((x) -> x.progress / timeRequired < 0.65);
+    }
+
+    public boolean tryAddInput(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        if (!canFitInput()) return false;
+        if (level.isClientSide) return false;
+
+        WoodMillRecipeManager.WoodMillRecipe r = getRecipeForInputs(stack);
+        if (r != null) {
+            workingRecipe w = new workingRecipe();
+            w.currentInput = stack.copyWithCount(1);
+            for (RecipePartWithProbability i : r.outputItems) {
+                i.computeRandomAmount();
+                w.outputStacks.add(ItemUtils.getItemStackFromIdOrTag(i.id, i.getRandomAmount(), level.registryAccess()));
+            }
+            w.additionalResistance = r.additionalResistance;
+            stack.shrink(1);
+            currentWorkingRecipes.add(w);
+            broadcastUpdateTagAndSetChanged();
+            return true;
+        }
+        return false;
     }
 
     @Override
-    public void readClient(CompoundTag tag) {
-        myMechanicalBlock.mechanicalReadClient(tag);
+    public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hitResult) {
+        if (!player.isShiftKeyDown()) {
+            if (tryAddInput(player.getMainHandItem()))
+                return InteractionResult.SUCCESS;
+            else
+                return InteractionResult.SUCCESS_NO_ITEM_USED;
+        }
+        return InteractionResult.PASS;
+    }
+
+    public workingRecipe getRecipeAtSawblade() {
+        for (workingRecipe i : currentWorkingRecipes) {
+            if (i.progress / timeRequired > 0.165 && i.progress / timeRequired < 0.72)
+                return i;
+        }
+        return null;
+    }
+
+    public void tick() {
+        myMechanicalBlock.mechanicalTick();
+
+        if (getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED)) {
+            double progressMade = Math.abs((float) (Static.rad_to_degree(myMechanicalBlock.internalVelocity) / 360f / Static.TPS)) * Config.INSTANCE.Woodmill_Speed_Multiplier;
+
+            if (!level.isClientSide) {
+                // tick & remove recipes
+                List<workingRecipe> toRemove = new ArrayList<>();
+                for (workingRecipe i : currentWorkingRecipes) {
+                    i.progress += progressMade;
+                    if (i.progress >= timeRequired) {
+                        completeRecipe(i);
+                        toRemove.add(i);
+                    }
+                }
+                if (!toRemove.isEmpty()) {
+                    currentWorkingRecipes.removeAll(toRemove);
+                    broadcastUpdateTagAndSetChanged();
+                }
+
+                // set extra friction
+                workingRecipe r = getRecipeAtSawblade();
+                if (r != null) {
+                    extraFriction =  r.additionalResistance;
+                } else {
+                    extraFriction = 0;
+                }
+
+                // suck in item entities at input block or extend despawn time
+                BlockPos ip = getBlockPos().relative(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING));
+                double minX = ip.getX();
+                double minY = ip.getY() + 0.25;
+                double minZ = ip.getZ();
+                double maxX = minX + 1;
+                double maxY = minY + 1;
+                double maxZ = minZ + 1;
+                List<ItemEntity> itemEntities = level.getEntitiesOfClass(
+                        ItemEntity.class,
+                        new AABB(minX, minY, minZ, maxX, maxY, maxZ)
+                );
+                for (ItemEntity i : itemEntities) {
+                    tryAddInput(i.getItem());
+                    i.setExtendedLifetime();
+                }
+
+            } else {
+                // tick progress on client
+                for (workingRecipe i : currentWorkingRecipes) {
+                    i.progress += progressMade;
+                }
+            }
+
+            // sawing sound
+            workingRecipe recipeAtSawBlade = getRecipeAtSawblade();
+            if (progressMade > 0.0001 && recipeAtSawBlade != null) {
+                float maxOffset = 0.25f;
+                float maxSpeedForNoOffset = 0.2f;
+                float offset = (float) (maxOffset - (progressMade / maxSpeedForNoOffset) * maxOffset);
+                double rotationScaled = ((Math.abs(myMechanicalBlock.currentRotation)) % 360) / 360; // just making sure it is positive
+                if ((rotationScaled > offset && rotationScaled - progressMade < offset) || (rotationScaled > offset + 0.5 && rotationScaled - progressMade < offset + 0.5)) {
+                    level.playSound(null, getBlockPos(), SoundEvents.FENCE_GATE_OPEN, SoundSource.BLOCKS, 0.2f, 0.5f);
+                }
+            }
+        }
+    }
+
+    public void handleUpdateTag(CompoundTag tag) {
         if (tag.contains("inputs")) {
             currentWorkingRecipes.clear();
             ListTag inputs = tag.getList("inputs", Tag.TAG_COMPOUND);
@@ -176,14 +296,42 @@ public class EntityWoodMill extends EntityMultiblockMaster implements IMechanica
                 currentWorkingRecipes.add(r);
             }
         }
+    }
+
+    public CompoundTag getUpdateTag() {
+        CompoundTag info = new CompoundTag();
+        ListTag inputs = new ListTag();
+        for (workingRecipe i : currentWorkingRecipes) {
+            CompoundTag t = new CompoundTag();
+            t.putDouble("progress", i.progress);
+            t.put("input", i.currentInput.save(level.registryAccess()));
+            inputs.add(t);
+        }
+        info.put("inputs", inputs);
+        return info;
+    }
+
+    public void broadcastUpdateTagAndSetChanged() {
+        if (!level.isClientSide) {
+            CompoundTag info = getUpdateTag();
+            PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, info));
+            setChanged();
+        }
+    }
+
+
+    @Override
+    public void readClient(CompoundTag tag) {
+        myMechanicalBlock.mechanicalReadClient(tag);
+        handleUpdateTag(tag);
         super.readClient(tag);
     }
 
     @Override
     public void readServer(CompoundTag tag, ServerPlayer p) {
         myMechanicalBlock.mechanicalReadServer(tag, p);
-        if (tag.contains("ping")) {
-            CompoundTag info = getClientSyncUpdateTag();
+        if (tag.contains("client_onLoad")) {
+            CompoundTag info = getUpdateTag();
             PacketDistributor.sendToPlayer(p, PacketBlockEntity.getBlockEntityPacket(this, info));
         }
         super.readServer(tag, p);
@@ -218,216 +366,25 @@ public class EntityWoodMill extends EntityMultiblockMaster implements IMechanica
         return null;
     }
 
-    public EntityWoodMill(BlockPos pos, BlockState blockState) {
-        super(ENTITY_WOODMILL.get(), pos, blockState);
-        super.forwardInteractionToMaster = true;
-
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            RenderSystem.recordRenderCall(() -> {
-                vertexBuffer_arm = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer_saw = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                VertexBufferCleaner.register(this,vertexBuffer_arm);
-                VertexBufferCleaner.register(this,vertexBuffer_saw);
-            });
-        }
-    }
-
-    CompoundTag getClientSyncUpdateTag() {
-        CompoundTag info = new CompoundTag();
-        ListTag inputs = new ListTag();
-        for (workingRecipe i : currentWorkingRecipes) {
-            CompoundTag t = new CompoundTag();
-            t.putDouble("progress", i.progress);
-            t.put("input", i.currentInput.save(level.registryAccess()));
-            inputs.add(t);
-        }
-        info.put("inputs", inputs);
-
-        return info;
-    }
-
-    void broadcastChangeOfInventoryAndSetChanged() {
-        if (!level.isClientSide) {
-            CompoundTag info = getClientSyncUpdateTag();
-            PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, info));
-            setChanged();
-        }
-    }
-
-
-    public static WoodMillConfig.WoodMillRecipe getRecipeForInputs(ItemStack inputs) {
-        for (WoodMillConfig.WoodMillRecipe i : WoodMillConfig.INSTANCE.recipes) {
-            RecipePart input = i.inputItem;
-            if (ItemUtils.matches(input.id, inputs)) {
-                return i;
-            }
-        }
-        return null;
-    }
-
-    void removeCurrentInputStacks() {
-        for (workingRecipe i : currentWorkingRecipes) {
-            BlockPos op = getBlockPos();
-            ItemEntity ie = new ItemEntity(level, op.getX(), op.getY() + 3, op.getZ(), i.currentInput);
-            level.addFreshEntity(ie);
-        }
-        currentWorkingRecipes.clear();
-        broadcastChangeOfInventoryAndSetChanged();
-    }
-
-    void completeRecipe(workingRecipe r) {
-        for (ItemStack output : r.outputStacks) {
-            if (!output.isEmpty()) {
-                Vec3 op = getBlockPos().relative(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite()).getCenter();
-                ItemEntity ie = new ItemEntity(level, op.x, op.y, op.z, output);
-                float speed = 0.1f;
-                ie.setDeltaMovement(-getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getStepX() * speed, speed * 2, -getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getStepZ() * speed);
-                level.addFreshEntity(ie);
-            }
-        }
-    }
-
-    public boolean canFitInput() {
-        boolean canFitInputs = true;
-        for (workingRecipe i : currentWorkingRecipes)
-            if (i.progress / timeRequired < 0.65) {
-                canFitInputs = false;
-                break;
-            }
-
-        return canFitInputs;
-    }
-
-    public boolean tryAddInput(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!canFitInput()) return false;
-
-        WoodMillConfig.WoodMillRecipe r = getRecipeForInputs(stack);
-        if (r != null) {
-            if (!level.isClientSide) {
-                workingRecipe w = new workingRecipe();
-                w.currentInput = stack.copyWithCount(1);
-                for (RecipePartWithProbability i : r.outputItems) {
-                    i.computeRandomAmount();
-                    w.outputStacks.add(ItemUtils.getItemStackFromIdOrTag(i.id, i.getRandomAmount(), level.registryAccess()));
-                }
-                w.additionalResistance = r.additionalResistance;
-                stack.shrink(1);
-                currentWorkingRecipes.add(w);
-                broadcastChangeOfInventoryAndSetChanged();
-            }
-            return true;
-        }
-        return false;
+    @Override
+    public BlockEntity getBlockEntity() {
+        return this;
     }
 
     @Override
-    public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!player.isShiftKeyDown()) {
-            if (tryAddInput(player.getMainHandItem()))
-                return InteractionResult.SUCCESS;
-            else
-                return InteractionResult.SUCCESS_NO_ITEM_USED;
-        }
-        return InteractionResult.PASS;
+    public Object[][][] getStructure() {
+        return structure;
     }
 
-    public workingRecipe getRecipeAtSawblade() {
-        for (workingRecipe i : currentWorkingRecipes) {
-            if (i.progress / timeRequired > 0.165 && i.progress / timeRequired < 0.72)
-                return i;
-        }
-        return null;
+    @Override
+    public HashMap<Character, List<Block>> getCharMapping() {
+        return charMapping;
     }
 
-    public void tick() {
-        myMechanicalBlock.mechanicalTick();
-
-        if (getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED)) {
-            double progressMade = Math.abs((float) (Static.rad_to_degree(myMechanicalBlock.internalVelocity) / 360f / Static.TPS)) * WoodMillConfig.INSTANCE.speedMultiplier;
-
-            if (!level.isClientSide) {
-                List<workingRecipe> toRemove = new ArrayList<>();
-                for (workingRecipe i : currentWorkingRecipes) {
-                    i.progress += progressMade;
-                    if (i.progress >= timeRequired) {
-                        completeRecipe(i);
-                        toRemove.add(i);
-                    }
-                }
-                if (!toRemove.isEmpty()) {
-                    currentWorkingRecipes.removeAll(toRemove);
-                    broadcastChangeOfInventoryAndSetChanged();
-                }
-                workingRecipe r = getRecipeAtSawblade();
-                if (r != null) {
-                    myFriction = WoodMillConfig.INSTANCE.baseResistance + r.additionalResistance;
-                } else {
-                    myFriction = WoodMillConfig.INSTANCE.baseResistance;
-                }
-
-
-                BlockPos ip = getBlockPos().relative(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING));
-
-                double minX = ip.getX();
-                double minY = ip.getY() + 0.25;
-                double minZ = ip.getZ();
-                double maxX = minX + 1;
-                double maxY = minY + 1;
-                double maxZ = minZ + 1;
-
-                // Get all entities of class ItemEntity within the bounding box
-                List<ItemEntity> itemEntities = level.getEntitiesOfClass(
-                        ItemEntity.class,
-                        new AABB(minX, minY, minZ, maxX, maxY, maxZ)
-                );
-                for (ItemEntity i : itemEntities) {
-                    tryAddInput(i.getItem());
-                    i.setExtendedLifetime();
-                }
-
-            } else {
-                for (workingRecipe i : currentWorkingRecipes) {
-                    i.progress += progressMade;
-                    if (i.progress >= timeRequired) {
-
-                    }
-                }
-            }
-
-            workingRecipe recipeAtSawBlade = getRecipeAtSawblade();
-            if (progressMade > 0.0001 && recipeAtSawBlade != null) {
-                //if(level.random.nextFloat() < progressMade) {
-                //if (level.getGameTime() % 5 == 0) {
-                float maxOffset = 0.25f;
-                float maxSpeedForNoOffset = 0.2f;
-                float offset = (float) (maxOffset - (progressMade / maxSpeedForNoOffset) * maxOffset);
-
-
-                double rotationScaled = ((Math.abs(myMechanicalBlock.currentRotation)) % 360) / 360; // just making sure it is positive
-                //System.out.println(rotationScaled+":"+progressMade);
-                if ((rotationScaled > offset && rotationScaled - progressMade < offset) || (rotationScaled > offset + 0.5 && rotationScaled - progressMade < offset + 0.5)) {
-                    level.playSound(null, getBlockPos(), SoundEvents.FENCE_GATE_OPEN, SoundSource.BLOCKS, 0.2f, 0.5f);
-                }
-
-            }
-        }
-
-
-        if (!level.isClientSide) {
-            // timeout workers
-            for (Entity e : workersWorkingHereWithTimeout.keySet()) {
-                int ticks = workersWorkingHereWithTimeout.get(e);
-                workersWorkingHereWithTimeout.put(e, ticks + 1);
-                if (ticks > 100) {
-                    workersWorkingHereWithTimeout.remove(e);
-                    break;
-                }
-            }
-        }
-    }
-
-    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
-        ((EntityWoodMill) t).tick();
+    public static class workingRecipe {
+        ItemStack currentInput;
+        double progress = 0;
+        double additionalResistance = 0;
+        List<ItemStack> outputStacks = new ArrayList<>();
     }
 }

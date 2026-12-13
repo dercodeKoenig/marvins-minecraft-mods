@@ -1,0 +1,9 @@
+{
+      "inputItem": {
+        "id": "minecraft:sugercane"
+      },
+      "outputItem": {
+        "id": "minecraft:sugar",
+        "amount" : 2
+      }
+}

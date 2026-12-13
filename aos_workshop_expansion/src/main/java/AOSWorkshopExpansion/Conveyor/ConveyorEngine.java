@@ -1,5 +1,6 @@
 package AOSWorkshopExpansion.Conveyor;
 
+import AOSWorkshopExpansion.Config;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -43,9 +44,9 @@ public class ConveyorEngine extends Block implements EntityBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.literal("Max Stress: " + ConveyorConfig.INSTANCE.conveyorEngineMaxStress));
-        tooltipComponents.add(Component.literal("Friction: " + ConveyorConfig.INSTANCE.conveyorEngineResistance));
-        tooltipComponents.add(Component.literal("Inertia: " + ConveyorConfig.INSTANCE.conveyorEngineInertia));
+        tooltipComponents.add(Component.literal("Max Stress: " + Config.INSTANCE.Conveyor_Engine_Max_Stress));
+        tooltipComponents.add(Component.literal("Friction: " + Config.INSTANCE.Conveyor_Engine_Resistance));
+        tooltipComponents.add(Component.literal("Inertia: " + Config.INSTANCE.Conveyor_Engine_Inertia));
         tooltipComponents.add(Component.literal("place below conveyor belt"));
     }
 

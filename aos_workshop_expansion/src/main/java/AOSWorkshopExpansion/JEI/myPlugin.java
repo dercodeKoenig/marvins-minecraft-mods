@@ -1,10 +1,10 @@
 package AOSWorkshopExpansion.JEI;
 
 import AOSWorkshopExpansion.Main;
-import AOSWorkshopExpansion.MillStone.MillStoneConfig;
-import AOSWorkshopExpansion.Sieve.SieveConfig;
-import AOSWorkshopExpansion.SpinningWheel.SpinningWheelConfig;
-import AOSWorkshopExpansion.WoodMill.WoodMillConfig;
+import AOSWorkshopExpansion.MillStone.MillstoneRecipeManager;
+import AOSWorkshopExpansion.Sieve.SieveRecipeManager;
+import AOSWorkshopExpansion.SpinningWheel.SpinningWheelRecipeManager;
+import AOSWorkshopExpansion.WoodMill.WoodMillRecipeManager;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
@@ -50,28 +50,28 @@ public class myPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
         runtime = jeiRuntime;
-        SieveConfig.jeiRunnableOnConfigLoad = new Runnable() {
+        SieveRecipeManager.jeiRunnableOnRecipeSync = new Runnable() {
             @Override
             public void run() {
-                runtime.getRecipeManager().addRecipes(SieveCategory.recipeType, SieveConfig.INSTANCE.recipes);
+                runtime.getRecipeManager().addRecipes(SieveCategory.recipeType, SieveRecipeManager.INSTANCE.recipes);
             }
         };
-        SpinningWheelConfig.jeiRunnableOnConfigLoad = new Runnable() {
+        SpinningWheelRecipeManager.jeiRunnableOnRecipeSync = new Runnable() {
             @Override
             public void run() {
-                runtime.getRecipeManager().addRecipes(SpinningWheelCategory.recipeType, SpinningWheelConfig.INSTANCE.recipes);
+                runtime.getRecipeManager().addRecipes(SpinningWheelCategory.recipeType, SpinningWheelRecipeManager.INSTANCE.recipes);
             }
         };
-        WoodMillConfig.jeiRunnableOnConfigLoad = new Runnable() {
+        WoodMillRecipeManager.jeiRunnableOnRecipeSync = new Runnable() {
             @Override
             public void run() {
-                runtime.getRecipeManager().addRecipes(WoodMillCategory.recipeType, WoodMillConfig.INSTANCE.recipes);
+                runtime.getRecipeManager().addRecipes(WoodMillCategory.recipeType, WoodMillRecipeManager.INSTANCE.recipes);
             }
         };
-        MillStoneConfig.jeiRunnableOnConfigLoad = new Runnable() {
+        MillstoneRecipeManager.jeiRunnableOnRecipeSync = new Runnable() {
             @Override
             public void run() {
-                runtime.getRecipeManager().addRecipes(MillStoneCategory.recipeType, MillStoneConfig.INSTANCE.recipes);
+                runtime.getRecipeManager().addRecipes(MillStoneCategory.recipeType, MillstoneRecipeManager.INSTANCE.recipes);
             }
         };
     }

@@ -1,5 +1,6 @@
 package AOSWorkshopExpansion.Conveyor;
 
+import AOSWorkshopExpansion.Config;
 import AgeOfSteam.Items.Hammer.ItemHammer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,9 +53,9 @@ public class ConveyorBelt extends Block implements EntityBlock, ItemHammer.Hamme
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.literal("Max Stress: " + ConveyorConfig.INSTANCE.conveyorMaxStress));
-        tooltipComponents.add(Component.literal("Friction: " + ConveyorConfig.INSTANCE.conveyorResistance));
-        tooltipComponents.add(Component.literal("Inertia: " + ConveyorConfig.INSTANCE.conveyorInertia));
+        tooltipComponents.add(Component.literal("Max Stress: " + Config.INSTANCE.Conveyor_Max_Stress));
+        tooltipComponents.add(Component.literal("Friction: " + Config.INSTANCE.Conveyor_Resistance));
+        tooltipComponents.add(Component.literal("Inertia: " + Config.INSTANCE.Conveyor_Inertia));
         tooltipComponents.add(Component.literal("place above conveyor engine"));
     }
 

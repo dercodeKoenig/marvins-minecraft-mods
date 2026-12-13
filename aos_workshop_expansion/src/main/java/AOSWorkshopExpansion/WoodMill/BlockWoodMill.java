@@ -4,8 +4,6 @@ import ARLib.multiblockCore.BlockMultiblockMaster;
 import ARLib.multiblockCore.EntityMultiblockMaster;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -41,8 +39,7 @@ public class BlockWoodMill extends BlockMultiblockMaster implements EntityBlock 
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return stateDefinition.any()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite())
-                .setValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED, false)
-                ;
+                .setValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED, false);
     }
 
     @Override
@@ -54,21 +51,11 @@ public class BlockWoodMill extends BlockMultiblockMaster implements EntityBlock 
         return state;
     }
 
-    /* managed by BlockMultiblockMaster
-    @Override
-    public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        BlockEntity b = level.getBlockEntity(pos);
-        if(b instanceof EntityWoodMill h)
-            return h.use(player);
-        return InteractionResult.PASS;
-    }
-     */
-
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof EntityWoodMill s) {
-            s.removeCurrentInputStacks();
+            s.popInventory();
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }

@@ -1,5 +1,6 @@
 package AOSWorkshopExpansion.Piston;
 
+import AOSWorkshopExpansion.Config;
 import ARLib.network.INetworkTagReceiver;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
@@ -40,17 +41,17 @@ public class EntityPiston extends BlockEntity implements IMechanicalBlockProvide
     public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
         @Override
         public double getMaxStress() {
-            return PistonConfig.INSTANCE.maxStress;
+            return Config.INSTANCE.Piston_Max_Stress;
         }
 
         @Override
         public double getInertia(Direction face) {
-            return PistonConfig.INSTANCE.inertia;
+            return Config.INSTANCE.Piston_Inertia;
         }
 
         @Override
         public double getTorqueResistance(Direction face) {
-            return PistonConfig.INSTANCE.baseResistance + extraResistance;
+            return Config.INSTANCE.Piston_Base_Resistance + extraResistance;
         }
 
         @Override
@@ -191,7 +192,7 @@ public class EntityPiston extends BlockEntity implements IMechanicalBlockProvide
         // Initiate movement is client & server. Client will start movement on its own and sets blocks to air.
         // End movement is server side. Client should not place final blocks on its own or there is ghost block risk.
 
-        if (movingBlocks.isEmpty()) {
+        if (currentAction != 0) {
             if(myMechanicalBlock.internalVelocity == 0){
                 extraResistance = 0;
             }
@@ -212,7 +213,7 @@ public class EntityPiston extends BlockEntity implements IMechanicalBlockProvide
                 } else {
                     List<BlockPos> toDestroy = toDestroyToMove.getFirst();
                     List<BlockPos> toMove = toDestroyToMove.getSecond();
-                    double newResistance = (toDestroy.size() + toMove.size()) * PistonConfig.INSTANCE.perBlockResistance;
+                    double newResistance = (toDestroy.size() + toMove.size()) * Config.INSTANCE.Piston_Per_Block_Resistance;
                     if (extraResistance != 0) {
                         // do not initiate on first rotation, I want it to consume some power first
                         // it will require 1 startup rotation to consume some power if it was idle
@@ -227,7 +228,6 @@ public class EntityPiston extends BlockEntity implements IMechanicalBlockProvide
                     extraResistance = newResistance;
                 }
             }
-
         } else {
             movingTicks++;
             Direction travelDirection = getBlockState().getValue(Piston.SPECIALFACING).direction;

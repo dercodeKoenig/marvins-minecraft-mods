@@ -1,5 +1,6 @@
 package AOSWorkshopExpansion.Sieve;
 
+import AOSWorkshopExpansion.Config;
 import AOSWorkshopExpansion.Main;
 import ARLib.obj.Face;
 import ARLib.obj.ModelFormatException;
@@ -209,7 +210,7 @@ public class RenderSieve implements BlockEntityRenderer<EntitySieve> {
                 }
                 RenderSystem.setShaderTexture(0, tile.inputStackTexture);
                 float maxTranslateUp = 0.065f;
-                float translateUp = (float) (((float) tile.myInputs.getCount() - tile.currentProgress / tile.client_syncedCurrentRecipeTime) / SieveConfig.INSTANCE.inventorySize * maxTranslateUp + 0.001f);
+                float translateUp = (float) (((float) tile.myInputs.getCount() - tile.currentProgress / tile.syncedCurrentRecipeTime) / Config.INSTANCE.Sieve_Inventory_Size * maxTranslateUp + 0.001f);
 
                 Matrix4f ModelMatSieveItems = new Matrix4f(ModelMatSieveCase);
                 ModelMatSieveItems.translate(0, translateUp, 0);
@@ -237,7 +238,7 @@ public class RenderSieve implements BlockEntityRenderer<EntitySieve> {
                 RenderSystem.setShaderTexture(0, tile.hopperStackTexture);
                 float baseOffset = 0.37f;
                 float maxTranslateUp = 0.49f - baseOffset;
-                float translateUp = ((float) tile.myHopperInputs.getCount()) / SieveConfig.INSTANCE.inventorySizeHopper * maxTranslateUp + baseOffset;
+                float translateUp = ((float) tile.myHopperInputs.getCount()) / Config.INSTANCE.Sieve_Inventory_Size_Hopper * maxTranslateUp + baseOffset;
                 Matrix4f ModelMatHopperInputs = new Matrix4f(baseModelMat);
                 ModelMatHopperInputs.translate(0, translateUp, 0);
                 shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(ModelMatHopperInputs), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());

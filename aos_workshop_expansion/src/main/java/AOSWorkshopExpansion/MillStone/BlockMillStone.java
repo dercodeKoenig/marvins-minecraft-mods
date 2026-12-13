@@ -42,7 +42,6 @@ public class BlockMillStone extends BlockMultiblockMaster implements EntityBlock
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
-        //this is called when the blockstate changes too
         if (blockEntity instanceof EntityMillStone m) {
             m.popInventory();
         }
@@ -53,8 +52,7 @@ public class BlockMillStone extends BlockMultiblockMaster implements EntityBlock
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return stateDefinition.any()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite())
-                .setValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED, false)
-                ;
+                .setValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED, false);
     }
 
     public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hitResult) {

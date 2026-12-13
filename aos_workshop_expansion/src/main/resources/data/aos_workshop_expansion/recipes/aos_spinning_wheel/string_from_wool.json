@@ -1,5 +1,5 @@
 {
   "inputItem": { "id": "minecraft:wool", "amount": 1 },
-  "outputItems": [{ "id": "minecraft:string", "amount": 1 }],
+  "outputItems": [{ "id": "minecraft:string", "amount": 4 }],
   "additionalResistance": 2.0
 }
