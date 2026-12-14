@@ -46,24 +46,6 @@ import static AOSWorkshopExpansion.Registry.SIEVE_HOPPER_UPGRADE;
 
 public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider, INetworkTagReceiver, ICrankShaftConnector {
 
-
-    public VertexBuffer vertexBuffer;
-    public MeshData mesh;
-    public VertexBuffer vertexBuffer2;
-    public MeshData mesh2;
-    public VertexBuffer vertexBuffer3;
-    public MeshData mesh3;
-    public VertexBuffer myInputRendererBuffer;
-    public VertexBuffer myHopperInputRendererBuffer;
-    public int lastLight;
-
-    ItemStack lastInputStackForRender = ItemStack.EMPTY;
-    ResourceLocation inputStackTexture = ResourceLocation.withDefaultNamespace("textures/block/air");
-
-    ItemStack lastHopperInputStackForRender = ItemStack.EMPTY;
-    ResourceLocation hopperStackTexture = ResourceLocation.withDefaultNamespace("textures/block/air");
-
-
     ItemStack myMesh = ItemStack.EMPTY;
     ItemStack myInputs = ItemStack.EMPTY;
     ItemStack myHopperInputs = ItemStack.EMPTY;
@@ -115,20 +97,6 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
 
     public EntitySieve(BlockPos pos, BlockState blockState) {
         super(ENTITY_SIEVE.get(), pos, blockState);
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            RenderSystem.recordRenderCall(() -> {
-                myInputRendererBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                myHopperInputRendererBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer2 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer3 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                VertexBufferCleaner.register(this, vertexBuffer);
-                VertexBufferCleaner.register(this, vertexBuffer2);
-                VertexBufferCleaner.register(this, vertexBuffer3);
-                VertexBufferCleaner.register(this, myHopperInputRendererBuffer);
-                VertexBufferCleaner.register(this, myInputRendererBuffer);
-            });
-        }
     }
 
     void readUpdateTag(CompoundTag tag) {

@@ -1,12 +1,12 @@
-# Blender 4.2.3 LTS MTL File: 'mechanical_sieve.blend'
+# Blender 5.3.1 MTL File: 'mechanical_sieve.blend'
 # www.blender.org
 
-newmtl Material
-Ns 250.000000
+newmtl sieve_atlas.001
+Ns 0.000000
 Ka 1.000000 1.000000 1.000000
-Ks 0.500000 0.500000 0.500000
+Ks 0.000000 0.000000 0.000000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
-illum 2
-map_Kd age_of_steam:block/andesite_casing
+illum 1
+map_Kd C:/Users/Dr-Hc/Documents/aos_mods/aos_workshop_expansion/src/main/resources/assets/aos_workshop_expansion/textures/block/sieve_atlas.png
