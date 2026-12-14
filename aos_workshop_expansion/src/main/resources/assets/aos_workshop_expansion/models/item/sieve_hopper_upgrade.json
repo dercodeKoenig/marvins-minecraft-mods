@@ -1,3 +1,10 @@
 {
-  "parent" : "aos_workshop_expansion:block/sieve_hopper_upgrade"
+  "parent": "minecraft:block/cube",
+  "loader": "neoforge:obj",
+  "model": "aos_workshop_expansion:models/item/mechanical_sieve_hopper_upgrade.obj",
+  "mtl_override": "aos_workshop_expansion:models/item/mechanical_sieve_hopper_upgrade.mtl",
+  "automatic_culling": false,
+  "shade_quads": false,
+  "flip_v": true,
+  "emissive_ambient": false
 }
