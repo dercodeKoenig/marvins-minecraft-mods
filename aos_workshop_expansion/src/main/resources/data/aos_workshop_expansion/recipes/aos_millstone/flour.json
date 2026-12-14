@@ -1,7 +1,7 @@
 {
-      "inputItemId": "minecraft:wheat",
-      "outputItem": {
-        "id": "aos_workshop_expansion:flour",
-        "amount" : 2
-      }
+  "inputItemId": "c:crops/wheat",
+  "outputItem": {
+    "id": "aos_workshop_expansion:flour",
+    "amount": 2
+  }
 }

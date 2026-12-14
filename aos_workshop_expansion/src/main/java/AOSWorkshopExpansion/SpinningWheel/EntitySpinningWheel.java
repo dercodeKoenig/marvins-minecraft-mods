@@ -38,10 +38,6 @@ import static AOSWorkshopExpansion.Registry.ENTITY_SPINNING_WHEEL;
 
 public class EntitySpinningWheel extends BlockEntity implements INetworkTagReceiver, IMechanicalBlockProvider {
 
-    public VertexBuffer vertexBuffer;
-    public MeshData mesh;
-    public int lastLight;
-
     public SpinningWheelRecipeManager.SpinningWheelRecipe currentRecipe = null;
     public double currentProgress;
 
@@ -124,13 +120,6 @@ public class EntitySpinningWheel extends BlockEntity implements INetworkTagRecei
         guiHandler.getModules().add(
                 new guiModuleImage(guiHandler, 70, 30, 20, 18, ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/arrow_right.png"), 16, 12)
         );
-
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            RenderSystem.recordRenderCall(() -> {
-                vertexBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                VertexBufferCleaner.register(this, vertexBuffer);
-            });
-        }
     }
 
     public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
