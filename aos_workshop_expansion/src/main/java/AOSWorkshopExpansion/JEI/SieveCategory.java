@@ -48,7 +48,7 @@ public class SieveCategory implements IRecipeCategory<SieveRecipeManager.SieveRe
 
     @Override
     public int getHeight() {
-        return 140;
+        return 120;
     }
 
     @Override

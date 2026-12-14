@@ -1,5 +1,5 @@
 {
-  "requiredMesh": "aos_workshop_expansion:string_mesh",
+  "requiredMesh": "aos_workshop_expansion:iron_mesh",
   "inputItemId": "minecraft:dirt",
   "outputItems": [
     { "id": "minecraft:cobblestone", "amount": 1, "p": 0.10 },
