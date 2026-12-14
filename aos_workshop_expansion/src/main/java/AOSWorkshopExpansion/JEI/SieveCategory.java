@@ -43,12 +43,12 @@ public class SieveCategory implements IRecipeCategory<SieveRecipeManager.SieveRe
 
     @Override
     public int getWidth() {
-        return 140;
+        return 180;
     }
 
     @Override
     public int getHeight() {
-        return 120;
+        return 140;
     }
 
     @Override
@@ -66,10 +66,10 @@ public class SieveCategory implements IRecipeCategory<SieveRecipeManager.SieveRe
         setSlotItemsFromRecipePart(new RecipePart(recipe.requiredMesh, 1), slotMesh);
 
         int n = 0;
-        int w = 7;
+        int w = 9;
         for (RecipePartWithProbability r : recipe.outputItems) {
             int x = n % w * 18 + 10;
-            int y = n / w * 18 + 40;
+            int y = n / w * 18 + 20;
             IRecipeSlotBuilder slotOutput = builder.addSlot(RecipeIngredientRole.OUTPUT, x, y);
             setSlotItemsFromRecipePart(r, slotOutput);
             n++;
@@ -80,7 +80,7 @@ public class SieveCategory implements IRecipeCategory<SieveRecipeManager.SieveRe
     public void draw(SieveRecipeManager.SieveRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
         guiGraphics.blit(
                 ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/arrow_down.png"),
-                63, 20,
+                90, 3,
                 12, 12,
                 0f, 0f,
                 12, 16,
