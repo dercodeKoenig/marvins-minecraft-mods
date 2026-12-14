@@ -28,31 +28,8 @@ public class BlockMillStone extends BlockMultiblockMaster implements EntityBlock
     }
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        // super adds this
-        //builder.add(BlockStateProperties.HORIZONTAL_FACING);
-        super.createBlockStateDefinition(builder);
-    }
-
-    @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return ENTITY_MILLSTONE.get().create(pos, state);
-    }
-
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (blockEntity instanceof EntityMillStone m) {
-            m.popInventory();
-        }
-        super.onRemove(state, level, pos, newState, isMoving);
-    }
-
-    @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return stateDefinition.any()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite())
-                .setValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED, false);
     }
 
     public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hitResult) {
@@ -66,6 +43,15 @@ public class BlockMillStone extends BlockMultiblockMaster implements EntityBlock
             }
         }
         return super.useWithoutItem(state, world, pos, player, hitResult);
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (blockEntity instanceof EntityMillStone m) {
+            m.popInventory();
+        }
+        super.onRemove(state, level, pos, newState, isMoving);
     }
 
     @Override

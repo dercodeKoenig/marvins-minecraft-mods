@@ -29,27 +29,15 @@ public class BlockWoodMill extends BlockMultiblockMaster implements EntityBlock 
     }
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        super.createBlockStateDefinition(builder);
-    }
-
-    @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos blockPos, BlockState blockState) {
         return ENTITY_WOODMILL.get().create(blockPos, blockState);
-    }
-
-    @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return stateDefinition.any()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite())
-                .setValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED, false);
     }
 
     @Override
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         BlockEntity me = level.getBlockEntity(pos);
         if (me instanceof EntityMultiblockMaster mm) {
-            mm.scanStructure();
+            mm.scanStructure(); // only 1 block each side, so it can instantly auto scan
         }
         return state;
     }
