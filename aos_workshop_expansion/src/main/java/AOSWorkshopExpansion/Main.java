@@ -101,6 +101,7 @@ public class Main {
         if (e.getTab().equals(AOS_CREATIVETAB.get())) {
             e.accept(SIEVE.get());
             e.accept(STRING_MESH.get());
+            e.accept(IRON_MESH.get());
             e.accept(SIEVE_HOPPER_UPGRADE.get());
 
             e.accept(SPINNING_WHEEL.get());
