@@ -5,6 +5,7 @@ import ARLib.obj.ModelFormatException;
 import ARLib.obj.WavefrontObject;
 import AWGenerators.Main;
 import AgeOfSteam.Static;
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.mojang.math.Axis;
@@ -21,7 +22,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import static AgeOfSteam.Static.*;
 import static net.minecraft.client.renderer.RenderStateShard.*;
@@ -37,6 +37,10 @@ public class RenderWindMillGenerator implements BlockEntityRenderer<EntityWindMi
         } catch (ModelFormatException ex) {
             throw new RuntimeException(ex);
         }
+    }
+
+    public RenderWindMillGenerator(BlockEntityRendererProvider.Context c) {
+        super();
     }
 
     public static void updateWindmillMesh(EntityWindMillGenerator tile, int size, int light) {
@@ -67,11 +71,6 @@ public class RenderWindMillGenerator implements BlockEntityRenderer<EntityWindMi
         byteBuffer.close();
     }
 
-
-    public RenderWindMillGenerator(BlockEntityRendererProvider.Context c) {
-        super();
-    }
-
     public AABB getRenderBoundingBox(EntityWindMillGenerator tile) {
         return new AABB(tile.getBlockPos()).inflate(tile.size + 2);
     }
@@ -81,12 +80,13 @@ public class RenderWindMillGenerator implements BlockEntityRenderer<EntityWindMi
         return 256;
     }
 
-
     @Override
     public void render(EntityWindMillGenerator tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 
-        if (tile.lastLight != packedLight) {
-tile.lastLight = packedLight;
+        if (tile.lastLight != packedLight || tile.size != tile.lastSize) {
+            tile.lastLight = packedLight;
+            tile.lastSize = tile.size;
+
             ByteBufferBuilder byteBuffer;
             BufferBuilder b;
 
@@ -111,12 +111,9 @@ tile.lastLight = packedLight;
             byteBuffer.close();
 
             updateWindmillMesh(tile, tile.size, packedLight);
-
         }
 
         BlockState state = tile.getBlockState();
-        if (!(state.getBlock() instanceof BlockWindMillGenerator)) return;
-
         Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
 
         Matrix4f m1 = new Matrix4f();
@@ -155,7 +152,9 @@ tile.lastLight = packedLight;
         m2 = m2.translate(0, 0, -0.11f);
         m2 = m2.rotate(new Quaternionf().fromAxisAngleDeg(0f, 0f, rotationMultiplier, (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        shader.getUniform("NormalMat").set(Static.getNormalMat(m2));
+        Uniform normalMat = shader.getUniform("NormalMat");
+        if (normalMat != null) normalMat.set(Static.getNormalMat(m2));
+
         shader.apply();
         tile.vertexBuffer_wheel.bind();
         tile.vertexBuffer_wheel.draw();
@@ -164,11 +163,6 @@ tile.lastLight = packedLight;
         if (tile.getBlockState().getValue(BlockWindMillGenerator.STATE_MULTIBLOCK_FORMED)) {
             tile.vertexBuffer_axle.bind();
             tile.vertexBuffer_axle.draw();
-
-            if (tile.size != tile.last_size_for_meshUpdate) {
-                updateWindmillMesh(tile, tile.size, packedLight);
-                tile.last_size_for_meshUpdate = tile.size;
-            }
 
             if (tile.size > 0) {
                 tile.vertexBuffer.bind();
