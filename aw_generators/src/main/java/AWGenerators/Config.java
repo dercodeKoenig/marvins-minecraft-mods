@@ -20,26 +20,26 @@ public class Config implements SimpleNetworkPacket.SimpleNetworkDataReceiver {
     public static Config INSTANCE = loadConfig();
 
     public double stirlingGenerator_maxForceMultiplier = 50;
-    public double stirlingGenerator_k = 10;
-    public double stirlingGenerator_burnTimeMultiplier = 1;
+    public double stirlingGenerator_k = 5;
+    public double stirlingGenerator_burnTimeMultiplier = 2;
     public double stirlingGenerator_friction = 1;
     public double stirlingGenerator_inertia = 3;
     public double stirlingGenerator_maxStress = 100000;
 
 
-    public double waterWheel_inertia = 100;
+    public double waterWheel_inertia = 5;
     public double waterWheel_maxStress = 100000;
     public double waterWheel_friction = 1;
-    public double waterWheel_maxForceMultiplier = 120;
-    public double waterWheel_k = 120;
+    public double waterWheel_maxForceMultiplier = 150;
+    public double waterWheel_k = 100;
 
 
-    public double windmill_forcePerBlock = 0.15;
-    public double windmill_windSpeedMultiplier = 10;
+    public double windmill_forcePerBlock = 0.1;
+    public double windmill_windSpeedMultiplier = 12;
     public double windmill_frictionPerBlock = 0.01;
     public double windmill_inertiaPerBlock = 1;
     public double windmill_inertia = 1;
-    public double windmill_friction = 0.1;
+    public double windmill_friction = 0.5;
     public double windmill_maxStress = 100000;
     public int windmill_maxSize = 18;
 

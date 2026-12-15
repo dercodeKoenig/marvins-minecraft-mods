@@ -41,6 +41,7 @@ public class BlockStirlingGenerator extends Block implements EntityBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        tooltipComponents.add(Component.literal("Small, Portable, Efficient"));
         tooltipComponents.add(Component.literal("Max Force: " + Config.INSTANCE.stirlingGenerator_maxForceMultiplier));
         tooltipComponents.add(Component.literal("Max Speed: " + Config.INSTANCE.stirlingGenerator_maxForceMultiplier / Config.INSTANCE.stirlingGenerator_k + "rad/s"));
         tooltipComponents.add(Component.literal("Friction: " + Config.INSTANCE.stirlingGenerator_friction));

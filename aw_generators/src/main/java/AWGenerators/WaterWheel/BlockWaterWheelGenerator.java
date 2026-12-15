@@ -39,6 +39,7 @@ public class BlockWaterWheelGenerator extends Block implements EntityBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        tooltipComponents.add(Component.literal("Slow but reliable power source"));
         tooltipComponents.add(Component.literal("Max Force: "+ 3*Config.INSTANCE.waterWheel_maxForceMultiplier));
         tooltipComponents.add(Component.literal("Max Speed: "+ Config.INSTANCE.waterWheel_maxForceMultiplier / Config.INSTANCE.waterWheel_k + "rad/s"));
         tooltipComponents.add(Component.literal("Friction: "+Config.INSTANCE.waterWheel_friction));

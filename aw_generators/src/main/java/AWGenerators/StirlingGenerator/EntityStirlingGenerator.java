@@ -6,13 +6,9 @@ import ARLib.gui.modules.guiModuleItemHandlerSlot;
 import ARLib.gui.modules.guiModulePlayerInventorySlot;
 import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
-import ARLib.utils.VertexBufferCleaner;
 import AWGenerators.Config;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexBuffer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -26,8 +22,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -36,19 +30,6 @@ import static AWGenerators.Registry.ENTITY_STIRLING_GENERATOR;
 
 public class EntityStirlingGenerator extends BlockEntity implements INetworkTagReceiver, IMechanicalBlockProvider {
 
-
-    public VertexBuffer vertexBuffer_flywheel;
-    public MeshData mesh_flywheel;
-    public VertexBuffer vertexBuffer_flywheel_arm;
-    public MeshData mesh_flywheel_arm;
-    public VertexBuffer vertexBuffer_piston_arm1;
-    public MeshData mesh_piston_arm1;
-    public VertexBuffer vertexBuffer_piston_arm2;
-    public MeshData mesh_piston_arm2;
-    public VertexBuffer vertexBuffer_piston_crank1;
-    public MeshData mesh_piston_crank1;
-    public VertexBuffer vertexBuffer_piston_crank2;
-    public MeshData mesh_piston_crank2;
     public double maxForceMultiplier = Config.INSTANCE.stirlingGenerator_maxForceMultiplier;
     public double k = Config.INSTANCE.stirlingGenerator_k;
     public double burnTimeMultiplier = Config.INSTANCE.stirlingGenerator_burnTimeMultiplier;
@@ -56,6 +37,7 @@ public class EntityStirlingGenerator extends BlockEntity implements INetworkTagR
     public double myInertia = Config.INSTANCE.stirlingGenerator_inertia;
     public double maxStress = Config.INSTANCE.stirlingGenerator_maxStress;
     public double myForce = 0;
+
     public GuiHandlerBlockEntity guiHandler;
     public ItemStackHandler inventory;
     public int currentBurnTime;
@@ -85,7 +67,6 @@ public class EntityStirlingGenerator extends BlockEntity implements INetworkTagR
             return 1;
         }
     };
-    int lastLight = -1;
 
     public EntityStirlingGenerator(BlockPos pos, BlockState blockState) {
         super(ENTITY_STIRLING_GENERATOR.get(), pos, blockState);
@@ -108,25 +89,6 @@ public class EntityStirlingGenerator extends BlockEntity implements INetworkTagR
         }
         for (GuiModuleBase i : guiModulePlayerInventorySlot.makePlayerInventoryModules(10, 50, 100, 0, 1, guiHandler)) {
             guiHandler.getModules().add(i);
-        }
-
-
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            RenderSystem.recordRenderCall(() -> {
-                vertexBuffer_flywheel = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer_flywheel_arm = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer_piston_arm1 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer_piston_arm2 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer_piston_crank1 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer_piston_crank2 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-
-                VertexBufferCleaner.register(this, vertexBuffer_flywheel);
-                VertexBufferCleaner.register(this, vertexBuffer_flywheel_arm);
-                VertexBufferCleaner.register(this, vertexBuffer_piston_arm1);
-                VertexBufferCleaner.register(this, vertexBuffer_piston_arm2);
-                VertexBufferCleaner.register(this, vertexBuffer_piston_crank1);
-                VertexBufferCleaner.register(this, vertexBuffer_piston_crank2);
-            });
         }
     }
 

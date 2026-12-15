@@ -36,6 +36,7 @@ public class BlockWindMillGenerator extends Block implements EntityBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        tooltipComponents.add(Component.literal("Massive windmill = Massive force. Can your axles handle it?"));
         tooltipComponents.add(Component.literal("cross-shaped, width=3"));
         tooltipComponents.add(Component.literal("max diameter: " + (Config.INSTANCE.windmill_maxSize * 2 + 1)));
     }
