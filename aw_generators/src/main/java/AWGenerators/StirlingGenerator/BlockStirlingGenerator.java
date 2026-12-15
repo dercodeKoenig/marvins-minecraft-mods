@@ -1,6 +1,6 @@
 package AWGenerators.StirlingGenerator;
 
-import AWGenerators.Config.Config;
+import AWGenerators.Config;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;

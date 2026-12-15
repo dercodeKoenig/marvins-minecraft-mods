@@ -2,7 +2,7 @@ package AWGenerators.WaterWheel;
 
 import ARLib.network.INetworkTagReceiver;
 import ARLib.utils.VertexBufferCleaner;
-import AWGenerators.Config.Config;
+import AWGenerators.Config;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
 import com.mojang.blaze3d.systems.RenderSystem;
