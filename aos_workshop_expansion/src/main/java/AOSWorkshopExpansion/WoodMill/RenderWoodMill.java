@@ -7,6 +7,7 @@ import ARLib.obj.Face;
 import ARLib.obj.ModelFormatException;
 import ARLib.obj.WavefrontObject;
 import AgeOfSteam.Static;
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
@@ -115,6 +116,7 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
 
         RenderSystem.setShader(GameRenderer::getRendertypeEntitySolidShader);
         ShaderInstance shader = RenderSystem.getShader();
+        Uniform normalMat = shader.getUniform("NormalMat");
         RenderSystem.setShaderTexture(0, tex);
 
         float crankshaftR = 0.1478f;
@@ -136,7 +138,7 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
         m2.rotate(new Quaternionf().fromAxisAngleDeg(0f, 0f, 1f, 180f));
 
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        shader.getUniform("NormalMat").set(Static.getNormalMat(m2));
+        if (normalMat != null) normalMat.set(Static.getNormalMat(m2));
         shader.apply();
         tile.vertexBuffer_arm.bind();
         tile.vertexBuffer_arm.draw();
@@ -146,7 +148,7 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
         m2.translate(0, sawTargetY, 0);
 
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        shader.getUniform("NormalMat").set(Static.getNormalMat(m2));
+        if (normalMat != null) normalMat.set(Static.getNormalMat(m2));
         shader.apply();
         tile.vertexBuffer_saw.bind();
         tile.vertexBuffer_saw.draw();
