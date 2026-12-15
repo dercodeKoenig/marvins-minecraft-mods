@@ -142,7 +142,7 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
         tile.vertexBuffer_arm.draw();
 
         m2 = new Matrix4f(m1);
-        float sawTargetY = 0.02f + (float) (translationY + Math.cos(b) * armLength);
+        float sawTargetY = 0.012f + (float) (translationY + Math.cos(b) * armLength);
         m2.translate(0, sawTargetY, 0);
 
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
