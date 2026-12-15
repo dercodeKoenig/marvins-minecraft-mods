@@ -45,7 +45,8 @@ public class BlockMultiblockPart extends Block {
 
     @Override
     public int getLightBlock(BlockState state, BlockGetter world, BlockPos pos) {
-        return 0;
+        if (state.getValue(STATE_MULTIBLOCK_FORMED)) return 0;
+        return super.getLightBlock(state, world, pos);
     }
 
     @Override
@@ -56,13 +57,19 @@ public class BlockMultiblockPart extends Block {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         super.onRemove(state, level, pos, newState, movedByPiston);
+
         if (!level.isClientSide) {
             if (state.getBlock() instanceof BlockMultiblockPart t) {
+                
+                // remove from master position map if this block is removed or its state is set to false
+                if (!newState.hasProperty(STATE_MULTIBLOCK_FORMED) || !newState.getValue(STATE_MULTIBLOCK_FORMED))
+                    multiblockMasterPositions.remove(new BlockIdentifier(level, pos));
+
+                // tell master to rescan after this block was removed or changed
                 BlockPos master = t.getMaster(new BlockIdentifier(level, pos));
                 if (master != null && level.getBlockEntity(master) instanceof EntityMultiblockMaster masterTile) {
-                    masterTile.scanStructure(); // returns on clientside by itself
+                    masterTile.scanStructure();
                 }
-                multiblockMasterPositions.remove(new BlockIdentifier(level, pos));
             }
         }
     }
