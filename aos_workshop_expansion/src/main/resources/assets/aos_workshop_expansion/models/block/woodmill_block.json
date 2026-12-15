@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/cube",
   "loader": "neoforge:obj",
-  "model": "aos_workshop_expansion:models/block/woodmill_master.obj",
-  "mtl_override": "aos_workshop_expansion:models/block/woodmill_master.mtl",
+  "model": "aos_workshop_expansion:models/block/woodmill_block.obj",
+  "mtl_override": "aos_workshop_expansion:models/block/woodmill_block.mtl",
   "automatic_culling": false,
   "flip_v": true,
   "emissive_ambient": false,

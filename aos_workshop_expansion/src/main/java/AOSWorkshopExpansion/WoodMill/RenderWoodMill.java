@@ -32,12 +32,12 @@ import static net.minecraft.client.renderer.RenderStateShard.*;
 public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
 
     static WavefrontObject model;
-    static ResourceLocation tex = ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/block/saw_cutting_unit.png");
+    static ResourceLocation tex = ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/block/woodmill_atlas.png");
 
 
     static {
         try {
-            model = new WavefrontObject(ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/woodmill.obj"));
+            model = new WavefrontObject(ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/woodmill_parts.obj"));
         } catch (ModelFormatException ex) {
             throw new RuntimeException(ex);
         }
@@ -57,10 +57,8 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
         if (tile.lastLight != packedLight) {
             tile.lastLight = packedLight;
 
-
             ByteBufferBuilder byteBuffer;
             BufferBuilder b;
-
 
             byteBuffer = new ByteBufferBuilder(1024);
             b = new BufferBuilder(byteBuffer, VertexFormat.Mode.TRIANGLES, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
@@ -71,7 +69,6 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
             tile.vertexBuffer_saw.bind();
             tile.vertexBuffer_saw.upload(tile.mesh_saw);
             byteBuffer.close();
-
 
             byteBuffer = new ByteBufferBuilder(1024);
             b = new BufferBuilder(byteBuffer, VertexFormat.Mode.TRIANGLES, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
@@ -87,7 +84,6 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
         if (!tile.getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED)) return;
 
         BlockState state = tile.getBlockState();
-        if (!(state.getBlock() instanceof BlockWoodMill)) return;
         Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
 
         Matrix4f m1 = new Matrix4f();
@@ -113,7 +109,6 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
         }
         stack.translate(-0.5f, -0.5f, -0.5f);
 
-
         LIGHTMAP.setupRenderState();
         LEQUAL_DEPTH_TEST.setupRenderState();
         NO_TRANSPARENCY.setupRenderState();
@@ -122,10 +117,9 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
         ShaderInstance shader = RenderSystem.getShader();
         RenderSystem.setShaderTexture(0, tex);
 
-        Matrix4f m2 = new Matrix4f(m1);
-        float crankshaftR = 0.112f;
+        float crankshaftR = 0.1478f;
         double targetX = 0;
-        double armLength = 0.58;
+        double armLength = 0.4;
         float XRotationMultiplier =
                 (facing.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : -1)
                         * (facing.getAxis() == Direction.Axis.X ? 1 : -1);
@@ -135,10 +129,11 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
         float translationX = (float) Math.sin(a) * crankshaftR * XRotationMultiplier;
         float translationY = -1f + (float) Math.cos(a) * crankshaftR;
         double b = Math.asin((translationX - targetX) / armLength);
+
+        Matrix4f m2 = new Matrix4f(m1);
         m2.translate(translationX, translationY, 0);
         m2.rotate(new Quaternionf().fromAxisAngleDeg(0f, 0f, 1f, (float) b * 180f / (float) Math.PI));
         m2.rotate(new Quaternionf().fromAxisAngleDeg(0f, 0f, 1f, 180f));
-
 
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
         shader.getUniform("NormalMat").set(Static.getNormalMat(m2));
@@ -147,7 +142,7 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
         tile.vertexBuffer_arm.draw();
 
         m2 = new Matrix4f(m1);
-        float sawTargetY = 0.4f + (float) (translationY + Math.cos(b) * armLength);
+        float sawTargetY = 0.02f + (float) (translationY + Math.cos(b) * armLength);
         m2.translate(0, sawTargetY, 0);
 
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
@@ -155,6 +150,13 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
         shader.apply();
         tile.vertexBuffer_saw.bind();
         tile.vertexBuffer_saw.draw();
+
+        shader.clear();
+        VertexBuffer.unbind();
+
+        LIGHTMAP.clearRenderState();
+        LEQUAL_DEPTH_TEST.clearRenderState();
+        NO_TRANSPARENCY.clearRenderState();
 
 
         for (EntityWoodMill.workingRecipe i : tile.currentWorkingRecipes) {
@@ -177,13 +179,5 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
                 stack.popPose();
             }
         }
-
-
-        shader.clear();
-        VertexBuffer.unbind();
-
-        LIGHTMAP.clearRenderState();
-        LEQUAL_DEPTH_TEST.clearRenderState();
-        NO_TRANSPARENCY.clearRenderState();
     }
 }
