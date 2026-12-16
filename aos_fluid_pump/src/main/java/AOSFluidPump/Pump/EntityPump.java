@@ -1,17 +1,13 @@
 package AOSFluidPump.Pump;
 
+import AOSFluidPump.Config;
 import ARLib.network.INetworkTagReceiver;
-import ARLib.utils.VertexBufferCleaner;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.BlockCrankShaftBase;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.EntityCrankShaftBase;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.ICrankShaftConnector;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
 import AgeOfSteam.Static;
-import FiniteWater.Config;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexBuffer;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,9 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -48,8 +42,8 @@ public class EntityPump extends BlockEntity implements IMechanicalBlockProvider,
 
     static Direction[] HORIZONTAL_DIRECTIONS = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
 
-    public int maxRadiusSqr = PumpConfig.INSTANCE.maxRadius * PumpConfig.INSTANCE.maxRadius;
-    public OutputOnlyTank myTank = new OutputOnlyTank(PumpConfig.INSTANCE.tankCapacity) {
+    public int maxRadiusSqr = Config.INSTANCE.maxRadius * Config.INSTANCE.maxRadius;
+    public OutputOnlyTank myTank = new OutputOnlyTank(Config.INSTANCE.tankCapacity) {
         @Override
         public void onContentsChanged() {
             setChanged();
@@ -65,12 +59,12 @@ public class EntityPump extends BlockEntity implements IMechanicalBlockProvider,
 
         @Override
         public double getInertia(Direction face) {
-            return 5;
+            return 1;
         }
 
         @Override
         public double getTorqueResistance(Direction face) {
-            return PumpConfig.INSTANCE.resistance;
+            return Config.INSTANCE.resistance;
         }
 
         @Override
@@ -147,10 +141,10 @@ public class EntityPump extends BlockEntity implements IMechanicalBlockProvider,
         Holder<Biome> h = level.getBiome(p);
         ResourceLocation id = level.registryAccess().registryOrThrow(Registries.BIOME).getKey(h.value());
         String idString = id.toString();
-        if (Config.INSTANCE.biomes.contains(idString)) {
-            return !Config.INSTANCE.isBlackList;
+        if (FiniteWater.Config.INSTANCE.biomes.contains(idString)) {
+            return !FiniteWater.Config.INSTANCE.isBlackList;
         } else {
-            return Config.INSTANCE.isBlackList;
+            return FiniteWater.Config.INSTANCE.isBlackList;
         }
     }
 
@@ -185,14 +179,14 @@ public class EntityPump extends BlockEntity implements IMechanicalBlockProvider,
                     initStartPosOrPlaceExtensions();
 
                     // short circuit when not consuming water
-                    if (!PumpConfig.INSTANCE.consumeWater && fluidToPump.equals(Fluids.WATER.getFluidType()) && !nextBlocksToScan.isEmpty()) {
+                    if (!Config.INSTANCE.consumeWater && fluidToPump.equals(Fluids.WATER.getFluidType()) && !nextBlocksToScan.isEmpty()) {
                         myTank._fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
                         reset();
                     }
                 }
             }
 
-            int maxSteps = PumpConfig.INSTANCE.scanPerTick;
+            int maxSteps = Config.INSTANCE.scanPerTick;
             int n = 0;
             while (!nextBlocksToScan.isEmpty()) {
                 n++;
