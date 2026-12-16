@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -50,82 +51,32 @@ public class RenderPump implements BlockEntityRenderer<EntityPump> {
     @Override
     public void render(EntityPump tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 
-
-        if (packedLight != tile.lastLight) {
-            tile.lastLight = packedLight;
-
-            ByteBufferBuilder byteBuffer;
-            BufferBuilder b;
-
-            byteBuffer = new ByteBufferBuilder(1024);
-            b = new BufferBuilder(byteBuffer, VertexFormat.Mode.TRIANGLES, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
-            for (Face i : model.groupObjects.get("arm1").faces) {
-                i.addFaceForRender(new PoseStack(), b, packedLight, 0, 0xffffffff);
-            }
-            tile.meshArm1 = b.build();
-            tile.vertexBufferArm1.bind();
-            tile.vertexBufferArm1.upload(tile.meshArm1);
-            byteBuffer.close();
-
-
-            byteBuffer = new ByteBufferBuilder(1024);
-            b = new BufferBuilder(byteBuffer, VertexFormat.Mode.TRIANGLES, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
-            for (Face i : model.groupObjects.get("arm2").faces) {
-                i.addFaceForRender(new PoseStack(), b, packedLight, 0, 0xffffffff);
-            }
-            tile.meshArm2 = b.build();
-            tile.vertexBufferArm2.bind();
-            tile.vertexBufferArm2.upload(tile.meshArm2);
-            byteBuffer.close();
-
-            byteBuffer = new ByteBufferBuilder(1024);
-            b = new BufferBuilder(byteBuffer, VertexFormat.Mode.TRIANGLES, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
-            for (Face i : model.groupObjects.get("arm3").faces) {
-                i.addFaceForRender(new PoseStack(), b, packedLight, 0, 0xffffffff);
-            }
-            tile.meshArm3 = b.build();
-            tile.vertexBufferArm3.bind();
-            tile.vertexBufferArm3.upload(tile.meshArm3);
-            byteBuffer.close();
-
-
-        }
+        VertexConsumer v = bufferSource.getBuffer(RenderType.entitySolid(tex));
 
         BlockState state = tile.getBlockState();
         Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
 
         stack.translate(0.5f, 0.5f, 0.5f);
 
-        Matrix4f m1 = new Matrix4f();
-        m1 = m1.mul(stack.last().pose());
-
         // this rotations mess up the calculations for the angles later. no idea exactly why but i tried around with this values and it seems to work now
         double directionMultiplier = 1;
         double axisMultiplier = 1;
         if (facing == Direction.WEST) {
-            m1 = m1.rotate(new Quaternionf().fromAxisAngleDeg(0f, 1.0f, 0, 0f));
+            stack.mulPose(new Quaternionf().fromAxisAngleDeg(0f, 1.0f, 0, 0f));
             directionMultiplier = -1;
             axisMultiplier = -1;
         }
         if (facing == Direction.EAST) {
-            m1 = m1.rotate(new Quaternionf().fromAxisAngleDeg(0f, 1.0f, 0, 180f));
+            stack.mulPose(new Quaternionf().fromAxisAngleDeg(0f, 1.0f, 0, 180f));
             axisMultiplier = -1;
         }
         if (facing == Direction.SOUTH) {
-            m1 = m1.rotate(new Quaternionf().fromAxisAngleDeg(0f, 1.0f, 0, 270f));
+            stack.mulPose(new Quaternionf().fromAxisAngleDeg(0f, 1.0f, 0, 270f));
         }
         if (facing == Direction.NORTH) {
-            m1 = m1.rotate(new Quaternionf().fromAxisAngleDeg(0f, 1.0f, 0, 90f));
+            stack.mulPose(new Quaternionf().fromAxisAngleDeg(0f, 1.0f, 0, 90f));
             directionMultiplier = -1;
         }
-
-        LIGHTMAP.setupRenderState();
-        LEQUAL_DEPTH_TEST.setupRenderState();
-        NO_TRANSPARENCY.setupRenderState();
-
-        RenderSystem.setShader(GameRenderer::getRendertypeEntitySolidShader);
-        ShaderInstance shader = RenderSystem.getShader();
-        RenderSystem.setShaderTexture(0, tex);
 
         double rotation = (tile.myMechanicalBlock.currentRotation + Static.rad_to_degree(tile.myMechanicalBlock.internalVelocity) / Static.TPS * partialTick) * directionMultiplier;
 
@@ -171,49 +122,27 @@ public class RenderPump implements BlockEntityRenderer<EntityPump> {
         double b_angle = Math.atan2(P_y - B_y, P_x - B_x);
 
 
-        Matrix4f m2 = new Matrix4f(m1);
-        m2.translate(new Vector3f((float) (P_x + (axisMultiplier)), (float) (P_y), 0f));
+        stack.pushPose();
+        stack.translate((float) (P_x + (axisMultiplier)), (float) (P_y), 0f);
         // the difference in P_x is almost not visible because the angle is just too small but i still keep it now
         // maybe it can be used in other machines...
         // it looks almost like the following:
         // m2.translate(new Vector3f((float)  (0+ (axisMultiplier)), (float) (P_y), 0f));
+        stack.mulPose(new Quaternionf().fromAxisAngleRad(0f, 0f, -1f, (float) a_angle));
+        model.renderPart("arm3", stack, v, packedLight, packedOverlay);
+        stack.popPose();
 
-        m2 = m2.rotate(new Quaternionf().fromAxisAngleRad(0f, 0f, -1f, (float) a_angle));
+        stack.pushPose();
+        stack.translate((float) 0, (float) (B_y), 0f);
+        stack.mulPose(new Quaternionf().fromAxisAngleRad(0f, 0f, (float) 1, (float) b_angle));
+        model.renderPart("arm1", stack, v, packedLight, packedOverlay);
+        stack.popPose();
 
-        shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        shader.getUniform("NormalMat").set(Static.getNormalMat(m2));
-        shader.apply();
-        tile.vertexBufferArm3.bind();
-        tile.vertexBufferArm3.draw();
-
-        m2 = new Matrix4f(m1);
-        m2.translate(new Vector3f((float) 0, (float) (B_y), 0f));
-        m2 = m2.rotate(new Quaternionf().fromAxisAngleRad(0f, 0f, (float) 1, (float) b_angle));
-
-        shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        shader.getUniform("NormalMat").set(Static.getNormalMat(m2));
-        shader.apply();
-        tile.vertexBufferArm1.bind();
-        tile.vertexBufferArm1.draw();
-
-
-        m2 = new Matrix4f(m1);
+        stack.pushPose();
         // I choose to not rotate the second arm
         double C_y = B_y + Math.sin(-b_angle) * l2;
-        m2.translate(new Vector3f((float) (-0.95 * axisMultiplier), (float) (C_y), 0f));
-
-        shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        shader.getUniform("NormalMat").set(Static.getNormalMat(m2));
-        shader.apply();
-        tile.vertexBufferArm2.bind();
-        tile.vertexBufferArm2.draw();
-
-
-        shader.clear();
-        VertexBuffer.unbind();
-
-        LIGHTMAP.clearRenderState();
-        LEQUAL_DEPTH_TEST.clearRenderState();
-        NO_TRANSPARENCY.clearRenderState();
+        stack.translate((float) (-0.95 * axisMultiplier), (float) (C_y), 0f);
+        model.renderPart("arm2", stack, v, packedLight, packedOverlay);
+        stack.popPose();
     }
 }

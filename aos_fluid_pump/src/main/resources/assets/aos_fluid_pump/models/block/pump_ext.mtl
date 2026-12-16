@@ -1,7 +1,7 @@
-# Blender 4.2.3 LTS MTL File: 'pump_ext.blend'
+# Blender 5.3.1 MTL File: 'pump.blend'
 # www.blender.org
 
-newmtl Material.001
+newmtl Material
 Ns 250.000000
 Ka 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000

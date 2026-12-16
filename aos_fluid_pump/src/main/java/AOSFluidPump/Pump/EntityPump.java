@@ -47,13 +47,6 @@ public class EntityPump extends BlockEntity implements IMechanicalBlockProvider,
 
 
     static Direction[] HORIZONTAL_DIRECTIONS = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
-    public VertexBuffer vertexBufferArm1;
-    public MeshData meshArm1;
-    public VertexBuffer vertexBufferArm2;
-    public MeshData meshArm2;
-    public VertexBuffer vertexBufferArm3;
-    public MeshData meshArm3;
-    public int lastLight;
 
     public int maxRadiusSqr = PumpConfig.INSTANCE.maxRadius * PumpConfig.INSTANCE.maxRadius;
     public OutputOnlyTank myTank = new OutputOnlyTank(PumpConfig.INSTANCE.tankCapacity) {
@@ -107,17 +100,6 @@ public class EntityPump extends BlockEntity implements IMechanicalBlockProvider,
 
     public EntityPump(BlockPos p_155229_, BlockState p_155230_) {
         super(ENTITY_PUMP.get(), p_155229_, p_155230_);
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            RenderSystem.recordRenderCall(() -> {
-                vertexBufferArm1 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBufferArm2 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBufferArm3 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-
-                VertexBufferCleaner.register(this, vertexBufferArm1);
-                VertexBufferCleaner.register(this, vertexBufferArm2);
-                VertexBufferCleaner.register(this, vertexBufferArm3);
-            });
-        }
     }
 
     public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
@@ -182,7 +164,7 @@ public class EntityPump extends BlockEntity implements IMechanicalBlockProvider,
         }
     }
 
-    public void reset(){
+    public void reset() {
         workedPositions.clear();
         bestTarget = null;
         nextBlocksToScan.clear();
