@@ -26,7 +26,7 @@ import AgeOfSteam.Blocks.Mechanics.CrankShaft.BlockSmallWoodenCrankShaft;
 import AgeOfSteam.Blocks.Mechanics.HandGenerator.BlockHandGenerator;
 import AgeOfSteam.Blocks.Mechanics.HandGenerator.EntityHandGenerator;
 import AgeOfSteam.Blocks.SimpleBlocks.BlockCasingSlab;
-import AgeOfSteam.Items.Hammer.ItemHammer;
+import AgeOfSteam.Items.ItemHammer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;

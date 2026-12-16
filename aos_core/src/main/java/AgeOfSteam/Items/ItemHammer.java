@@ -1,4 +1,4 @@
-package AgeOfSteam.Items.Hammer;
+package AgeOfSteam.Items;
 
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.EntityCrankShaftBase;
 import net.minecraft.core.BlockPos;

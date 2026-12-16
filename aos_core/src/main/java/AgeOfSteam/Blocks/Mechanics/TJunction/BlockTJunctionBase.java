@@ -1,8 +1,6 @@
 package AgeOfSteam.Blocks.Mechanics.TJunction;
 
-import AgeOfSteam.Core.AbstractMechanicalBlock;
-import AgeOfSteam.Items.Hammer.ItemHammer;
-import AgeOfSteam.Registry;
+import AgeOfSteam.Items.ItemHammer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -24,7 +22,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;

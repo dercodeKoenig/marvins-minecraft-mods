@@ -1,7 +1,7 @@
 package AOSWorkshopExpansion.Conveyor;
 
 import AOSWorkshopExpansion.Config;
-import AgeOfSteam.Items.Hammer.ItemHammer;
+import AgeOfSteam.Items.ItemHammer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
