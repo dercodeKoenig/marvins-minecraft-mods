@@ -46,9 +46,8 @@ public class RenderAxle implements BlockEntityRenderer<EntityAxleBase> {
     @Override
     public void render(EntityAxleBase tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         BlockState axleState = tile.getBlockState();
-        if (!(axleState.getBlock() instanceof BlockAxleBase)) return;
 
-        // hide the block when it is part of multi-block-structure
+        // hide the block when it is part of multi-block-structure & should be hidden
         if (axleState.getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED)) return;
 
         Direction.Axis facingAxis = axleState.getValue(BlockAxleBase.ROTATION_AXIS);
