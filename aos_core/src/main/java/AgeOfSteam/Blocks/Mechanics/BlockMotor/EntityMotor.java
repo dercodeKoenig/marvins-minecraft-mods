@@ -62,6 +62,8 @@ import static AgeOfSteam.Static.*;
 public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider, INetworkTagReceiver {
 
     // ------------------------------------------------------------------ tuning
+    public static final double KELVIN_OFFSET = 273.15;
+    public static final double AMBIENT_HEAT = 300;
 
     /** Size factor that the other constants scale with. */
     double n = 0.5;
@@ -77,13 +79,11 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
     /** Only affects heating. Matches a DC motor's copper loss while it equals K. */
     public double WIRE_RESISTANCE_FOR_HEAT_GENERATION = 10 * n;
 
-    static final double KELVIN_OFFSET = 273.15;
-    static final double AMBIENT_HEAT = 300;
-    static final double MAX_HEAT = 500;
-    double MAX_RPM = 200 / Math.sqrt(n);
+    public double MAX_HEAT = 500;
+    public double MAX_RPM = 200 / Math.sqrt(n);
 
     /** Torque that can be held forever at 95 % of MAX_HEAT (heating == cooling). */
-    final double maxContinuousTorque = Math.sqrt(
+    public double maxContinuousTorque = Math.sqrt(
             (Math.pow(MAX_HEAT * 0.95, 4) - Math.pow(AMBIENT_HEAT, 4)) * SB_CONSTANT * AREA_FOR_HEAT_RADIATION
                     / WIRE_RESISTANCE_FOR_HEAT_GENERATION) * K;
 
@@ -101,19 +101,19 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
     double currentResistance;
 
     /** Torque shown in the GUI, negative while generating. */
-    private double displayTorque;
+    double displayTorque;
     /** Torque that heats the windings (without the RF multiplier). */
-    private double heatingTorque;
+    double heatingTorque;
     /** 0..1 */
-    private double currentEfficiency;
-    private int generatedRfPerTick;
+    double currentEfficiency;
+    int generatedRfPerTick;
     /** Fraction of an RF carried to the next tick, so slow generation is not lost. */
-    private double rfRemainder;
+    double rfRemainder;
 
     // ------------------------------------------------------------------ visuals
 
-    private int sentHeatLevel;
-    private int clientHeatLevel;
+    int sentHeatLevel;
+    int clientHeatLevel;
 
     public VertexBuffer vertexBuffer;
     public MeshData mesh;
@@ -122,18 +122,18 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
     // ------------------------------------------------------------------ GUI
 
     GuiHandlerBlockEntity guiHandler;
-    private guiModuleRotationalProgress rpmGauge;
-    private guiModuleRotationalProgress torqueGauge;
-    private guiModuleRotationalProgress efficiencyGauge;
-    private guiModuleVerticalProgressBar heatBar;
-    private guiModuleText torqueText;
-    private guiModuleText rpmText;
-    private guiModuleText efficiencyText;
-    private guiModuleText powerText;
-    private guiModuleText generationText;
-    private guiModuleButton increasePower;
-    private guiModuleButton decreasePower;
-    private guiModuleButton invertRotation;
+    guiModuleRotationalProgress rpmGauge;
+    guiModuleRotationalProgress torqueGauge;
+    guiModuleRotationalProgress efficiencyGauge;
+    guiModuleVerticalProgressBar heatBar;
+    guiModuleText torqueText;
+    guiModuleText rpmText;
+    guiModuleText efficiencyText;
+    guiModuleText powerText;
+    guiModuleText generationText;
+    guiModuleButton increasePower;
+    guiModuleButton decreasePower;
+    guiModuleButton invertRotation;
 
     public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
         @Override
@@ -183,7 +183,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
         }
     }
 
-    private void buildGui() {
+    void buildGui() {
         guiHandler = new GuiHandlerBlockEntity(this);
         ResourceLocation button = ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/gui_button_black.png");
 
@@ -257,7 +257,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
         }
     }
 
-    private void tickServer() {
+    void tickServer() {
         guiHandler.serverTick();
 
         displayTorque = 0;
@@ -283,7 +283,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
         syncVisualsIfChanged();
     }
 
-    private void runMotor() {
+    void runMotor() {
         int consumed = Math.min(energyStorage.getEnergyStored(), rfPerTick);
         if (consumed <= 0) return; // no power: spin freely
 
@@ -309,7 +309,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
         }
     }
 
-    private void runGenerator() {
+    void runGenerator() {
         double speed = Math.abs(myMechanicalBlock.internalVelocity);
         double fullBrake = K * speed;
         double availableRf = fullBrake * speed / Config.INSTANCE.motor_rf_multiplier;
@@ -332,7 +332,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
         currentEfficiency = brake / (brake + MOTOR_BASE_FRICTION);
     }
 
-    private void pushEnergyToNeighbors() {
+    void pushEnergyToNeighbors() {
         for (Direction direction : Direction.allShuffled(level.random)) {
             if (energyStorage.getEnergyStored() <= 0) return;
             IEnergyStorage neighbor = level.getCapability(Capabilities.EnergyStorage.BLOCK, getBlockPos().relative(direction), direction.getOpposite());
@@ -344,7 +344,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
 
     // ------------------------------------------------------------------ heat and limits
 
-    private void updateTemperature() {
+    void updateTemperature() {
         double heating = Math.pow(heatingTorque / K, 2) * WIRE_RESISTANCE_FOR_HEAT_GENERATION;
         double cooling = (Math.pow(currentHeat, 4) - Math.pow(AMBIENT_HEAT, 4)) * SB_CONSTANT * AREA_FOR_HEAT_RADIATION;
         cooling = Math.clamp(cooling, -1000000, 1000000);
@@ -352,19 +352,19 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
     }
 
     /** 0 = 0 °C, 1 = explosion */
-    private double heatFraction() {
+    double heatFraction() {
         return (currentHeat - KELVIN_OFFSET) / (MAX_HEAT - KELVIN_OFFSET);
     }
 
-    private double currentRpm() {
+    double currentRpm() {
         return Math.abs(rad_to_degree(myMechanicalBlock.internalVelocity)) / 360 * 60;
     }
 
-    private int heatLevel() {
+    int heatLevel() {
         return (int) Math.round(heatFraction() * 10);
     }
 
-    private boolean explodeIfOverLimit() {
+    boolean explodeIfOverLimit() {
         if (heatFraction() <= 1 && currentRpm() <= MAX_RPM) return false;
 
         BlockPos pos = getBlockPos();
@@ -376,7 +376,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
 
     // ------------------------------------------------------------------ GUI updates
 
-    private void updateGui() {
+    void updateGui() {
         heatBar.setProgressAndSync(heatFraction());
         heatBar.setHoverInfoAndSync(Math.round(currentHeat - KELVIN_OFFSET) + "°C");
 
@@ -393,7 +393,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
         generationText.setTextAndSync("Gen: " + generatedRfPerTick + " RF/t");
     }
 
-    private void refreshControls() {
+    void refreshControls() {
         powerText.setTextAndSync(rfPerTick + " RF/t");
         decreasePower.setTextAndSync(rfPerTick >= 20 ? "-10" : "-1");
         increasePower.setTextAndSync(rfPerTick >= 10 ? "+10" : "+1");
@@ -402,7 +402,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
 
     // ------------------------------------------------------------------ client visuals
 
-    private void tickClient() {
+    void tickClient() {
         BlockPos pos = getBlockPos();
 
         for (int i = 0; i < clientHeatLevel - 7; i++) {
@@ -423,16 +423,16 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
 
     // ------------------------------------------------------------------ networking
 
-    private CompoundTag writeVisuals(CompoundTag tag) {
+    CompoundTag writeVisuals(CompoundTag tag) {
         tag.putInt("heatLvl", heatLevel());
         return tag;
     }
 
-    private void readVisuals(CompoundTag tag) {
+    void readVisuals(CompoundTag tag) {
         if (tag.contains("heatLvl")) clientHeatLevel = tag.getInt("heatLvl");
     }
 
-    private void syncVisualsIfChanged() {
+    void syncVisualsIfChanged() {
         int heat = heatLevel();
         if (heat == sentHeatLevel) return;
 
