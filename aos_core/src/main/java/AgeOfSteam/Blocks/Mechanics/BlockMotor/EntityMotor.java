@@ -69,7 +69,7 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
     public double MOTOR_BASE_FRICTION = 5 * Math.sqrt(n);
     /** Slope of the torque/speed line. */
     public double K = 10 * n;
-    public double myInertia = 10 * n;
+    public double myInertia = 3 * n;
 
     /** Higher value = temperature changes more slowly. */
     public double THERMAL_INERTIA = 100;
