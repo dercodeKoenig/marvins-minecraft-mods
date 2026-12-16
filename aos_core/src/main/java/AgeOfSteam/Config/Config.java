@@ -22,6 +22,9 @@ public class Config implements SimpleNetworkPacket.SimpleNetworkDataReceiver {
     public double wooden_axle_inertia = 0.05;
     public double wooden_axle_max_stress = 600;
 
+    public double reinforced_axle_friction = 0.15;
+    public double reinforced_axle_inertia = 0.1;
+    public double reinforced_axle_max_stress = 2000;
 
     public double wooden_flywheel_friction = 0.1;
     public double wooden_flywheel_inertia = 10;

@@ -1,6 +1,7 @@
 package AgeOfSteam;
 
 import ARLib.network.SimpleNetworkPacket;
+import AgeOfSteam.Blocks.Mechanics.Axle.RenderReinforcedAxle;
 import AgeOfSteam.Blocks.Mechanics.Axle.RenderWoodenAxle;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.RenderBigWoodenCrankShaft;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.RenderSmallWoodenCrankShaft;
@@ -69,7 +70,9 @@ public class Main {
 
     public void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ENTITY_WOODEN_AXLE.get(), RenderWoodenAxle::new);
+        event.registerBlockEntityRenderer(ENTITY_REINFORCED_AXLE.get(), RenderReinforcedAxle::new);
         event.registerBlockEntityRenderer(ENTITY_WOODEN_AXLE_ENCASED.get(), RenderWoodenAxle::new);
+        event.registerBlockEntityRenderer(ENTITY_REINFORCED_AXLE_ENCASED.get(), RenderReinforcedAxle::new);
         event.registerBlockEntityRenderer(ENTITY_WOODEN_FLYWHEEL.get(), RenderWoodenFlyWheel::new);
         event.registerBlockEntityRenderer(ENTITY_WOODEN_FLYWHEEL_LARGE.get(), RenderWoodenFlyWheelLarge::new);
         event.registerBlockEntityRenderer(ENTITY_SMALL_WOODEN_CRANKSHAFT.get(), RenderSmallWoodenCrankShaft::new);
@@ -85,16 +88,26 @@ public class Main {
     private void addCreative(BuildCreativeModeTabContentsEvent e) {
         if (e.getTab().equals(AOS_CREATIVETAB.get())) {
             e.accept(WOODEN_AXLE.get());
+            e.accept(REINFORCED_AXLE.get());
             e.accept(WOODEN_AXLE_ENCASED.get());
+            e.accept(REINFORCED_AXLE_ENCASED.get());
+
             e.accept(WOODEN_FLYWHEEL.get());
             e.accept(WOODEN_FLYWHEEL_LARGE.get());
+
             e.accept(SMALL_WOODEN_CRANKSHAFT.get());
             e.accept(BIG_WOODEN_CRANKSHAFT.get());
+
             e.accept(WOODEN_DISTRIBUTOR_GEARBOX.get());
+
             e.accept(WOODEN_GEARBOX.get());
+
             e.accept(MOTOR.get());
+
             e.accept(CLUTCH.get());
+
             e.accept(HAND_GENERATOR.get());
+
             e.accept(WOODEN_TJUNCTION.get());
 
             e.accept(CASING.get());

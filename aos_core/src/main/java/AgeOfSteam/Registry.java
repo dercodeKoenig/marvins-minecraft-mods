@@ -49,22 +49,17 @@ public class Registry {
         return ITEMS.register(name,() -> new BlockItem(b.get(), new Item.Properties()));
     }
 
-    public static final Supplier<Block> WOODEN_AXLE = BLOCKS.register(
-            "wooden_axle",
-            () -> new BlockWoodenAxle()
-    );
-    public static final Supplier<BlockEntityType<EntityWoodenAxle>> ENTITY_WOODEN_AXLE = BLOCK_ENTITIES.register(
-            "entity_wooden_axle",
-            () -> BlockEntityType.Builder.of(EntityWoodenAxle::new, WOODEN_AXLE.get()).build(null)
-    );
-    public static final Supplier<Block> WOODEN_AXLE_ENCASED = BLOCKS.register(
-            "wooden_axle_encased",
-            () -> new BlockWoodenAxleEncased()
-    );
-    public static final Supplier<BlockEntityType<EntityWoodenAxleEncased>> ENTITY_WOODEN_AXLE_ENCASED = BLOCK_ENTITIES.register(
-            "entity_wooden_axle_encased",
-            () -> BlockEntityType.Builder.of(EntityWoodenAxleEncased::new, WOODEN_AXLE_ENCASED.get()).build(null)
-    );
+    public static final Supplier<Block> WOODEN_AXLE = BLOCKS.register("wooden_axle", () -> new BlockWoodenAxle());
+    public static final Supplier<BlockEntityType<EntityWoodenAxle>> ENTITY_WOODEN_AXLE = BLOCK_ENTITIES.register("wooden_axle", () -> BlockEntityType.Builder.of(EntityWoodenAxle::new, WOODEN_AXLE.get()).build(null));
+
+    public static final Supplier<Block> WOODEN_AXLE_ENCASED = BLOCKS.register("wooden_axle_encased", () -> new BlockWoodenAxleEncased());
+    public static final Supplier<BlockEntityType<EntityWoodenAxleEncased>> ENTITY_WOODEN_AXLE_ENCASED = BLOCK_ENTITIES.register("wooden_axle_encased", () -> BlockEntityType.Builder.of(EntityWoodenAxleEncased::new, WOODEN_AXLE_ENCASED.get()).build(null));
+
+    public static final Supplier<Block> REINFORCED_AXLE = BLOCKS.register("reinforced_axle", () -> new BlockReinforcedAxle());
+    public static final Supplier<BlockEntityType<EntityReinforcedAxle>> ENTITY_REINFORCED_AXLE = BLOCK_ENTITIES.register("reinforced_axle", () -> BlockEntityType.Builder.of(EntityReinforcedAxle::new, REINFORCED_AXLE.get()).build(null));
+
+    public static final Supplier<Block> REINFORCED_AXLE_ENCASED = BLOCKS.register("reinforced_axle_encased", () -> new BlockReinforcedAxleEncased());
+    public static final Supplier<BlockEntityType<EntityReinforcedAxleEncased>> ENTITY_REINFORCED_AXLE_ENCASED = BLOCK_ENTITIES.register("reinforced_axle_encased", () -> BlockEntityType.Builder.of(EntityReinforcedAxleEncased::new, REINFORCED_AXLE_ENCASED.get()).build(null));
 
     public static final Supplier<Block> WOODEN_FLYWHEEL = BLOCKS.register(
             "wooden_flywheel",
@@ -187,6 +182,7 @@ public class Registry {
 
     static {
         registerBlockItem("wooden_axle", WOODEN_AXLE);
+        registerBlockItem("reinforced_axle", REINFORCED_AXLE);
         registerBlockItem("wooden_axle_encased", WOODEN_AXLE_ENCASED);
 
         registerBlockItem("wooden_flywheel", WOODEN_FLYWHEEL);
