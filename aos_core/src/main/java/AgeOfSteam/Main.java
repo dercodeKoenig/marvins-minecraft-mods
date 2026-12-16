@@ -65,6 +65,7 @@ public class Main {
         ItemBlockRenderTypes.setRenderLayer(WOODEN_GEARBOX.get(), RenderType.cutout());
         ItemBlockRenderTypes.setRenderLayer(WOODEN_TJUNCTION.get(), RenderType.cutout());
         ItemBlockRenderTypes.setRenderLayer(WOODEN_AXLE_ENCASED.get(), RenderType.cutout());
+        ItemBlockRenderTypes.setRenderLayer(REINFORCED_AXLE_ENCASED.get(), RenderType.cutout());
     }
 
 
