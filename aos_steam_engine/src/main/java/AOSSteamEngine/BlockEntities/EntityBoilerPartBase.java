@@ -3,7 +3,7 @@ package AOSSteamEngine.BlockEntities;
 import AOSSteamEngine.Blocks.IBoilerTankBlock;
 import AOSSteamEngine.Blocks.IFireBoxBlock;
 import AOSSteamEngine.Config;
-import AOSSteamEngine.IBoilerPart;
+import AOSSteamEngine.Blocks.IBoilerPart;
 import AOSSteamEngine.Registry;
 import AOSSteamEngine.Utils;
 import ARLib.utils.SimpleFluidContainer;
@@ -34,7 +34,7 @@ import java.util.Set;
 public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
 
     // water should only move from input to main if not pressurized
-    // else it requires mechanical energy to pump it in
+    // else it requires mechanical energy to pump it in ?
 
     public BlockPos masterPos;
     public List<BlockPos> children = new ArrayList<>();

@@ -34,12 +34,12 @@ public class EntitySteamEngineCrankshaft extends BlockEntity implements IMechani
 
         @Override
         public double getInertia(Direction direction) {
-            return 10;
+            return 3;
         }
 
         @Override
         public double getTorqueResistance(Direction direction) {
-            return 1;
+            return 0.2;
         }
 
         @Override

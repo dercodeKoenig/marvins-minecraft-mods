@@ -1,8 +1,5 @@
-package AOSSteamEngine;
+package AOSSteamEngine.Blocks;
 
-import AOSSteamEngine.Blocks.BoilerTank;
-import AOSSteamEngine.Blocks.IBoilerTankBlock;
-import AOSSteamEngine.Blocks.IFireBoxBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;

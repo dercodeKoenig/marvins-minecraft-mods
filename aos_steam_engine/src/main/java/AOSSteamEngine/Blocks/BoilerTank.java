@@ -122,12 +122,7 @@ public class BoilerTank extends BoilerPartBase implements EntityBlock, IBoilerTa
             }
         }
     }
-
-    @Override
-    public int getLightBlock(BlockState state, BlockGetter world, BlockPos pos) {
-        return 0;
-    }
-
+    
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return Shapes.create(1d / 16, 0, 1d / 16, 15d / 16, 1, 15d / 16);

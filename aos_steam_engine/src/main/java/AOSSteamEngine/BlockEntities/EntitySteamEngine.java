@@ -71,19 +71,19 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         // the large capacity is used to represent the pipe and boiler pressure
         @Override
         public void onContentsChanged() {
-            scanStructure();
+            setChanged();
         }
     };
     public FluidTank frontTank = new FluidTank(4000, Utils::isSteam) {
         @Override
         public void onContentsChanged() {
-            scanStructure();
+            setChanged();
         }
     };
     public FluidTank backTank = new FluidTank(4000, Utils::isSteam) {
         @Override
         public void onContentsChanged() {
-            scanStructure();
+            setChanged();
         }
     };
     GuiHandlerBlockEntity guiHandler = new GuiHandlerBlockEntity(this);
@@ -102,7 +102,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
         @Override
         public double getTorqueResistance(Direction direction) {
-            return 50;
+            return 200;
         }
 
         @Override
@@ -143,7 +143,6 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         return (facing == Direction.NORTH || facing == Direction.EAST) ? -1 : 1;
     }
 
-    // normalize rotation, 0° when fully extended
     public double getRotationProgress() {
         return (getRotationDirection() * myMechanicalBlock.currentRotation + 540) % 360;
     }
@@ -216,7 +215,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
             }
 
             double pressureDiff = (double) frontTank.getFluidAmount() / frontTank.getCapacity() - (double) backTank.getFluidAmount() / backTank.getCapacity();
-            currentForce = Math.sin(rotationRad) * Config.INSTANCE.Steam_Engine_Max_Torque * pressureDiff;
+            currentForce = Math.sin(rotationRad) * Config.INSTANCE.Steam_Engine_Max_Torque * Math.clamp(pressureDiff, -1, 1);
 
             if (!guiHandler.playersTrackingGui.isEmpty()) {
                 torqueBar.setProgressAndSync(currentForce / Config.INSTANCE.Steam_Engine_Max_Torque);

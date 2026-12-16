@@ -1,6 +1,5 @@
 package AOSSteamEngine.Blocks;
 
-import AOSSteamEngine.IBoilerPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
