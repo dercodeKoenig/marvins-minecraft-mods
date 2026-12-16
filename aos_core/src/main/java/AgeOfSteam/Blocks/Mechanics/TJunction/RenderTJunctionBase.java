@@ -29,11 +29,11 @@ public abstract class RenderTJunctionBase implements BlockEntityRenderer<EntityT
     ResourceLocation tex;
 
 
-    public RenderTJunctionBase(BlockEntityRendererProvider.Context c, ResourceLocation texture) {
+    public RenderTJunctionBase(BlockEntityRendererProvider.Context c, ResourceLocation texture, ResourceLocation model) {
         super();
         this.tex = texture;
         try {
-            model = new WavefrontObject(ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/distributor_gear.obj"));
+            this.model = new WavefrontObject(model);
         } catch (ModelFormatException ex) {
             throw new RuntimeException(ex);
         }

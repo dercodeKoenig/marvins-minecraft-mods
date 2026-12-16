@@ -43,31 +43,37 @@ public class Config implements SimpleNetworkPacket.SimpleNetworkDataReceiver {
     public double clutch_max_stress = 3000;
     public double clutch_max_force = 2000;
 
-
     public double wooden_crankshaft_big_friction = 0.2;
     public double wooden_crankshaft_big_inertia = 1;
     public double wooden_crankshaft_big_max_stress = 600;
-
 
     public double wooden_crankshaft_small_friction = 0.2;
     public double wooden_crankshaft_small_inertia= 1;
     public double wooden_crankshaft_small_max_stress = 600;
 
-
     public double wooden_distributor_gearbox_friction = 2;
     public double wooden_distributor_gearbox_inertia = 0.25;
     public double wooden_distributor_gearbox_max_stress = 600;
 
+    public double reinforced_distributor_gearbox_friction = 2;
+    public double reinforced_distributor_gearbox_inertia = 0.4;
+    public double reinforced_distributor_gearbox_max_stress = 2000;
 
     public double wooden_gearbox_friction = 2;
     public double wooden_gearbox_inertia = 0.25;
     public double wooden_gearbox_max_stress = 900;
 
+    public double reinforced_gearbox_friction = 2;
+    public double reinforced_gearbox_inertia = 0.4;
+    public double reinforced_gearbox_max_stress = 3000;
 
     public double wooden_t_junction_friction = 2;
     public double wooden_t_junction_inertia = 0.25;
     public double wooden_t_junction_max_stress = 600;
 
+    public double reinforced_t_junction_friction = 2;
+    public double reinforced_t_junction_inertia = 0.4;
+    public double reinforced_t_junction_max_stress = 2000;
 
     public double hand_generator_friction = 0.1;
     public double hand_generator_inertia = 2.5;

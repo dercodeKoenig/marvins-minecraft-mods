@@ -5,14 +5,17 @@ import AgeOfSteam.Blocks.Mechanics.Axle.RenderReinforcedAxle;
 import AgeOfSteam.Blocks.Mechanics.Axle.RenderWoodenAxle;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.RenderBigWoodenCrankShaft;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.RenderSmallWoodenCrankShaft;
+import AgeOfSteam.Blocks.Mechanics.DistributorGearbox.RenderReinforcedDistributorGearbox;
 import AgeOfSteam.Blocks.Mechanics.DistributorGearbox.RenderWoodenDistributorGearbox;
 import AgeOfSteam.Blocks.Mechanics.FlyWheel.RenderReinforcedFlyWheelLarge;
 import AgeOfSteam.Blocks.Mechanics.FlyWheel.RenderWoodenFlyWheel;
 import AgeOfSteam.Blocks.Mechanics.BlockMotor.RenderMotor;
 import AgeOfSteam.Blocks.Mechanics.FlyWheel.RenderWoodenFlyWheelLarge;
+import AgeOfSteam.Blocks.Mechanics.Gearbox.RenderReinforcedGearbox;
 import AgeOfSteam.Blocks.Mechanics.Gearbox.RenderWoodenGearbox;
 import AgeOfSteam.Blocks.Mechanics.HandGenerator.RenderHandGenerator;
 
+import AgeOfSteam.Blocks.Mechanics.TJunction.RenderReinforcedTJunction;
 import AgeOfSteam.Blocks.Mechanics.TJunction.RenderWoodenTJunction;
 import AgeOfSteam.Config.Config;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -63,8 +66,11 @@ public class Main {
 
     public void onClientSetup(FMLClientSetupEvent event) {
         ItemBlockRenderTypes.setRenderLayer(WOODEN_DISTRIBUTOR_GEARBOX.get(), RenderType.cutout());
+        ItemBlockRenderTypes.setRenderLayer(REINFORCED_DISTRIBUTOR_GEARBOX.get(), RenderType.cutout());
         ItemBlockRenderTypes.setRenderLayer(WOODEN_GEARBOX.get(), RenderType.cutout());
+        ItemBlockRenderTypes.setRenderLayer(REINFORCED_GEARBOX.get(), RenderType.cutout());
         ItemBlockRenderTypes.setRenderLayer(WOODEN_TJUNCTION.get(), RenderType.cutout());
+        ItemBlockRenderTypes.setRenderLayer(REINFORCED_TJUNCTION.get(), RenderType.cutout());
         ItemBlockRenderTypes.setRenderLayer(WOODEN_AXLE_ENCASED.get(), RenderType.cutout());
         ItemBlockRenderTypes.setRenderLayer(REINFORCED_AXLE_ENCASED.get(), RenderType.cutout());
     }
@@ -84,8 +90,11 @@ public class Main {
         event.registerBlockEntityRenderer(ENTITY_BIG_WOODEN_CRANKSHAFT.get(), RenderBigWoodenCrankShaft::new);
 
         event.registerBlockEntityRenderer(ENTITY_WOODEN_DISTRIBUTOR_GEARBOX.get(), RenderWoodenDistributorGearbox::new);
+        event.registerBlockEntityRenderer(ENTITY_REINFORCED_DISTRIBUTOR_GEARBOX.get(), RenderReinforcedDistributorGearbox::new);
         event.registerBlockEntityRenderer(ENTITY_WOODEN_GEARBOX.get(), RenderWoodenGearbox::new);
+        event.registerBlockEntityRenderer(ENTITY_REINFORCED_GEARBOX.get(), RenderReinforcedGearbox::new);
         event.registerBlockEntityRenderer(ENTITY_WOODEN_TJUNCTION.get(), RenderWoodenTJunction::new);
+        event.registerBlockEntityRenderer(ENTITY_REINFORCED_TJUNCTION.get(), RenderReinforcedTJunction::new);
 
         event.registerBlockEntityRenderer(ENTITY_MOTOR.get(), RenderMotor::new);
         event.registerBlockEntityRenderer(ENTITY_HAND_GENERATOR.get(), RenderHandGenerator::new);
@@ -106,16 +115,19 @@ public class Main {
             e.accept(BIG_WOODEN_CRANKSHAFT.get());
 
             e.accept(WOODEN_DISTRIBUTOR_GEARBOX.get());
+            e.accept(REINFORCED_DISTRIBUTOR_GEARBOX.get());
 
             e.accept(WOODEN_GEARBOX.get());
+            e.accept(REINFORCED_GEARBOX.get());
+
+            e.accept(WOODEN_TJUNCTION.get());
+            e.accept(REINFORCED_TJUNCTION.get());
 
             e.accept(MOTOR.get());
 
             e.accept(CLUTCH.get());
 
             e.accept(HAND_GENERATOR.get());
-
-            e.accept(WOODEN_TJUNCTION.get());
 
             e.accept(CASING.get());
             e.accept(CASING_SLAB.get());

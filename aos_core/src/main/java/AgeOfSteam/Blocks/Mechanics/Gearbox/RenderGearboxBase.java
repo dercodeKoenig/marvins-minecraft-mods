@@ -31,11 +31,11 @@ public abstract class RenderGearboxBase implements BlockEntityRenderer<EntityGea
     ResourceLocation tex;
 
 
-    public RenderGearboxBase(BlockEntityRendererProvider.Context c, ResourceLocation texture) {
+    public RenderGearboxBase(BlockEntityRendererProvider.Context c, ResourceLocation texture, ResourceLocation model) {
         super();
         this.tex = texture;
         try {
-            model = new WavefrontObject(ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/transmission_gear.obj"));
+            this.model = new WavefrontObject(model);
         } catch (ModelFormatException ex) {
             throw new RuntimeException(ex);
         }
