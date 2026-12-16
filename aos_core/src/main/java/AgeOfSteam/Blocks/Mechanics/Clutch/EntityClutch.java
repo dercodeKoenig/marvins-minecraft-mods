@@ -9,14 +9,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import static AgeOfSteam.Registry.ENTITY_CLUTCH;
 import static AgeOfSteam.Static.WOODEN_SOUNDS;
 
-public class EntityWoodenClutch extends EntityClutchBase {
-    public EntityWoodenClutch(BlockPos pos, BlockState blockState) {
+public class EntityClutch extends EntityClutchBase {
+    public EntityClutch(BlockPos pos, BlockState blockState) {
         super(ENTITY_CLUTCH.get(), pos, blockState);
 
-        super.inertiaPerSide = Config.INSTANCE.wooden_clutch_inertia_per_side;
-        super.baseFrictionPerSide = Config.INSTANCE.wooden_clutch_friction_per_side;
-        super.maxStress = Config.INSTANCE.wooden_clutch_max_stress;
-        super.maxForce = Config.INSTANCE.wooden_clutch_max_force;
+        super.inertiaPerSide = Config.INSTANCE.clutch_inertia_per_side;
+        super.baseFrictionPerSide = Config.INSTANCE.clutch_friction_per_side;
+        super.maxStress = Config.INSTANCE.clutch_max_stress;
+        super.maxForce = Config.INSTANCE.clutch_max_force;
     }
 
     @Override

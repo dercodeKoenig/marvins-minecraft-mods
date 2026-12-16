@@ -1,14 +1,13 @@
 package AgeOfSteam;
 
-import AgeOfSteam.Blocks.Mechanics.Clutch.BlockWoodenClutch;
-import AgeOfSteam.Blocks.Mechanics.Clutch.EntityWoodenClutch;
+import AgeOfSteam.Blocks.Mechanics.Clutch.BlockClutch;
+import AgeOfSteam.Blocks.Mechanics.Clutch.EntityClutch;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.BlockBigWoodenCrankShaft;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.EntityBigWoodenCrankShaft;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.EntitySmallWoodenCrankShaft;
 import AgeOfSteam.Blocks.Mechanics.DistributorGearbox.BlockWoodenDistributorGearbox;
 import AgeOfSteam.Blocks.Mechanics.DistributorGearbox.EntityWoodenDistributorGearbox;
-import AgeOfSteam.Blocks.Mechanics.FlyWheel.BlockWoodenFlyWheelLarge;
-import AgeOfSteam.Blocks.Mechanics.FlyWheel.EntityWoodenFlyWheelLarge;
+import AgeOfSteam.Blocks.Mechanics.FlyWheel.*;
 import AgeOfSteam.Blocks.Mechanics.Gearbox.BlockWoodenGearbox;
 import AgeOfSteam.Blocks.Mechanics.Gearbox.EntityWoodenGearbox;
 import AgeOfSteam.Blocks.Mechanics.TJunction.BlockWoodenTJunction;
@@ -18,8 +17,6 @@ import AgeOfSteam.Blocks.Mechanics.Axle.*;
 import AgeOfSteam.Blocks.Mechanics.BlockMotor.BlockMotor;
 import AgeOfSteam.Blocks.Mechanics.BlockMotor.EntityMotor;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.BlockSmallWoodenCrankShaft;
-import AgeOfSteam.Blocks.Mechanics.FlyWheel.BlockWoodenFlyWheel;
-import AgeOfSteam.Blocks.Mechanics.FlyWheel.EntityWoodenFlyWheel;
 import AgeOfSteam.Blocks.Mechanics.HandGenerator.BlockHandGenerator;
 import AgeOfSteam.Blocks.Mechanics.HandGenerator.EntityHandGenerator;
 import AgeOfSteam.Blocks.SimpleBlocks.BlockCasingSlab;
@@ -61,23 +58,14 @@ public class Registry {
     public static final Supplier<Block> REINFORCED_AXLE_ENCASED = BLOCKS.register("reinforced_axle_encased", () -> new BlockReinforcedAxleEncased());
     public static final Supplier<BlockEntityType<EntityReinforcedAxleEncased>> ENTITY_REINFORCED_AXLE_ENCASED = BLOCK_ENTITIES.register("reinforced_axle_encased", () -> BlockEntityType.Builder.of(EntityReinforcedAxleEncased::new, REINFORCED_AXLE_ENCASED.get()).build(null));
 
-    public static final Supplier<Block> WOODEN_FLYWHEEL = BLOCKS.register(
-            "wooden_flywheel",
-            () -> new BlockWoodenFlyWheel()
-    );
-    public static final Supplier<BlockEntityType<EntityWoodenFlyWheel>> ENTITY_WOODEN_FLYWHEEL = BLOCK_ENTITIES.register(
-            "entity_wooden_flywheel",
-            () -> BlockEntityType.Builder.of(EntityWoodenFlyWheel::new, WOODEN_FLYWHEEL.get()).build(null)
-    );
+    public static final Supplier<Block> WOODEN_FLYWHEEL = BLOCKS.register("wooden_flywheel", () -> new BlockWoodenFlyWheel());
+    public static final Supplier<BlockEntityType<EntityWoodenFlyWheel>> ENTITY_WOODEN_FLYWHEEL = BLOCK_ENTITIES.register("wooden_flywheel", () -> BlockEntityType.Builder.of(EntityWoodenFlyWheel::new, WOODEN_FLYWHEEL.get()).build(null));
 
-    public static final Supplier<Block> WOODEN_FLYWHEEL_LARGE = BLOCKS.register(
-            "wooden_flywheel_large",
-            () -> new BlockWoodenFlyWheelLarge()
-    );
-    public static final Supplier<BlockEntityType<EntityWoodenFlyWheelLarge>> ENTITY_WOODEN_FLYWHEEL_LARGE = BLOCK_ENTITIES.register(
-            "entity_wooden_flywheel_large",
-            () -> BlockEntityType.Builder.of(EntityWoodenFlyWheelLarge::new, WOODEN_FLYWHEEL_LARGE.get()).build(null)
-    );
+    public static final Supplier<Block> WOODEN_FLYWHEEL_LARGE = BLOCKS.register("wooden_flywheel_large", () -> new BlockWoodenFlyWheelLarge());
+    public static final Supplier<BlockEntityType<EntityWoodenFlyWheelLarge>> ENTITY_WOODEN_FLYWHEEL_LARGE = BLOCK_ENTITIES.register("wooden_flywheel_large", () -> BlockEntityType.Builder.of(EntityWoodenFlyWheelLarge::new, WOODEN_FLYWHEEL_LARGE.get()).build(null));
+
+    public static final Supplier<Block> REINFORCED_FLYWHEEL_LARGE = BLOCKS.register("reinforced_flywheel_large", () -> new BlockReinforcedFlyWheelLarge());
+    public static final Supplier<BlockEntityType<EntityReinforcedFlyWheelLarge>> ENTITY_REINFORCED_FLYWHEEL_LARGE = BLOCK_ENTITIES.register("reinforced_flywheel_large", () -> BlockEntityType.Builder.of(EntityReinforcedFlyWheelLarge::new, REINFORCED_FLYWHEEL_LARGE.get()).build(null));
 
     public static final Supplier<Block> SMALL_WOODEN_CRANKSHAFT = BLOCKS.register(
             "wooden_crankshaft_small",
@@ -115,41 +103,17 @@ public class Registry {
             () -> BlockEntityType.Builder.of(EntityWoodenGearbox::new, WOODEN_GEARBOX.get()).build(null)
     );
 
-    public static final Supplier<Block> MOTOR = BLOCKS.register(
-            "motor",
-            () -> new BlockMotor()
-    );
-    public static final Supplier<BlockEntityType<EntityMotor>> ENTITY_MOTOR = BLOCK_ENTITIES.register(
-            "entity_motor",
-            () -> BlockEntityType.Builder.of(EntityMotor::new, MOTOR.get()).build(null)
-    );
+    public static final Supplier<Block> MOTOR = BLOCKS.register("motor", () -> new BlockMotor());
+    public static final Supplier<BlockEntityType<EntityMotor>> ENTITY_MOTOR = BLOCK_ENTITIES.register("motor", () -> BlockEntityType.Builder.of(EntityMotor::new, MOTOR.get()).build(null));
 
-    public static final Supplier<Block> CLUTCH = BLOCKS.register(
-            "clutch",
-            () -> new BlockWoodenClutch()
-    );
-    public static final Supplier<BlockEntityType<EntityWoodenClutch>> ENTITY_CLUTCH = BLOCK_ENTITIES.register(
-            "entity_clutch",
-            () -> BlockEntityType.Builder.of(EntityWoodenClutch::new, CLUTCH.get()).build(null)
-    );
+    public static final Supplier<Block> CLUTCH = BLOCKS.register("clutch", () -> new BlockClutch());
+    public static final Supplier<BlockEntityType<EntityClutch>> ENTITY_CLUTCH = BLOCK_ENTITIES.register("clutch", () -> BlockEntityType.Builder.of(EntityClutch::new, CLUTCH.get()).build(null));
 
-    public static final Supplier<Block> HAND_GENERATOR = BLOCKS.register(
-            "hand_generator",
-            () -> new BlockHandGenerator()
-    );
-    public static final Supplier<BlockEntityType<EntityHandGenerator>> ENTITY_HAND_GENERATOR = BLOCK_ENTITIES.register(
-            "entity_hand_generator",
-            () -> BlockEntityType.Builder.of(EntityHandGenerator::new, HAND_GENERATOR.get()).build(null)
-    );
+    public static final Supplier<Block> HAND_GENERATOR = BLOCKS.register("hand_generator", () -> new BlockHandGenerator());
+    public static final Supplier<BlockEntityType<EntityHandGenerator>> ENTITY_HAND_GENERATOR = BLOCK_ENTITIES.register("hand_generator", () -> BlockEntityType.Builder.of(EntityHandGenerator::new, HAND_GENERATOR.get()).build(null));
 
-    public static final Supplier<Block> WOODEN_TJUNCTION = BLOCKS.register(
-            "wooden_tjunction",
-            () -> new BlockWoodenTJunction()
-    );
-    public static final Supplier<BlockEntityType<EntityWoodenTJuntion>> ENTITY_WOODEN_TJUNCTION = BLOCK_ENTITIES.register(
-            "entity_wooden_tjunction",
-            () -> BlockEntityType.Builder.of(EntityWoodenTJuntion::new, WOODEN_TJUNCTION.get()).build(null)
-    );
+    public static final Supplier<Block> WOODEN_TJUNCTION = BLOCKS.register("wooden_tjunction", () -> new BlockWoodenTJunction());
+    public static final Supplier<BlockEntityType<EntityWoodenTJuntion>> ENTITY_WOODEN_TJUNCTION = BLOCK_ENTITIES.register("wooden_tjunction", () -> BlockEntityType.Builder.of(EntityWoodenTJuntion::new, WOODEN_TJUNCTION.get()).build(null));
 
 
     public static final Supplier<Block> CASING = BLOCKS.register(
@@ -188,6 +152,7 @@ public class Registry {
 
         registerBlockItem("wooden_flywheel", WOODEN_FLYWHEEL);
         registerBlockItem("wooden_flywheel_large", WOODEN_FLYWHEEL_LARGE);
+        registerBlockItem("reinforced_flywheel_large", REINFORCED_FLYWHEEL_LARGE);
 
         registerBlockItem("wooden_crankshaft_small", SMALL_WOODEN_CRANKSHAFT);
         registerBlockItem("wooden_crankshaft_big", BIG_WOODEN_CRANKSHAFT);

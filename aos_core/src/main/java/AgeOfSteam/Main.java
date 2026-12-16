@@ -6,6 +6,7 @@ import AgeOfSteam.Blocks.Mechanics.Axle.RenderWoodenAxle;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.RenderBigWoodenCrankShaft;
 import AgeOfSteam.Blocks.Mechanics.CrankShaft.RenderSmallWoodenCrankShaft;
 import AgeOfSteam.Blocks.Mechanics.DistributorGearbox.RenderWoodenDistributorGearbox;
+import AgeOfSteam.Blocks.Mechanics.FlyWheel.RenderReinforcedFlyWheelLarge;
 import AgeOfSteam.Blocks.Mechanics.FlyWheel.RenderWoodenFlyWheel;
 import AgeOfSteam.Blocks.Mechanics.BlockMotor.RenderMotor;
 import AgeOfSteam.Blocks.Mechanics.FlyWheel.RenderWoodenFlyWheelLarge;
@@ -74,16 +75,20 @@ public class Main {
         event.registerBlockEntityRenderer(ENTITY_REINFORCED_AXLE.get(), RenderReinforcedAxle::new);
         event.registerBlockEntityRenderer(ENTITY_WOODEN_AXLE_ENCASED.get(), RenderWoodenAxle::new);
         event.registerBlockEntityRenderer(ENTITY_REINFORCED_AXLE_ENCASED.get(), RenderReinforcedAxle::new);
+
         event.registerBlockEntityRenderer(ENTITY_WOODEN_FLYWHEEL.get(), RenderWoodenFlyWheel::new);
         event.registerBlockEntityRenderer(ENTITY_WOODEN_FLYWHEEL_LARGE.get(), RenderWoodenFlyWheelLarge::new);
+        event.registerBlockEntityRenderer(ENTITY_REINFORCED_FLYWHEEL_LARGE.get(), RenderReinforcedFlyWheelLarge::new);
+
         event.registerBlockEntityRenderer(ENTITY_SMALL_WOODEN_CRANKSHAFT.get(), RenderSmallWoodenCrankShaft::new);
         event.registerBlockEntityRenderer(ENTITY_BIG_WOODEN_CRANKSHAFT.get(), RenderBigWoodenCrankShaft::new);
+
         event.registerBlockEntityRenderer(ENTITY_WOODEN_DISTRIBUTOR_GEARBOX.get(), RenderWoodenDistributorGearbox::new);
         event.registerBlockEntityRenderer(ENTITY_WOODEN_GEARBOX.get(), RenderWoodenGearbox::new);
-        event.registerBlockEntityRenderer(ENTITY_MOTOR.get(), RenderMotor::new);
-        event.registerBlockEntityRenderer(ENTITY_HAND_GENERATOR.get(), RenderHandGenerator::new);
         event.registerBlockEntityRenderer(ENTITY_WOODEN_TJUNCTION.get(), RenderWoodenTJunction::new);
 
+        event.registerBlockEntityRenderer(ENTITY_MOTOR.get(), RenderMotor::new);
+        event.registerBlockEntityRenderer(ENTITY_HAND_GENERATOR.get(), RenderHandGenerator::new);
     }
 
     private void addCreative(BuildCreativeModeTabContentsEvent e) {
@@ -95,6 +100,7 @@ public class Main {
 
             e.accept(WOODEN_FLYWHEEL.get());
             e.accept(WOODEN_FLYWHEEL_LARGE.get());
+            e.accept(REINFORCED_FLYWHEEL_LARGE.get());
 
             e.accept(SMALL_WOODEN_CRANKSHAFT.get());
             e.accept(BIG_WOODEN_CRANKSHAFT.get());

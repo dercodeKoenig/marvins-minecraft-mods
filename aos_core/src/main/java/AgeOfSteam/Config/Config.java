@@ -30,16 +30,18 @@ public class Config implements SimpleNetworkPacket.SimpleNetworkDataReceiver {
     public double wooden_flywheel_inertia = 10;
     public double wooden_flywheel_max_stress = 600;
 
-
     public double wooden_flywheel_large_friction = 0.2;
     public double wooden_flywheel_large_inertia = 250;
     public double wooden_flywheel_large_max_stress = 600;
 
+    public double reinforced_flywheel_large_friction = 0.3;
+    public double reinforced_flywheel_large_inertia = 600;
+    public double reinforced_flywheel_large_max_stress = 2000;
 
-    public double wooden_clutch_friction_per_side = 0.2;
-    public double wooden_clutch_inertia_per_side = 1;
-    public double wooden_clutch_max_stress = 900;
-    public double wooden_clutch_max_force = 590;
+    public double clutch_friction_per_side = 0.2;
+    public double clutch_inertia_per_side = 0.5;
+    public double clutch_max_stress = 3000;
+    public double clutch_max_force = 2000;
 
 
     public double wooden_crankshaft_big_friction = 0.2;
