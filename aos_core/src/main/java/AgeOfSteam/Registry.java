@@ -184,6 +184,7 @@ public class Registry {
         registerBlockItem("wooden_axle", WOODEN_AXLE);
         registerBlockItem("reinforced_axle", REINFORCED_AXLE);
         registerBlockItem("wooden_axle_encased", WOODEN_AXLE_ENCASED);
+        registerBlockItem("reinforced_axle_encased", REINFORCED_AXLE_ENCASED);
 
         registerBlockItem("wooden_flywheel", WOODEN_FLYWHEEL);
         registerBlockItem("wooden_flywheel_large", WOODEN_FLYWHEEL_LARGE);
