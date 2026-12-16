@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
 import static AOSFluidPump.Registry.*;
 
 public class BlockPump extends Block implements EntityBlock {
-    VoxelShape shape = Shapes.join(Shapes.block(), Shapes.create(0.25, 0.25, 0, 0.75, 0.75, 0.75), BooleanOp.OR);
+    VoxelShape shape = Shapes.join(Shapes.block(), Shapes.create(0.25, 1, 0.25, 0.75, 1.75, 0.75), BooleanOp.OR);
 
     public BlockPump() {
         super(Properties.of().noOcclusion().strength(1));
