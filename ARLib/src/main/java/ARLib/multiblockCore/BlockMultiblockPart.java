@@ -60,13 +60,15 @@ public class BlockMultiblockPart extends Block {
 
         if (!level.isClientSide) {
             if (state.getBlock() instanceof BlockMultiblockPart t) {
-                
+
+                // fetch master before removing it from the map
+                BlockPos master = t.getMaster(new BlockIdentifier(level, pos));
+
                 // remove from master position map if this block is removed or its state is set to false
                 if (!newState.hasProperty(STATE_MULTIBLOCK_FORMED) || !newState.getValue(STATE_MULTIBLOCK_FORMED))
                     multiblockMasterPositions.remove(new BlockIdentifier(level, pos));
 
                 // tell master to rescan after this block was removed or changed
-                BlockPos master = t.getMaster(new BlockIdentifier(level, pos));
                 if (master != null && level.getBlockEntity(master) instanceof EntityMultiblockMaster masterTile) {
                     masterTile.scanStructure();
                 }

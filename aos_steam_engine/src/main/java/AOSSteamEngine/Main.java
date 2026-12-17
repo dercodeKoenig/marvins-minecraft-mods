@@ -87,6 +87,7 @@ public class Main {
             e.accept(Registry.STEAM_PIPE.get());
             e.accept(Registry.STEAM_ENGINE.get());
             e.accept(Registry.STEAM_ENGINE_CRANKSHAFT.get());
+            e.accept(Registry.STEAM_ENGINE_HEAVY_BEARING.get());
         }
     }
 

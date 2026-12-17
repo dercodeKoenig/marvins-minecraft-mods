@@ -2,13 +2,16 @@ package AOSSteamEngine.BlockEntities;
 
 import AOSSteamEngine.Config;
 import AOSSteamEngine.Utils;
+import ARLib.ARLibRegistry;
 import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.modules.guiModuleFluidTankDisplay;
 import ARLib.gui.modules.guiModuleRotationalProgress;
 import ARLib.gui.modules.guiModuleRotationalProgressRotated90;
+import ARLib.holoProjector.itemHoloProjector;
 import ARLib.multiblockCore.BlockMultiblockMaster;
 import ARLib.multiblockCore.EntityMultiblockMaster;
 import ARLib.network.INetworkTagReceiver;
+import ARLib.utils.DimensionUtils;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
 import AgeOfSteam.Registry;
@@ -40,8 +43,8 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
     public static Object[][][] structure = {
             {
-                    {'a', 'A', 'a'},
-                    {'C', ' ', 'C'},
+                    {'B', 'A', 'B'},
+                    {'C', 'a', 'C'},
                     {'C', 'c', 'C'},
             }
     };
@@ -56,13 +59,13 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         C.add(CASING_SLAB.get());
         charMapping.put('C', C);
 
-        List<Block> a = new ArrayList<>();
-        a.add(Registry.REINFORCED_AXLE.get());
-        charMapping.put('a', a);
+        List<Block> B = new ArrayList<>();
+        B.add(STEAM_ENGINE_HEAVY_BEARING.get());
+        charMapping.put('B', B);
 
-        List<Block> air = new ArrayList<>();
-        air.add(Blocks.AIR);
-        charMapping.put(' ', air);
+        List<Block> a = new ArrayList<>();
+        a.add(Blocks.AIR);
+        charMapping.put('a', a);
 
         List<Block> A = new ArrayList<>();
         A.add(STEAM_ENGINE_CRANKSHAFT.get());
@@ -145,6 +148,25 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
     public void onLoad() {
         super.onLoad();
         myMechanicalBlock.mechanicalOnload();
+        if(!level.isClientSide) {
+            if (getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED))
+                placeStructurePreview();
+        }
+    }
+
+    public void placeStructurePreview() {
+        Direction facing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+        CompoundTag info = new CompoundTag();
+        info.putString("dimension", DimensionUtils.getLevelId(level));
+        info.putString("selectedMachine", "Steam Engine");
+        info.putInt("y", 0);
+        BlockPos offset = (new BlockPos(0, 0, 0)).relative(facing.getClockWise());
+        info.putInt("posX", this.getBlockPos().getX() + offset.getX());
+        info.putInt("posY", this.getBlockPos().getY());
+        info.putInt("posZ", this.getBlockPos().getZ() + offset.getZ());
+        info.putInt("stepX", facing.getStepX());
+        info.putInt("stepZ", facing.getStepZ());
+        ((itemHoloProjector) ARLibRegistry.ITEM_HOLOPROJECTOR.get()).placeLayer(info);
     }
 
     public int getRotationDirection() {
@@ -199,6 +221,10 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         myMechanicalBlock.mechanicalTick();
         if (!level.isClientSide) {
             guiHandler.serverTick();
+
+            if(level.getGameTime() % 100 == 0 && !getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED))
+                scanStructure();
+
             double rotation = getRotationProgress();
             double rotationRad = rotation / 180 * Math.PI;
 

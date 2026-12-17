@@ -51,6 +51,6 @@ public class SteamEngine extends BlockMultiblockMaster implements EntityBlock {
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return (x, y, z, tank) -> ((EntitySteamEngine) tank).tick();
+        return (x, y, z, e) -> ((EntitySteamEngine) e).tick();
     }
 }

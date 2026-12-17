@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "aos_quarry:quarry"
+          "name": "aos_steam_engine:steam_engine_crankshaft"
         }
       ]
     }

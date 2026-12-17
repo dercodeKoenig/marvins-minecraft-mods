@@ -1,12 +1,13 @@
 package AOSSteamEngine.Blocks;
 
 import AOSSteamEngine.BlockEntities.EntitySteamEngineCrankshaft;
-import ARLib.multiblockCore.BlockMultiblockMaster;
+import AOSSteamEngine.BlockEntities.EntitySteamEngineHeavyBearing;
 import ARLib.multiblockCore.BlockMultiblockPart;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -15,23 +16,21 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.Property;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.Nonnull;
 
-import static AOSSteamEngine.Registry.ENTITY_STEAM_ENGINE;
-import static AOSSteamEngine.Registry.ENTITY_STEAM_ENGINE_CRANKSHAFT;
+import static AOSSteamEngine.Registry.*;
 
-public class SteamEngineCrankshaftBlock extends BlockMultiblockPart implements EntityBlock {
+public class SteamEngineHeavyBearing extends BlockMultiblockPart implements EntityBlock {
 
-    public SteamEngineCrankshaftBlock() {
+    public SteamEngineHeavyBearing() {
         super(Properties.of().strength(1).noOcclusion());
     }
 
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos blockPos, BlockState blockState) {
-        return ENTITY_STEAM_ENGINE_CRANKSHAFT.get().create(blockPos, blockState);
+        return ENTITY_STEAM_ENGINE_HEAVY_BEARING.get().create(blockPos, blockState);
     }
 
     @Override
@@ -40,14 +39,23 @@ public class SteamEngineCrankshaftBlock extends BlockMultiblockPart implements E
         builder.add(BlockStateProperties.HORIZONTAL_FACING);
     }
 
-    @Nonnull
+    @Override
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        if (neighborState.is(STEAM_ENGINE_CRANKSHAFT.get()) && neighborState.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == direction.getClockWise().getAxis()) {
+            state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, direction.getOpposite());
+        }
+        return state;
+    }
+
+    @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return this.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
+        BlockState state = this.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
+        return updateFromNeighbourShapes(state, context.getLevel(), context.getClickedPos());
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return (x, y, z, tank) -> ((EntitySteamEngineCrankshaft) tank).tick();
+        return (x, y, z, e) -> ((EntitySteamEngineHeavyBearing) e).tick();
     }
 
 }
