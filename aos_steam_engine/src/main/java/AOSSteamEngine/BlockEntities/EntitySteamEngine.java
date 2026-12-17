@@ -102,7 +102,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
         @Override
         public double getTorqueResistance(Direction direction) {
-            return 200;
+            return 50;
         }
 
         @Override
@@ -110,7 +110,11 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
             // the direction is dictated by the steering gear of the model at 115°.
             // the engine can not run the other direction!
             // has to be adjusted per facing
-            return currentForce * getRotationDirection();
+            // also using K here to prevent velocity to go too high
+            double force = currentForce * getRotationDirection();
+            double K = 20;
+            force = Math.signum(force) * Math.max(Math.abs(force) - Math.abs(internalVelocity) * K, 0);
+            return force;
         }
 
         @Override

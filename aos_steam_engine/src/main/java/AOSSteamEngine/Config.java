@@ -11,14 +11,13 @@ public class Config {
     public double Water_Latent_Heat = Water_Heat_Capacity * 100; // how much joule boil 1 bucket of water at boiling temp
     public double Steam_Water_Ratio = 50; // how much mb steam does 1 mb water make
 
-    // how much energy a burn tick adds
-    public double Solid_Fuel_joule_Per_Tick = 50000;
+    public double Solid_Fuel_joule_Per_Tick = 50000; // how much energy a burn tick adds
     public double Solid_Burn_Time_Multiplier = 2; // make stuff burn longer or large boilers would be too expensive
 
     public int pipeCapacity = 5000;
     public int pipeFlowRate = 500;
 
-    public double Steam_Engine_Pressure_Chamber_Capacity = 3000;
-    public double Steam_Engine_Max_Torque = 2000;
+    public double Steam_Engine_Pressure_Chamber_Capacity = 2000;
+    public double Steam_Engine_Max_Torque = 1800;
     public int Steam_Engine_Pressure_Buffer = 30000; // usually you would have boiler and pipes under pressure...
 }
