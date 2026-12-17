@@ -11,6 +11,7 @@ import ARLib.holoProjector.itemHoloProjector;
 import ARLib.multiblockCore.BlockMultiblockMaster;
 import ARLib.multiblockCore.EntityMultiblockMaster;
 import ARLib.network.INetworkTagReceiver;
+import ARLib.network.PacketBlockEntity;
 import ARLib.utils.DimensionUtils;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
@@ -26,6 +27,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -37,6 +39,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -136,6 +139,12 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         }
     };
 
+    int steamLevel; // 0 - 10
+    int lastSentSteamLevel; // 0 - 10
+    int steamLevelSteps = 50;
+    double lastRotation;
+
+
     public EntitySteamEngine(BlockPos pos, BlockState blockState) {
         super(ENTITY_STEAM_ENGINE.get(), pos, blockState);
         super.forwardInteractionToMaster = true;
@@ -156,6 +165,10 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         if(!level.isClientSide) {
             if (!getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED))
                 placeStructurePreview();
+        }else{
+            CompoundTag info = new CompoundTag();
+            info.put("client_onLoad", new CompoundTag());
+            PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(this, info));
         }
     }
 
@@ -222,33 +235,41 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         target.fill(drained, IFluidHandler.FluidAction.EXECUTE);
     }
 
-    public void chuff(float volume){
-        level.playSound(null,
-                getBlockPos(),
+    private void chuff() {
+        level.playLocalSound(
+                getBlockPos().getX() + 0.5,
+                getBlockPos().getY() + 0.5,
+                getBlockPos().getZ() + 0.5,
                 SOUND_STEAM_ENGINE.get(),
                 SoundSource.BLOCKS,
-                volume,
-                1f
+                (float) Math.pow((double) steamLevel / steamLevelSteps, 0.5) * 0.1f,
+                0.95f + level.random.nextFloat() * 0.1f,
+                false
         );
         Direction targetDir = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getCounterClockWise();
         Vec3 target = getBlockPos().relative(targetDir).getCenter();
-        for (int i = 0; i < 3; i++) {
-            ((ServerLevel) level).sendParticles(
-                    ParticleTypes.WHITE_SMOKE,
-                    target.x,
-                    target.y + 0.05,
-                    target.z,
-                    0,
-                    targetDir.getStepX() + (Math.random() - 0.5) / 5,
-                    Math.random() / 10,
-                    targetDir.getStepZ() + (Math.random() - 0.5) / 5,
-                    0.05 + (Math.random() - 0.5) / 10
-            );
+        for (int i = 0; i < (double) steamLevel / steamLevelSteps * 20; i++) {
+            double speed = 0.02 + (Math.random() - 0.5) / 20;
+            level.addParticle(ParticleTypes.WHITE_SMOKE,
+                    target.x, target.y + 0.05, target.z,
+                    (targetDir.getStepX() + (Math.random() - 0.5) / 2) * speed,
+                    (Math.random() / 10) * speed,
+                    (targetDir.getStepZ() + (Math.random() - 0.5) / 2) * speed);
         }
     }
 
     public void tick() {
         myMechanicalBlock.mechanicalTick();
+        
+        if(level.isClientSide) {
+            double rotation = getRotationProgress();
+            if (rotation > 155 && lastRotation < 155)
+                chuff();
+            if (rotation > 335 && lastRotation < 335)
+                chuff();
+            lastRotation = rotation;
+        }
+
         if (!level.isClientSide) {
             guiHandler.serverTick();
 
@@ -267,10 +288,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
             }
             if (rotation > 155 && rotation < 335) {
                 // front steam outlet open
-                if (!frontTank.isEmpty()) {
-                    chuff(0.5f);
-                    frontTank.drain(frontTank.getFluidAmount(), IFluidHandler.FluidAction.EXECUTE);
-                }
+                frontTank.drain(frontTank.getFluidAmount(), IFluidHandler.FluidAction.EXECUTE);
             }
 
             if (rotation > 172.5 && rotation < 317.5) {
@@ -279,10 +297,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
             }
             if (rotation > 335 || rotation < 155) {
                 // back steam outlet open
-                if (!backTank.isEmpty()) {
-                    chuff(0.5f);
-                    backTank.drain(backTank.getFluidAmount(), IFluidHandler.FluidAction.EXECUTE);
-                }
+                backTank.drain(backTank.getFluidAmount(), IFluidHandler.FluidAction.EXECUTE);
             }
 
             double pressureDiff = (double) frontTank.getFluidAmount() / frontTank.getCapacity() - (double) backTank.getFluidAmount() / backTank.getCapacity();
@@ -290,6 +305,12 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
             if (!guiHandler.playersTrackingGui.isEmpty()) {
                 torqueBar.setProgressAndSync(currentForce / Config.INSTANCE.Steam_Engine_Max_Torque);
+            }
+
+            steamLevel = steamLevelSteps * inputTank.getFluidAmount() / inputTank.getCapacity();
+            if(steamLevel != lastSentSteamLevel){
+                lastSentSteamLevel = steamLevel;
+                PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
             }
         }
     }
@@ -301,11 +322,24 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         return InteractionResult.SUCCESS;
     }
 
+    public CompoundTag getUpdateTag(){
+        CompoundTag info = new CompoundTag();
+        info.putInt("steamLevel", steamLevel);
+        return info;
+    }
+
+    public void readUpdateTag(CompoundTag tag){
+        if(tag.contains("steamLevel"))
+            steamLevel = tag.getInt("steamLevel");
+    }
+
     @Override
     public void readServer(CompoundTag compoundTag, ServerPlayer serverPlayer) {
         super.readServer(compoundTag, serverPlayer);
         myMechanicalBlock.mechanicalReadServer(compoundTag, serverPlayer);
         guiHandler.readServer(compoundTag);
+        if(compoundTag.contains("client_onLoad"))
+            PacketDistributor.sendToPlayer(serverPlayer, PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
     }
 
     @Override
@@ -313,6 +347,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         super.readClient(compoundTag);
         myMechanicalBlock.mechanicalReadClient(compoundTag);
         guiHandler.readClient(compoundTag);
+        readUpdateTag(compoundTag);
     }
 
     @Override
