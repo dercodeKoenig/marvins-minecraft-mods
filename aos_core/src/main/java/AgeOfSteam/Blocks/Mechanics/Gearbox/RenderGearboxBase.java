@@ -45,6 +45,9 @@ public abstract class RenderGearboxBase implements BlockEntityRenderer<EntityGea
     @Override
     public void render(EntityGearboxBase tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 
+        if(tile.vertexBuffer_in == null || tile.vertexBuffer_in.isInvalid())
+            return;
+
         if (tile.lastLight != packedLight) {
             tile.lastLight = packedLight;
             ByteBufferBuilder byteBuffer = new ByteBufferBuilder(1024);

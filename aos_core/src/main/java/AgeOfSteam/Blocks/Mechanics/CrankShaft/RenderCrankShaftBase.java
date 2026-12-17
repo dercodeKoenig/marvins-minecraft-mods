@@ -46,6 +46,9 @@ public class RenderCrankShaftBase implements BlockEntityRenderer<EntityCrankShaf
     @Override
     public void render(EntityCrankShaftBase tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 
+        if(tile.vertexBuffer == null || tile.vertexBuffer.isInvalid())
+            return;
+
         if (tile.lastLight != packedLight) {
             tile.lastLight = packedLight;
             ByteBufferBuilder byteBuffer = new ByteBufferBuilder(1024);

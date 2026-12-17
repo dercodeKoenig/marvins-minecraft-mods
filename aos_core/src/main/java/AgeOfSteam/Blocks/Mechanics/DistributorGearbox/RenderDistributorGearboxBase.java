@@ -43,6 +43,9 @@ public abstract class RenderDistributorGearboxBase implements BlockEntityRendere
     @Override
     public void render(EntityDistributorGearboxBase tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 
+        if(tile.vertexBuffer == null || tile.vertexBuffer.isInvalid())
+            return;
+
         if (tile.lastLight != packedLight) {
             tile.lastLight = packedLight;
 
