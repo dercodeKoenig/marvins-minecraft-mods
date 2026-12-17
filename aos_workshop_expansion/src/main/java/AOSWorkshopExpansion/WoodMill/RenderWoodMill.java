@@ -55,6 +55,9 @@ public class RenderWoodMill implements BlockEntityRenderer<EntityWoodMill> {
     @Override
     public void render(EntityWoodMill tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 
+        if(tile.vertexBuffer_arm == null || tile.vertexBuffer_arm.isInvalid())
+            return;
+
         if (tile.lastLight != packedLight) {
             tile.lastLight = packedLight;
 

@@ -58,6 +58,9 @@ public class RenderMillStone implements BlockEntityRenderer<EntityMillStone> {
     @Override
     public void render(EntityMillStone tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 
+        if(tile.vertexBufferAxle == null || tile.vertexBufferAxle.isInvalid())
+            return;
+
         if (tile.lastLight != packedLight) {
             tile.lastLight = packedLight;
 
