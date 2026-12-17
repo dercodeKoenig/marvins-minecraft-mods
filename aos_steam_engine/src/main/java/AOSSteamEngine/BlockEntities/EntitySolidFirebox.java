@@ -66,6 +66,27 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
         guiHandler.modules.addAll(guiModulePlayerInventorySlot.makePlayerInventoryModules(7, 80, 200, 0, 1, guiHandler));
     }
 
+    public void spawnFireParticles() {
+        if(Math.random() < 0.75)
+            return;
+        double sx = 0;
+        double sz = 0;
+        if (Math.random() < 0.5) sx = Math.random() < 0.5 ? -0.52 : 0.52;
+        else sz = Math.random() < 0.5 ? -0.52 : 0.52;
+        Vec3 pos = getBlockPos().getCenter().add(sx, 0, sz);
+        ((ServerLevel) level).sendParticles(
+                ParticleTypes.FLAME,
+                pos.x + (sx == 0 ? (Math.random() - 0.5) * 0.4 : 0),
+                pos.y + (Math.random() - 0.5) * 0.2,
+                pos.z + (sz == 0 ? (Math.random() - 0.5) * 0.4 : 0),
+                level.random.nextInt(3),
+                (Math.random() - 0.5) * 0.1,
+                (Math.random() - 0.5) * 0.1,
+                (Math.random() - 0.5) * 0.1,
+                0.002
+        );
+    }
+
     public void tick() {
         super.tick();
 
@@ -79,18 +100,7 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
 
             if (getMasterPos() != null && level.getBlockEntity(getMasterPos()) instanceof EntitySolidFirebox firebox) {
                 if (firebox.isBurning) {
-                    Vec3 pos = getBlockPos().getCenter();
-                    ((ServerLevel) level).sendParticles(
-                            ParticleTypes.FLAME,
-                            pos.x+(Math.random()-0.5)*1.2,
-                            pos.y+(Math.random()-0.5) * 0.6,
-                            pos.z+(Math.random()-0.5)*1.2,
-                            level.random.nextInt(3),
-                            (Math.random()-0.5)*0.1,
-                            (Math.random()-0.5)*0.1,
-                            (Math.random()-0.5)*0.1,
-                            0.002
-                    );
+                    spawnFireParticles();
                 }
             }
         }

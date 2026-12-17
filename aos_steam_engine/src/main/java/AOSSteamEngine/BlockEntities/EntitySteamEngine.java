@@ -20,6 +20,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -237,6 +239,8 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
             }
             if (rotation > 155 && rotation < 335) {
                 // front steam outlet open
+                if (!frontTank.isEmpty())
+                    level.playSound(null, getBlockPos(), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, (float) frontTank.getFluidAmount() / frontTank.getCapacity(), 1f);
                 frontTank.drain(frontTank.getFluidAmount(), IFluidHandler.FluidAction.EXECUTE);
             }
 
@@ -246,6 +250,8 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
             }
             if (rotation > 335 || rotation < 155) {
                 // back steam outlet open
+                if (!backTank.isEmpty())
+                    level.playSound(null, getBlockPos(), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, (float) backTank.getFluidAmount() / backTank.getCapacity(), 1f);
                 backTank.drain(backTank.getFluidAmount(), IFluidHandler.FluidAction.EXECUTE);
             }
 
