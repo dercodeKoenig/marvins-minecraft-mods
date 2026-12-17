@@ -18,7 +18,7 @@ import java.util.List;
 public interface IBoilerPart {
 
     int maxW = 3;
-    int maxH = 3;
+    int maxH = 2;
 
     static LinkedList<BlockPos> resetConnectedParts(Level l, BlockPos p) {
         if (l.isClientSide) return new LinkedList<>();
@@ -79,7 +79,7 @@ public interface IBoilerPart {
         l.getChunk(cp.x, cp.z, ChunkStatus.FULL, true);
     }
 
-    default boolean isValidFireboxBottom(Level l, BlockPos p) {
+    default boolean isValidColumn(Level l, BlockPos p) {
         return l.getBlockState(p).getBlock() instanceof IFireBoxBlock &&
                 l.getBlockState(p.above()).getBlock() instanceof IBoilerTankBlock;
     }
@@ -115,7 +115,7 @@ public interface IBoilerPart {
                     BlockPos p1 = new BlockPos(px, p.getY(), pz);
                     ensureLoaded(l, p1);
                     // must be valid boiler setup
-                    if (!isValidFireboxBottom(l, p1))
+                    if (!isValidColumn(l, p1))
                         allValid = false;
                     // must be compatible with master boiler
                     if (!IFireBoxBlock.canJoin(l, p, p1))
