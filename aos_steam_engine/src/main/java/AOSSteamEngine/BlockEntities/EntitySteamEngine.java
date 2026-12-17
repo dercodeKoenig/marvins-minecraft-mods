@@ -11,6 +11,7 @@ import ARLib.multiblockCore.EntityMultiblockMaster;
 import ARLib.network.INetworkTagReceiver;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
+import AgeOfSteam.Registry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -39,8 +40,8 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
     public static Object[][][] structure = {
             {
-                    {null, 'A', null},
-                    {'C', 'a', 'C'},
+                    {'a', 'A', 'a'},
+                    {'C', ' ', 'C'},
                     {'C', 'c', 'C'},
             }
     };
@@ -56,8 +57,12 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         charMapping.put('C', C);
 
         List<Block> a = new ArrayList<>();
-        a.add(Blocks.AIR);
+        a.add(Registry.REINFORCED_AXLE.get());
         charMapping.put('a', a);
+
+        List<Block> air = new ArrayList<>();
+        air.add(Blocks.AIR);
+        charMapping.put(' ', air);
 
         List<Block> A = new ArrayList<>();
         A.add(STEAM_ENGINE_CRANKSHAFT.get());

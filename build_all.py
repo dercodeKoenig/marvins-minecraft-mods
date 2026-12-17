@@ -10,15 +10,16 @@ os.environ["JAVA_HOME"] = str(Path.home() / ".jdks" / "ms-21.0.10")
 MOD_FOLDERS = [
     "ARLib",
     "advRocketry",
-    "aos_basic_fluid",
     "aos_core",
-    "better_research_station",
     "aos_workshop_expansion",
     "aw_generators",
+    "aos_fluid_pump",
+    "aos_quarry",
+    "aos_steam_engine",
     "aw_vehicles",
     "better_pipes",
     "finite_water",
-    "research_station",
+    "better_research_station",
 ]
 
 
