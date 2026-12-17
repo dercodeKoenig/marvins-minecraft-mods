@@ -112,7 +112,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
             // has to be adjusted per facing
             // also using K here to prevent velocity to go too high
             double force = currentForce * getRotationDirection();
-            double K = 20;
+            double K = 50;
             force = Math.signum(force) * Math.max(Math.abs(force) - Math.abs(internalVelocity) * K, 0);
             return force;
         }
