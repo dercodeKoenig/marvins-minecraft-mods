@@ -162,10 +162,10 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
     public void onLoad() {
         super.onLoad();
         myMechanicalBlock.mechanicalOnload();
-        if(!level.isClientSide) {
+        if (!level.isClientSide) {
             if (!getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED))
                 placeStructurePreview();
-        }else{
+        } else {
             CompoundTag info = new CompoundTag();
             info.put("client_onLoad", new CompoundTag());
             PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(this, info));
@@ -260,8 +260,8 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
     public void tick() {
         myMechanicalBlock.mechanicalTick();
-        
-        if(level.isClientSide) {
+
+        if (level.isClientSide) {
             double rotation = getRotationProgress();
             if (rotation > 155 && lastRotation < 155)
                 chuff();
@@ -273,7 +273,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         if (!level.isClientSide) {
             guiHandler.serverTick();
 
-            if(level.getGameTime() % 100 == 0 && !getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED))
+            if (level.getGameTime() % 100 == 0 && !getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED))
                 scanStructure();
 
             double rotation = getRotationProgress();
@@ -308,7 +308,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
             }
 
             steamLevel = steamLevelSteps * inputTank.getFluidAmount() / inputTank.getCapacity();
-            if(steamLevel != lastSentSteamLevel){
+            if (steamLevel != lastSentSteamLevel) {
                 lastSentSteamLevel = steamLevel;
                 PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
             }
@@ -322,14 +322,14 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         return InteractionResult.SUCCESS;
     }
 
-    public CompoundTag getUpdateTag(){
+    public CompoundTag getUpdateTag() {
         CompoundTag info = new CompoundTag();
         info.putInt("steamLevel", steamLevel);
         return info;
     }
 
-    public void readUpdateTag(CompoundTag tag){
-        if(tag.contains("steamLevel"))
+    public void readUpdateTag(CompoundTag tag) {
+        if (tag.contains("steamLevel"))
             steamLevel = tag.getInt("steamLevel");
     }
 
@@ -338,7 +338,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         super.readServer(compoundTag, serverPlayer);
         myMechanicalBlock.mechanicalReadServer(compoundTag, serverPlayer);
         guiHandler.readServer(compoundTag);
-        if(compoundTag.contains("client_onLoad"))
+        if (compoundTag.contains("client_onLoad"))
             PacketDistributor.sendToPlayer(serverPlayer, PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
     }
 
