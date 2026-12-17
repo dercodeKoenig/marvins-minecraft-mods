@@ -40,6 +40,7 @@ public class Main {
         Registry.BLOCK_ENTITIES.register(modEventBus);
         Registry.FLUIDS.register(modEventBus);
         Registry.FLUID_TYPES.register(modEventBus);
+        Registry.SOUND_EVENTS.register(modEventBus);
     }
 
 

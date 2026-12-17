@@ -3,6 +3,7 @@ package AOSSteamEngine;
 import AOSSteamEngine.BlockEntities.*;
 import AOSSteamEngine.Blocks.*;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -20,7 +21,7 @@ public class Registry {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(BuiltInRegistries.BLOCK, Main.MODID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, Main.MODID);
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, Main.MODID);
-
+    public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, Main.MODID);
     public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(BuiltInRegistries.FLUID, Main.MODID);
     public static final DeferredRegister<FluidType> FLUID_TYPES = DeferredRegister.create(NeoForgeRegistries.FLUID_TYPES, Main.MODID);
 
@@ -50,6 +51,13 @@ public class Registry {
     public static Supplier<Block> STEAM_ENGINE_HEAVY_BEARING = BLOCKS.register("steam_engine_heavy_bearing", () -> new SteamEngineHeavyBearing());
     public static Supplier<BlockEntityType<EntitySteamEngineHeavyBearing>>  ENTITY_STEAM_ENGINE_HEAVY_BEARING = BLOCK_ENTITIES.register("steam_engine_heavy_bearing", () -> BlockEntityType.Builder.of(EntitySteamEngineHeavyBearing::new, STEAM_ENGINE_HEAVY_BEARING.get()).build(null));
     public static Supplier<Item> ITEM_STEAM_ENGINE_HEAVY_BEARING = registerBlockItem("steam_engine_heavy_bearing", STEAM_ENGINE_HEAVY_BEARING);
+
+
+    public static final Supplier<SoundEvent> SOUND_STEAM_ENGINE = SOUND_EVENTS.register(
+            "steam_engine",
+            SoundEvent::createVariableRangeEvent
+    );
+
 
 
     public static final Supplier<FluidType> STEAM_TYPE = FLUID_TYPES.register("steam_type", () -> new FluidType(FluidType.Properties.create().density(-500).viscosity(100).temperature(400)));
