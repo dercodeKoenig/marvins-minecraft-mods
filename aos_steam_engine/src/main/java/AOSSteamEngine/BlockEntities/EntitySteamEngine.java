@@ -149,7 +149,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         super.onLoad();
         myMechanicalBlock.mechanicalOnload();
         if(!level.isClientSide) {
-            if (getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED))
+            if (!getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED))
                 placeStructurePreview();
         }
     }
@@ -160,7 +160,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         info.putString("dimension", DimensionUtils.getLevelId(level));
         info.putString("selectedMachine", "Steam Engine");
         info.putInt("y", 0);
-        BlockPos offset = (new BlockPos(0, 0, 0)).relative(facing.getClockWise());
+        BlockPos offset = (new BlockPos(0, 0, 0)).relative(facing.getClockWise()).relative(facing, 2);
         info.putInt("posX", this.getBlockPos().getX() + offset.getX());
         info.putInt("posY", this.getBlockPos().getY());
         info.putInt("posZ", this.getBlockPos().getZ() + offset.getZ());
