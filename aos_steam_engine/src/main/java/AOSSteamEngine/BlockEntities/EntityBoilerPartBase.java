@@ -119,7 +119,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
                 // more boilers per firebox allows better heat transfer and faster burndown without overheating parts of the tank (otherwise radiation would punish higher tanks)
                 double toBurnTicks = Math.min(burnTicksRemaining, fireBoxes);
                 burnTicksRemaining -= toBurnTicks;
-                double energyAdded = Config.INSTANCE.Fuel_joule_Per_Tick * toBurnTicks;
+                double energyAdded = getBurnEnergyPerTick() * toBurnTicks;
                 deltaT = energyAdded / thermalMass;
                 isBurning = true;
             } else {
@@ -186,6 +186,10 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
                 }
             }
         }
+    }
+
+    public double getBurnEnergyPerTick(){
+        return Config.INSTANCE.Solid_Fuel_joule_Per_Tick;
     }
 
     public double getTemperature() {
