@@ -1,0 +1,13 @@
+{
+  "requiredMesh": "aos_workshop_expansion:string_mesh",
+  "inputItemId": "minecraft:sand",
+  "outputItems": [
+    { "id": "minecraft:sugar_cane", "amount": 2, "p": 0.05 },
+    { "id": "minecraft:cactus", "amount": 2, "p": 0.04 },
+    { "id": "minecraft:bone", "amount": 1, "p": 0.02 },
+    { "id": "minecraft:bone_meal", "amount": 2, "p": 0.06 },
+    { "id": "minecraft:gold_nugget", "amount": 2, "p": 0.03 }
+  ],
+  "timeRequired": 3.0,
+  "additionalResistance": 15.0
+}

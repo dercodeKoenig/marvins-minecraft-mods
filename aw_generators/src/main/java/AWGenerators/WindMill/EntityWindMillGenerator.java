@@ -3,15 +3,13 @@ package AWGenerators.WindMill;
 import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
 import ARLib.utils.BlockIdentifier;
-import ARLib.utils.DimensionUtils;
 import ARLib.utils.VertexBufferCleaner;
-import AWGenerators.Config.Config;
+import AWGenerators.Config;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -30,7 +28,6 @@ import net.minecraft.world.level.levelgen.synth.PerlinSimplexNoise;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.*;
 
@@ -39,40 +36,38 @@ import static AWGenerators.Registry.ENTITY_WINDMILL_GENERATOR;
 
 public class EntityWindMillGenerator extends BlockEntity implements INetworkTagReceiver, IMechanicalBlockProvider {
 
+    public static PerlinSimplexNoise noiseWindStrength = new PerlinSimplexNoise(new SingleThreadedRandomSource(8082003), List.of(-2, -1, 0, 1, 2));
+    public static PerlinSimplexNoise noiseWindDirection = new PerlinSimplexNoise(new SingleThreadedRandomSource(4092003), List.of(-2, -1, 0, 1, 2));
+
     public VertexBuffer vertexBuffer_wheel;
     public MeshData mesh_wheel;
     public VertexBuffer vertexBuffer_axle;
     public MeshData mesh_axle;
     public VertexBuffer vertexBuffer;
     public MeshData mesh;
-    public int lastLight = -1;;
+    public int lastLight = -1;
+    public PerlinSimplexNoise noiseOffset = new PerlinSimplexNoise(new SingleThreadedRandomSource(new Random().nextInt()), List.of(-2, -1, 0, 1, 2));
 
-
-
-    public  double forcePerBlock = Config.INSTANCE.windmill_forcePerBlock;
-    public  double windSpeedMultiplier = Config.INSTANCE.windmill_windSpeedMultiplier;
+    public double forcePerBlock = Config.INSTANCE.windmill_forcePerBlock;
+    public double windSpeedMultiplier = Config.INSTANCE.windmill_windSpeedMultiplier;
     public double frictionPerBlock = Config.INSTANCE.windmill_frictionPerBlock;
     public double inertiaPerBlock = Config.INSTANCE.windmill_inertiaPerBlock;
     public int max_size = Config.INSTANCE.windmill_maxSize;
-
-    public static PerlinSimplexNoise noise          = new PerlinSimplexNoise(new SingleThreadedRandomSource(8082003),List.of(-2, -1, 0, 1, 2));;
-    public static PerlinSimplexNoise noiseDirection          = new PerlinSimplexNoise(new SingleThreadedRandomSource(4092003),List.of(-2, -1, 0, 1, 2));;
-    PerlinSimplexNoise currentRandomNoiseOffset = new PerlinSimplexNoise(new SingleThreadedRandomSource(new Random().nextInt()),List.of(-2, -1, 0, 1, 2));;;;
 
     // usually, changes in wind are slowly with noise. but on server start or entity load,
     // it will just start at a random starting value and this can cause a huge sudden change in force.
     // this change in force will overstress the network and cause it to break.
     // this is why we have to slowly increase force so that it does not have this big spikes in force
-    double forceSteps = 0.0005; // should be 1 after 100 seconds
-    double currentForceMultiplier = 0;
+    public double forceSteps = 0.0005; // should be 1 after 100 seconds
+    public double currentForceMultiplier = 0;
 
-    int size;
-    int last_size_for_meshUpdate;
+    public int size;
+    public int lastSize;
 
-    double myFriction = 1;
-    double myInertia = 10;
-    double maxStress = Config.INSTANCE.windmill_maxStress;
-    double myForce = 0;
+    public double myFriction = Config.INSTANCE.windmill_friction;
+    public double myInertia = Config.INSTANCE.windmill_inertia;
+    public double maxStress = Config.INSTANCE.windmill_maxStress;
+    public double myForce = 0;
 
     public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
         @Override
@@ -100,6 +95,7 @@ public class EntityWindMillGenerator extends BlockEntity implements INetworkTagR
             return 1;
         }
     };
+    boolean isScanning = false;
 
     public EntityWindMillGenerator(BlockPos pos, BlockState blockState) {
         super(ENTITY_WINDMILL_GENERATOR.get(), pos, blockState);
@@ -116,79 +112,63 @@ public class EntityWindMillGenerator extends BlockEntity implements INetworkTagR
         }
     }
 
+    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
+        ((EntityWindMillGenerator) t).tick();
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
         myMechanicalBlock.mechanicalOnload();
         if (level.isClientSide) {
-            CompoundTag request = new CompoundTag();
-            request.put("ping", new CompoundTag());
-            PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(this, request));
+            CompoundTag info = new CompoundTag();
+            info.put("client_onLoad", new CompoundTag());
+            PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(this, info));
         }
-        if(!level.isClientSide){
-            scanStructure();// the chunks should be force loaded while scanning
-
+        if (!level.isClientSide) {
+            scanStructure();
         }
-    }
-
-    @Override
-    public void setRemoved() {
-        if(!level.isClientSide){
-            Direction myFacing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
-            BlockPos center = getBlockPos().relative(myFacing.getOpposite());
-
-            int zMultiplier = myFacing.getAxis() == Direction.Axis.X ? 1 : 0;
-            int xMultiplier = myFacing.getAxis() == Direction.Axis.Z ? 1 : 0;
-            resetInvalidBlocks(center,new HashSet<BlockPos>(),xMultiplier,zMultiplier);
-        }
-        super.setRemoved();
     }
 
     boolean isBlockValidAt(BlockPos p) {
-        // this should load the chunk if it is not loaded
         ChunkAccess chunk = level.getChunk(p);
         level.getChunk(chunk.getPos().x, chunk.getPos().z, ChunkStatus.FULL, true);
-
-
         BlockState state = level.getBlockState(p);
         if (state.getBlock() instanceof BlockWindMillBlade b) {
             if (!state.getValue(BlockWindMillGenerator.STATE_MULTIBLOCK_FORMED)) {
                 return true;
             } else {
-                BlockPos masterPos = BlockWindMillBlade.getMasterPos(new BlockIdentifier(level, p));
+                BlockPos masterPos = b.getMaster(new BlockIdentifier(level, p));
                 if (masterPos == null || masterPos.equals(getBlockPos())) {
                     return true;
                 }
             }
         }
-
         return false;
     }
 
-    void resetInvalidBlocks(BlockPos center, Set<BlockPos> validBlocks, int xMultiplier, int zMultiplier){
+    void resetInvalidBlocks(Set<BlockPos> validBlocks) {
+        Direction myFacing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+        BlockPos center = getBlockPos().relative(myFacing.getOpposite());
+
+        int zMultiplier = myFacing.getAxis() == Direction.Axis.X ? 1 : 0;
+        int xMultiplier = myFacing.getAxis() == Direction.Axis.Z ? 1 : 0;
+
         // now reset all blocks that could have been modified by this generator, except for the valid blocks
         // if the block has a different master, do not reset it, it belongs to another controller
+        // if it has no master (maybe because master chunk not loaded yet (when it loads it will scan during onLoad and set the state to true again if required))
+        // or has this as master, reset state to false
         for (int x = -max_size; x <= max_size; x++) {
             for (int y = -max_size; y <= max_size; y++) {
                 BlockPos targetBlock = center.offset(x * xMultiplier, y, x * zMultiplier);
-                if(!validBlocks.contains(targetBlock) ) {
-
-                    // this should load the chunk if it is not loaded
+                if (!validBlocks.contains(targetBlock)) {
                     ChunkAccess chunk = level.getChunk(targetBlock);
                     level.getChunk(chunk.getPos().x, chunk.getPos().z, ChunkStatus.FULL, true);
-
                     BlockState state = level.getBlockState(targetBlock);
-                    if (state.getBlock() instanceof BlockWindMillBlade) {
-                        if(state.getValue(BlockWindMillGenerator.STATE_MULTIBLOCK_FORMED)) {
-                            BlockPos masterPos = BlockWindMillBlade.getMasterPos(new BlockIdentifier(level, targetBlock));
-
-                            if(masterPos==null){
-                                // this should never print if i did all correct
-                                System.out.println("error: master pos should not be null!");
-                            }
-
-                            if (masterPos==null || masterPos.equals(getBlockPos())) {
-                                // this should call onRemove for the block and remove it from the master block map
+                    if (state.getBlock() instanceof BlockWindMillBlade b) {
+                        if (state.getValue(BlockWindMillGenerator.STATE_MULTIBLOCK_FORMED)) {
+                            BlockPos masterPos = b.getMaster(new BlockIdentifier(level, targetBlock));
+                            if (masterPos == null || masterPos.equals(getBlockPos())) {
                                 level.setBlock(targetBlock, state.setValue(BlockWindMillGenerator.STATE_MULTIBLOCK_FORMED, false), 3);
                             }
                         }
@@ -198,11 +178,8 @@ public class EntityWindMillGenerator extends BlockEntity implements INetworkTagR
         }
     }
 
-    boolean isScanning = false;
     public void scanStructure() {
         if (level.isClientSide) return;
-        // I use setBlock to update the state of the blade and the blade will call scanStructure when it was removed.
-        // So I make sure it can not re-scan while it is already scanning
         if (isScanning) return;
         isScanning = true;
 
@@ -212,46 +189,49 @@ public class EntityWindMillGenerator extends BlockEntity implements INetworkTagR
         int zMultiplier = myFacing.getAxis() == Direction.Axis.X ? 1 : 0;
         int xMultiplier = myFacing.getAxis() == Direction.Axis.Z ? 1 : 0;
 
-
-        boolean doScan = true;
-        int maxValidSize = 0;
-        int s = 0;
+        // scan in expanding radius and keep the largest valid size
+        int maxValidRadius = 0;
+        int currentRadius = 0;
         Set<BlockPos> validBlocks = new HashSet<>();
-        while (doScan) {
-            A:{
+        A:
+        {
+            while (true) {
                 List<BlockPos> validBlocks_tmp = new ArrayList<>();
-                for (int x = -s; x <= s; x++) {
+                for (int x = -currentRadius; x <= currentRadius; x++) {
                     for (int y = -1; y <= 1; y++) {
                         BlockPos targetBlock = center.offset(x * xMultiplier, y, x * zMultiplier);
                         if (!isBlockValidAt(targetBlock)) {
-                            doScan = false;
                             break A;
                         } else {
                             validBlocks_tmp.add(targetBlock);
                         }
                     }
                 }
-            for (int y = -s; y <= s; y++) {
-                for (int x = -1; x <= 1; x++) {
-                    BlockPos targetBlock = center.offset(x * xMultiplier, y, x * zMultiplier);
-                    if (!isBlockValidAt(targetBlock)) {
-                        doScan = false;
-                        break A;
-                    } else {
-                        validBlocks_tmp.add(targetBlock);
+                for (int y = -currentRadius; y <= currentRadius; y++) {
+                    for (int x = -1; x <= 1; x++) {
+                        BlockPos targetBlock = center.offset(x * xMultiplier, y, x * zMultiplier);
+                        if (!isBlockValidAt(targetBlock)) {
+                            break A;
+                        } else {
+                            validBlocks_tmp.add(targetBlock);
+                        }
                     }
                 }
-            }
-                maxValidSize = s;
-                validBlocks.addAll(validBlocks_tmp);
-                s++;
 
-                if(maxValidSize == max_size){
-                    doScan = false;
+                // if the loops did not detect a wrong block, this current radius is valid
+                maxValidRadius = currentRadius; // set max valid radius
+                validBlocks.addAll(validBlocks_tmp); // add all blocks that belong to this radius
+                currentRadius++; // increase radius for next scan
+
+                if (maxValidRadius >= max_size) {
+                    break A;
                 }
             }
         }
-        this.size = maxValidSize - 1; // size 0 is the axle, size 1 is the axle connection, blades starting at size 2
+
+        // radius 0 is the axle, radius 1 is the axle connection, blades starting at radius 2
+        // so if radius is 3, there are 2 blades and 1 connection to the axle
+        this.size = maxValidRadius - 1;
 
         if (size > 0) {
             // the structure is valid, update the client with the new size and set state to true
@@ -260,21 +240,23 @@ public class EntityWindMillGenerator extends BlockEntity implements INetworkTagR
 
             // now for all valid blocks set the state to true and set this as master pos
             for (BlockPos i : validBlocks) {
-                if (level.getBlockState(i).getBlock() instanceof BlockWindMillBlade b) {
-                    // first change blockstate and after this set master because onRemove will clear master pos again
-                    level.setBlock(i, level.getBlockState(i).setValue(BlockWindMillGenerator.STATE_MULTIBLOCK_FORMED, true), 3);
-                    BlockWindMillBlade.setMaster(new BlockIdentifier(level, i), getBlockPos());
+                BlockState s = level.getBlockState(i);
+                if (s.getBlock() instanceof BlockWindMillBlade b) {
+                    level.setBlock(i, s.setValue(BlockWindMillGenerator.STATE_MULTIBLOCK_FORMED, true), 3);
+                    b.setMaster(new BlockIdentifier(level, i), getBlockPos());
                 }
             }
-        }else {
+        } else {
             // structure is not valid, set state t0 false
             level.setBlock(getBlockPos(), getBlockState().setValue(BlockWindMillGenerator.STATE_MULTIBLOCK_FORMED, false), 3);
             // also clear all valid blocks because it can still have some from s0 and s1
             validBlocks.clear();
         }
 
-        resetInvalidBlocks(center,validBlocks,xMultiplier,zMultiplier);
+        // if the structure was reduced in size or is completely invalid, ensure no blocks with state=true remain
+        resetInvalidBlocks(validBlocks);
 
+        // start interpolating from 0 to target force slowly
         currentForceMultiplier = 0;
         isScanning = false;
     }
@@ -282,38 +264,40 @@ public class EntityWindMillGenerator extends BlockEntity implements INetworkTagR
     public void tick() {
         myMechanicalBlock.mechanicalTick();
 
-        if(!level.isClientSide) {
+        if (!level.isClientSide) {
             if (getBlockState().getValue(BlockWindMillGenerator.STATE_MULTIBLOCK_FORMED)) {
-                if(currentForceMultiplier < 1){
+                // interpolate from 0 to normal force
+                if (currentForceMultiplier < 1)
                     currentForceMultiplier += forceSteps;
-                }else{
+                else
                     currentForceMultiplier = 1;
-                }
-                double randomOffset = currentRandomNoiseOffset.getValue((double) System.currentTimeMillis() / 100000,0,false);
-                double noiseval = noise.getValue((double) System.currentTimeMillis() / 80000 + randomOffset / 10, 0, false);
-                // use sqrt to make it more evenly distributed and less low wind speeds
-                double windSpeed = windSpeedMultiplier * Math.sqrt(Math.abs(noiseval)) * Math.signum(noiseval) ;
+
+                // sample wind speed and direction
+                double randomOffset = noiseOffset.getValue((double) System.currentTimeMillis() / 100000, 0, false);
+                double noiseval = noiseWindStrength.getValue((double) System.currentTimeMillis() / 80000 + randomOffset / 10, 0, false);
+                double windSpeed = windSpeedMultiplier * Math.pow(Math.abs(noiseval), 1d / 3d) * Math.signum(noiseval);
 
                 // make some difference in wind direction, but not too much, we want the windmill to be spinning!
-                double windDirection = noiseDirection.getValue((double) System.currentTimeMillis() / 60000,0,false);
-                if(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == Direction.Axis.X)
-                    windSpeed = windSpeed *( 0.4 + 0.6 * Math.abs(Math.cos(2*Math.PI*windDirection)));
-                if(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == Direction.Axis.Z)
-                    windSpeed = windSpeed * ( 0.4 + 0.6 * Math.abs(Math.sin(2*Math.PI*windDirection)));
+                double windDirection = noiseWindDirection.getValue((double) System.currentTimeMillis() / 60000, 0, false);
+                if (getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == Direction.Axis.X)
+                    windSpeed = windSpeed * (0.4 + 0.6 * Math.abs(Math.cos(2 * Math.PI * windDirection)));
+                if (getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == Direction.Axis.Z)
+                    windSpeed = windSpeed * (0.4 + 0.6 * Math.abs(Math.sin(2 * Math.PI * windDirection)));
 
+                // calculate force / inertia / friction
                 myForce = 0;
                 myInertia = 0;
                 int numberOfBlocks = 0;
                 for (int i = 0; i < size; i++) {
                     int r = i + 2;
-                    int bladeNumOnThisRadius = 4*3;
+                    int bladeNumOnThisRadius = 4 * 3;
                     double bladeSpeed = myMechanicalBlock.internalVelocity * r;
                     myForce += forcePerBlock * bladeNumOnThisRadius * Math.pow(windSpeed - bladeSpeed, 2) * Math.signum(windSpeed - bladeSpeed) * r;
-                    myInertia += inertiaPerBlock* bladeNumOnThisRadius * r;
-                    numberOfBlocks+=bladeNumOnThisRadius;
+                    myInertia += inertiaPerBlock * bladeNumOnThisRadius * r;
+                    numberOfBlocks += bladeNumOnThisRadius;
                 }
-
                 myFriction = frictionPerBlock * numberOfBlocks;
+
                 myForce *= currentForceMultiplier; // will slowly increase to 1 over a few ticks
                 //System.out.println(currentForceMultiplier+":"+windSpeed+" --  "+myForce+":"+myInertia+":"+myFriction+":"+myMechanicalBlock.internalVelocity);
 
@@ -326,30 +310,30 @@ public class EntityWindMillGenerator extends BlockEntity implements INetworkTagR
         }
     }
 
-    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
-        ((EntityWindMillGenerator) t).tick();
-    }
-
-    CompoundTag getUpdateTag() {
+    public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("size", size);
         return tag;
     }
 
+    public void readUpdateTag(CompoundTag tag) {
+        if (tag.contains("size")) {
+            this.size = tag.getInt("size");
+        }
+    }
+
     @Override
     public void readServer(CompoundTag compoundTag, ServerPlayer p) {
         myMechanicalBlock.mechanicalReadServer(compoundTag, p);
-        if (compoundTag.contains("ping")) {
-                PacketDistributor.sendToPlayer(p, PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
+        if (compoundTag.contains("client_onLoad")) {
+            PacketDistributor.sendToPlayer(p, PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
         }
     }
 
     @Override
     public void readClient(CompoundTag compoundTag) {
         myMechanicalBlock.mechanicalReadClient(compoundTag);
-        if (compoundTag.contains("size")) {
-            this.size = compoundTag.getInt("size");
-        }
+        readUpdateTag(compoundTag);
     }
 
     @Override

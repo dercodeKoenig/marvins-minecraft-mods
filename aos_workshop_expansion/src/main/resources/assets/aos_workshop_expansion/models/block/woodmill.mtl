@@ -1,4 +1,4 @@
-# Blender 4.2.3 LTS MTL File: 'woodmill - Kopie.blend'
+# Blender 5.3.1 MTL File: 'woodmill.blend'
 # www.blender.org
 
 newmtl Material
@@ -9,4 +9,4 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd aos_workshop_expansion:block/sawmill_hull
+map_Kd aos_workshop_expansion:block/woodmill_atlas

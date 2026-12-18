@@ -1,0 +1,8 @@
+{
+  "inputItemId": "c:rods/blaze",
+  "outputItem": {
+    "id": "minecraft:blaze_powder",
+    "amount": 3
+  },
+  "timeRequired": 5
+}

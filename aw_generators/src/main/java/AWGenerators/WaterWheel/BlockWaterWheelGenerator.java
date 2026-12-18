@@ -1,6 +1,6 @@
 package AWGenerators.WaterWheel;
 
-import AWGenerators.Config.Config;
+import AWGenerators.Config;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -39,6 +39,7 @@ public class BlockWaterWheelGenerator extends Block implements EntityBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        tooltipComponents.add(Component.literal("Slow but reliable power source"));
         tooltipComponents.add(Component.literal("Max Force: "+ 3*Config.INSTANCE.waterWheel_maxForceMultiplier));
         tooltipComponents.add(Component.literal("Max Speed: "+ Config.INSTANCE.waterWheel_maxForceMultiplier / Config.INSTANCE.waterWheel_k + "rad/s"));
         tooltipComponents.add(Component.literal("Friction: "+Config.INSTANCE.waterWheel_friction));

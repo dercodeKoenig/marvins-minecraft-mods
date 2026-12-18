@@ -6,6 +6,6 @@ import net.minecraft.resources.ResourceLocation;
 
 public class RenderBigWoodenCrankShaft extends RenderCrankShaftBase {
     public RenderBigWoodenCrankShaft(BlockEntityRendererProvider.Context c) {
-        super(c, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/block/planks.png"), ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/big_crankshaft.obj"));
+        super(c, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/block/crankshaft.png"), ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/crankshafts.obj"), "axle_large");
     }
 }

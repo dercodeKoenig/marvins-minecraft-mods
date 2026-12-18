@@ -1,0 +1,77 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "valve": "aos_steam_engine:block/valve_input",
+    "particle": "aos_steam_engine:block/valve_input"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        4,
+        7.5
+      ],
+      "to": [
+        12,
+        12,
+        8.5
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            8,
+            8,
+            9
+          ],
+          "texture": "#valve"
+        },
+        "down": {
+          "uv": [
+            0,
+            8,
+            8,
+            9
+          ],
+          "texture": "#valve"
+        },
+        "east": {
+          "uv": [
+            0,
+            8,
+            8,
+            9
+          ],
+          "texture": "#valve"
+        },
+        "west": {
+          "uv": [
+            0,
+            8,
+            8,
+            9
+          ],
+          "texture": "#valve"
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#valve"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#valve"
+        }
+      }
+    }
+  ]
+}

@@ -44,7 +44,7 @@ public class EntityTank extends BlockEntity implements INetworkTagReceiver {
         myTank = new FluidTank(capacity) {
             @Override
             public void onContentsChanged() {
-                setChanged();
+                setChanged(); // todo: not sync here, note change and sync in tick after transfer to tank below, same for AR tank
                 if (!level.isClientSide) {
                     syncTank(null);
                 }

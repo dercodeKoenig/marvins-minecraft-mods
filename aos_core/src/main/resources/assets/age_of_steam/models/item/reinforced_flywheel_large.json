@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/cube",
+  "loader": "neoforge:obj",
+  "model": "age_of_steam:models/item/reinforced_flywheel_large.obj",
+  "mtl_override": "age_of_steam:models/item/reinforced_flywheel_large.mtl",
+  "automatic_culling": false,
+  "shade_quads": false,
+  "flip_v": true,
+  "emissive_ambient": false
+}

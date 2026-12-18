@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "age_of_steam:item/reinforced_tjunction"
+  }
+}

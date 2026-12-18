@@ -14,10 +14,10 @@ import static BetterPipes.PipeBase.EntityPipe.*;
 
 public class PipeConnection implements IFluidHandler {
 
-    EntityPipe parent;
-    Direction myDirection;
-    FluidTank tank;
-    FluidRenderData renderData;
+    public EntityPipe parent;
+    public Direction myDirection;
+    public FluidTank tank;
+    public FluidRenderData renderData;
 
     int lastInputFromInside;
     int lastInputFromOutside;

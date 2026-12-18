@@ -1,0 +1,16 @@
+{
+  "id": "trade",
+  "name": "Trade",
+  "dependencies": ["invention"],
+  "requirements": [
+    "minecraft:string:8",
+    "minecraft:coal:16",
+    "minecraft:book:4",
+    "minecraft:bread:4"
+  ],
+  "exclude_from_crafting_animation": [
+    "minecraft:bread",
+    "minecraft:coal"
+  ],
+  "speedfactor": 0.2
+}

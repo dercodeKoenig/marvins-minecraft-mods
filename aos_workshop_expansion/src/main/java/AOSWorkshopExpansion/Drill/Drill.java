@@ -1,6 +1,7 @@
 package AOSWorkshopExpansion.Drill;
 
 
+import AOSWorkshopExpansion.Config;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -46,9 +47,9 @@ public class Drill extends Block implements EntityBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.literal("Friction: " + DrillConfig.INSTANCE.baseResistance));
-        tooltipComponents.add(Component.literal("Mining Resistance: " + DrillConfig.INSTANCE.miningResistance));
-        tooltipComponents.add(Component.literal("Inertia: " + DrillConfig.INSTANCE.inertia));
+        tooltipComponents.add(Component.literal("Friction: " + Config.INSTANCE.Drill_Base_Resistance));
+        tooltipComponents.add(Component.literal("Mining Resistance: " + Config.INSTANCE.Drill_Mining_Resistance));
+        tooltipComponents.add(Component.literal("Inertia: " + Config.INSTANCE.Drill_Inertia));
     }
 
     @Override

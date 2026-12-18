@@ -6,13 +6,14 @@ public class RecipePartWithProbability extends RecipePart{
         super(id,num);
         this.p = p;
     }
-
     public RecipePartWithProbability(String id, int num) {
         super(id,num);
     }
-
     public RecipePartWithProbability(String id) {
         super(id);
+    }
+    public RecipePartWithProbability() {
+        super();
     }
 
     public float p = 1;         // probability to produce / consume

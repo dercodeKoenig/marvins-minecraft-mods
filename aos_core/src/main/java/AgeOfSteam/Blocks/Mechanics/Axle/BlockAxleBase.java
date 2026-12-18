@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -28,6 +29,9 @@ import org.jetbrains.annotations.Nullable;
 public abstract class BlockAxleBase extends BlockMultiblockPart implements EntityBlock, SimpleWaterloggedBlock {
 
     public static EnumProperty<Direction.Axis> ROTATION_AXIS = BlockStateProperties.AXIS;
+    VoxelShape shapeX = Shapes.create(0.25, 0, 0.25, 0.75, 1, 0.75);
+    VoxelShape shapeY = Shapes.create(0, 0.25, 0.25, 1, 0.75, 0.75);
+    VoxelShape shapeZ = Shapes.create(0.25, 0.25, 0, 0.75, 0.75, 1);
 
     public BlockAxleBase(Properties p) {
         super(p);
@@ -43,20 +47,17 @@ public abstract class BlockAxleBase extends BlockMultiblockPart implements Entit
     }
 
     @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        BlockState state = defaultBlockState();
+        Direction look = context.getNearestLookingDirection();
+        if (look.getAxis() == Direction.Axis.Y)
+            return state.setValue(ROTATION_AXIS, Direction.Axis.Y);
+        else
+            return state.setValue(ROTATION_AXIS, look.getClockWise().getAxis());
+    }
+
+    @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        if (placer != null) {
-            Vec3 lookVec = placer.getLookAngle();
-            Direction.Axis newAxis;
-
-            if (Math.abs(lookVec.y) < 0.8) {
-                newAxis = placer.getDirection().getClockWise().getAxis();
-            } else {
-                newAxis = Direction.Axis.Y; // Dominant Y-axis
-            }
-            // Set the block state with the correct axis
-            level.setBlock(pos, state.setValue(ROTATION_AXIS, newAxis), 3);
-        }
-
         state = level.getBlockState(pos);
         level.setBlock(pos, updateFromNeighbourShapes(state, level, pos), 3);
     }
@@ -87,11 +88,6 @@ public abstract class BlockAxleBase extends BlockMultiblockPart implements Entit
         return state;
     }
 
-
-    VoxelShape shapeX = Shapes.create(0.25, 0, 0.25, 0.75, 1, 0.75);
-    VoxelShape shapeY = Shapes.create(0, 0.25, 0.25, 1, 0.75, 0.75);
-    VoxelShape shapeZ = Shapes.create(0.25, 0.25, 0, 0.75, 0.75, 1);
-
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         if (state.getValue(ROTATION_AXIS) == Direction.Axis.Y)
@@ -104,12 +100,12 @@ public abstract class BlockAxleBase extends BlockMultiblockPart implements Entit
         else return Shapes.empty();
     }
 
+    protected boolean isPathfindable(BlockState state, PathComputationType pathComputationType) {
+        return false;
+    }
+
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return EntityAxleBase::tick;
-    }
-
-    protected boolean isPathfindable(BlockState state, PathComputationType pathComputationType) {
-        return false;
     }
 }

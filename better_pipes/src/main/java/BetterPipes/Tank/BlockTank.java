@@ -69,9 +69,8 @@ public class BlockTank extends Block implements EntityBlock {
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
 
         if (otherConnections.containsKey(direction)) {
-            if (neighborState.getBlock() instanceof BlockPipe) {
-                if (neighborState.getValue(BlockPipe.connections.get(direction.getOpposite())) == BlockPipe.ConnectionState.CONNECTED || neighborState.getValue(BlockPipe.connections.get(direction.getOpposite())) == BlockPipe.ConnectionState.EXTRACTION)
-                    state = state.setValue(otherConnections.get(direction), 1);
+            if (neighborState.getBlock() instanceof BlockPipe && (neighborState.getValue(BlockPipe.connections.get(direction.getOpposite())) == BlockPipe.ConnectionState.CONNECTED || neighborState.getValue(BlockPipe.connections.get(direction.getOpposite())) == BlockPipe.ConnectionState.EXTRACTION)) {
+                state = state.setValue(otherConnections.get(direction), 1);
             } else {
                 state = state.setValue(otherConnections.get(direction), 0);
             }

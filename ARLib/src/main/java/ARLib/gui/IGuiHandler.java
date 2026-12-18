@@ -22,44 +22,15 @@ public interface IGuiHandler {
 
     List<GuiModuleBase> getModules();
 
-    void broadcastUpdate(CompoundTag tag);
-
-    default void serverTick() {
-        for (GuiModuleBase m : getModules()) {
-            m.serverTick();
-        }
-    }
-
     void sendToServer(CompoundTag tag);
 
-    void onGuiClientTick(Player player);
+    void sendToPlayer(ServerPlayer player, CompoundTag tag);
+
+    default void broadcastUpdate(CompoundTag tag){}
+
+    default void onGuiClientTick(Player player){}
 
     default void onGuiClose() {}
-
-    default void readClient(CompoundTag tag) {
-        for (GuiModuleBase m : getModules()) {
-            m.client_handleDataSyncedToClient(tag);
-        }
-    }
-
-    default void readServer(CompoundTag tag) {
-        if (tag.contains("dropItem")) {
-            CompoundTag myTag = tag.getCompound("dropItem");
-            boolean dropAll = myTag.getBoolean("dropAll");
-            UUID playerid = myTag.getUUID("uuid_from");
-            Player player = ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayer(playerid);
-            if (dropAll)
-                dropPlayersCarriedItem(player);
-            else
-                dropSinglePlayersCarriedItem(player);
-        }
-
-        for (int i = 0; i < getModules().size(); i++) {
-            if (!(i < getModules().size())) break;
-            GuiModuleBase m = getModules().get(i);
-            m.server_readNetworkData(tag);
-        }
-    }
 
     default void dropPlayersCarriedItem(Player p) {
         ItemStack carried = p.inventoryMenu.getCarried();

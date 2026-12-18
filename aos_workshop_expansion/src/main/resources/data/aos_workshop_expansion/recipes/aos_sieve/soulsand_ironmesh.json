@@ -1,0 +1,14 @@
+{
+  "requiredMesh": "aos_workshop_expansion:iron_mesh",
+  "inputItemId": "minecraft:soul_sand",
+  "outputItems": [
+    { "id": "minecraft:quartz", "amount": 3, "p": 0.14 },
+    { "id": "minecraft:nether_wart", "amount": 2, "p": 0.08 },
+    { "id": "minecraft:gold_nugget", "amount": 3, "p": 0.10 },
+    { "id": "minecraft:blaze_powder", "amount": 2, "p": 0.03 },
+    { "id": "minecraft:ghast_tear", "amount": 1, "p": 0.01 },
+    { "id": "minecraft:ancient_debris", "amount": 1, "p": 0.002 }
+  ],
+  "timeRequired": 3.5,
+  "additionalResistance": 30.0
+}

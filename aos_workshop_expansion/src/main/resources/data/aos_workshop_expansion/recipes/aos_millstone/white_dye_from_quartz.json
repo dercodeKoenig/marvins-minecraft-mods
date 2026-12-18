@@ -1,0 +1,8 @@
+{
+  "inputItemId": "c:gems/quartz",
+  "outputItem": {
+    "id": "minecraft:white_dye",
+    "amount": 2
+  },
+  "timeRequired": 5
+}

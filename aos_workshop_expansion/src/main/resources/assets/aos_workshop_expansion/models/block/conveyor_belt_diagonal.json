@@ -1,4 +1,5 @@
 {
+  "parent": "minecraft:block/cube",
   "loader": "neoforge:obj",
   "model": "aos_workshop_expansion:models/block/conveyor_belt_diagonal.obj",
   "mtl_override": "aos_workshop_expansion:models/block/conveyor_belt_diagonal.mtl",

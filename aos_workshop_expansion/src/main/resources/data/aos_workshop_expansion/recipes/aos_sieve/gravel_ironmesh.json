@@ -1,0 +1,16 @@
+{
+  "requiredMesh": "aos_workshop_expansion:iron_mesh",
+  "inputItemId": "minecraft:gravel",
+  "outputItems": [
+    { "id": "minecraft:flint", "amount": 4, "p": 0.35 },
+    { "id": "minecraft:iron_nugget", "amount": 4, "p": 0.14 },
+    { "id": "minecraft:gold_nugget", "amount": 3, "p": 0.08 },
+    { "id": "minecraft:coal", "amount": 2, "p": 0.10 },
+    { "id": "minecraft:lapis_lazuli", "amount": 3, "p": 0.06 },
+    { "id": "minecraft:amethyst_shard", "amount": 2, "p": 0.04 },
+    { "id": "minecraft:emerald", "amount": 1, "p": 0.018 },
+    { "id": "minecraft:diamond", "amount": 1, "p": 0.012 }
+  ],
+  "timeRequired": 2.5,
+  "additionalResistance": 25.0
+}

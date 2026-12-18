@@ -1,4 +1,5 @@
 {
+    "parent": "minecraft:block/cube",
     "loader": "neoforge:obj",
     "model": "aos_workshop_expansion:models/block/piston_base2.obj",
     "mtl_override": "aos_workshop_expansion:models/block/piston_base2.mtl",
@@ -7,25 +8,5 @@
     "emissive_ambient": false,
     "textures": {
         "particle": "age_of_steam:block/andesite_casing"
-    },
-
-    "display": {
-        "gui": {
-            "rotation": [
-                20,
-                10,
-                10
-            ],
-            "translation": [
-                0,
-                0,
-                0
-            ],
-            "scale": [
-                0.5,
-                0.5,
-                0.5
-            ]
-        }
     }
 }

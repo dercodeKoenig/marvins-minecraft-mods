@@ -20,6 +20,8 @@ import static ARLib.multiblockCore.BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED
 
 public class BlockMultiblockPart extends Block {
 
+    // use a map to store positions so subclasses dont need to extend a parent blockentity or implement interface
+    // used to open gui and tell master to rescan when the block is removed
     static final Map<BlockIdentifier, BlockPos> multiblockMasterPositions = new HashMap<>();
 
     public boolean isSpecialBlock = false; // special blocks have their own flag of forward interaction to master
@@ -43,7 +45,8 @@ public class BlockMultiblockPart extends Block {
 
     @Override
     public int getLightBlock(BlockState state, BlockGetter world, BlockPos pos) {
-        return 0;
+        if (state.getValue(STATE_MULTIBLOCK_FORMED)) return 0;
+        return super.getLightBlock(state, world, pos);
     }
 
     @Override
@@ -54,13 +57,21 @@ public class BlockMultiblockPart extends Block {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         super.onRemove(state, level, pos, newState, movedByPiston);
+
         if (!level.isClientSide) {
             if (state.getBlock() instanceof BlockMultiblockPart t) {
+
+                // fetch master before removing it from the map
                 BlockPos master = t.getMaster(new BlockIdentifier(level, pos));
+
+                // remove from master position map if this block is removed or its state is set to false
+                if (!newState.hasProperty(STATE_MULTIBLOCK_FORMED) || !newState.getValue(STATE_MULTIBLOCK_FORMED))
+                    multiblockMasterPositions.remove(new BlockIdentifier(level, pos));
+
+                // tell master to rescan after this block was removed or changed
                 if (master != null && level.getBlockEntity(master) instanceof EntityMultiblockMaster masterTile) {
-                    masterTile.scanStructure(); // returns on clientside by itself
+                    masterTile.scanStructure();
                 }
-                multiblockMasterPositions.remove(new BlockIdentifier(level, pos));
             }
         }
     }
