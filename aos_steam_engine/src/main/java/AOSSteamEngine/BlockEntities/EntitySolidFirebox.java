@@ -77,10 +77,8 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
                 level.setBlock(getBlockPos(), getBlockState().setValue(SolidFirebox.BURNING, false), 3);
             }
 
-            if (getMasterPos() != null && level.getBlockEntity(getMasterPos()) instanceof EntitySolidFirebox firebox) {
-                if (firebox.isBurning) {
-                    spawnFireParticles();
-                }
+            if (getMasterPos() != null && level.getBlockEntity(getMasterPos()) instanceof EntitySolidFirebox firebox && firebox.isBurning) {
+                spawnFireParticles();
             }
         }
 
