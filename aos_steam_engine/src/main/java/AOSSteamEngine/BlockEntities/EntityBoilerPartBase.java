@@ -11,14 +11,17 @@ import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -116,7 +119,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
                 // more boilers per firebox allows better heat transfer and faster burndown without overheating parts of the tank (otherwise radiation would punish higher tanks)
                 double toBurnTicks = Math.min(burnTicksRemaining, fireBoxes);
                 burnTicksRemaining -= toBurnTicks;
-                double energyAdded = Config.INSTANCE.Solid_Fuel_joule_Per_Tick * toBurnTicks;
+                double energyAdded = Config.INSTANCE.Fuel_joule_Per_Tick * toBurnTicks;
                 deltaT = energyAdded / thermalMass;
                 isBurning = true;
             } else {
@@ -146,12 +149,10 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
                 int producedSteam = (int) (waterTargetInt * Config.INSTANCE.Steam_Water_Ratio);
 
                 int canFillMax = steamTank.getCapacity() - steamTank.getFluidAmount();
-                int exhausted = Math.max(0, producedSteam - canFillMax);
                 int filled = Math.min(producedSteam, canFillMax);
 
                 waterTank.drain(waterTargetInt, IFluidHandler.FluidAction.EXECUTE);
                 steamTank.fill(new FluidStack(Registry.STEAM.get(), filled), IFluidHandler.FluidAction.EXECUTE);
-                exhaustSteam(exhausted);
 
                 double energyUsed = (double) waterTargetInt / 1000 * Config.INSTANCE.Water_Latent_Heat;
                 temperature -= energyUsed / getThermalMass();
@@ -180,7 +181,6 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
                         int canFill = handler.fill(steamTank.drain(fillPerValve, IFluidHandler.FluidAction.SIMULATE), IFluidHandler.FluidAction.SIMULATE);
                         if (canFill > 0) {
                             handler.fill(steamTank.drain(canFill, IFluidHandler.FluidAction.EXECUTE), IFluidHandler.FluidAction.EXECUTE);
-                            //System.out.println(canFill);
                         }
                     }
                 }
@@ -198,10 +198,6 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
 
     public double getRemainingBurnTicks() {
         return burnTicksRemaining;
-    }
-
-    public void exhaustSteam(int amount) {
-        steamTank.drain(amount, IFluidHandler.FluidAction.EXECUTE);
     }
 
     public double getThermalMass() {
@@ -223,7 +219,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     }
 
     public void iterateChildren() {
-        // whatever.... ensure we know the blocks and numbers
+        // ensure we know the blocks and numbers
         int tankCapacity = 0;
         fireBoxes = 0;
         tankBlocks = 0;
@@ -245,6 +241,27 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
         waterTank.setCapacity(tankCapacity);
         steamTank.setCapacity(tankCapacity * 4);
         computeBoilerSurfaceArea(new HashSet<>(children));
+    }
+
+    public void spawnFireParticles() {
+        if(Math.random() < 0.75)
+            return;
+        double sx = 0;
+        double sz = 0;
+        if (Math.random() < 0.5) sx = Math.random() < 0.5 ? -0.52 : 0.52;
+        else sz = Math.random() < 0.5 ? -0.52 : 0.52;
+        Vec3 pos = getBlockPos().getCenter().add(sx, 0, sz);
+        ((ServerLevel) level).sendParticles(
+                ParticleTypes.FLAME,
+                pos.x + (sx == 0 ? (Math.random() - 0.5) * 0.4 : 0),
+                pos.y + (Math.random() - 0.5) * 0.2,
+                pos.z + (sz == 0 ? (Math.random() - 0.5) * 0.4 : 0),
+                level.random.nextInt(3),
+                (Math.random() - 0.5) * 0.1,
+                (Math.random() - 0.5) * 0.1,
+                (Math.random() - 0.5) * 0.1,
+                0.002
+        );
     }
 
     public void popInventory() {
