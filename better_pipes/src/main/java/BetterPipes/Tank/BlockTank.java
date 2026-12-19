@@ -95,6 +95,55 @@ public class BlockTank extends Block implements EntityBlock {
     }
 
     @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof EntityTank tank))
+            return super.getAnalogOutputSignal(state, level, pos);
+
+        // Sum fill level of the whole vertical stack of connected tanks
+        long totalAmount = 0;
+        long totalCapacity = 0;
+
+        // Walk up the stack
+        BlockPos p = pos;
+        BlockState s = state;
+        while (true) {
+            totalAmount += tank.myTank.getFluidAmount();
+            totalCapacity += tank.myTank.getCapacity();
+            if (!s.getValue(connectedAbove)) break;
+            p = p.above();
+            if (!(level.getBlockState(p).getBlock() instanceof BlockTank)) break;
+            s = level.getBlockState(p);
+            if (!(level.getBlockEntity(p) instanceof EntityTank tankAbove)) break;
+            tank = tankAbove;
+        }
+
+        // Walk down the stack
+        p = pos;
+        s = state;
+        while (true) {
+            if (!s.getValue(connectedBelow)) break;
+            p = p.below();
+            if (!(level.getBlockState(p).getBlock() instanceof BlockTank)) break;
+            s = level.getBlockState(p);
+            if (!(level.getBlockEntity(p) instanceof EntityTank tankBelow)) break;
+            totalAmount += tankBelow.myTank.getFluidAmount();
+            totalCapacity += tankBelow.myTank.getCapacity();
+            tank = tankBelow;
+        }
+
+        if (totalCapacity <= 0) return 0;
+        // Scale 0..capacity to comparator strength 0..15, never 0 while there is fluid
+        int strength = (int) Math.ceil((double) totalAmount / (double) totalCapacity * 15);
+        if (totalAmount > 0) strength = Math.max(1, strength);
+        return Math.min(15, strength);
+    }
+
+    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(connectedBelow);
         builder.add(connectedAbove);
