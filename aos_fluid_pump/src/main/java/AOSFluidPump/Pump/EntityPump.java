@@ -11,14 +11,11 @@ import AgeOfSteam.Static;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -132,20 +129,11 @@ public class EntityPump extends BlockEntity implements IMechanicalBlockProvider,
     }
 
     public boolean isInfiniteWater(BlockPos p) {
-        // ok, so i know this might look like it is crazy expensive to compute, BUT:
-        // If you have finite water and are in an infinite water biome (where you would place the machine for constant operation),
-        // this will instantly return yes and the entire scanning stops
-        // If this is not an infinite water biome and you want to drain a pool, yes it is about 6x slower.
-        // But once the pool is drained no more compute is "wasted".
-        // Pumping out of the infinite water source directly below the pump and not scan all the area is 10x faster for normal operation.
-        Holder<Biome> h = level.getBiome(p);
-        ResourceLocation id = level.registryAccess().registryOrThrow(Registries.BIOME).getKey(h.value());
-        String idString = id.toString();
-        if (FiniteWater.Config.INSTANCE.biomes.contains(idString)) {
-            return !FiniteWater.Config.INSTANCE.isBlackList;
-        } else {
-            return FiniteWater.Config.INSTANCE.isBlackList;
-        }
+        // Delegate to the finite_water public API, but without the horizontal scan:
+        // the pump has its own BFS scanner below that visits every water source block
+        // anyway, so it will discover an infinite water biome on its own. Passing false
+        // keeps this a cheap direct biome check only.
+        return FiniteWater.Main.isWaterInfinite(level, p, false);
     }
 
     public void tryPumpBlock(BlockPos pos) {
