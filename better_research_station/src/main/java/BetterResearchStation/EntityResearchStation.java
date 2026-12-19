@@ -77,7 +77,7 @@ public class EntityResearchStation extends BlockEntity implements INetworkTagRec
     public ItemStackHandler researchBookInventory;
 
     public CurrentRecipe currentResearch;
-    public List<CurrentRecipe> currentCraftingQueue; // TODO: stack same item recipes together in gui and allow bulk crafting
+    public List<CurrentRecipe> currentCraftingQueue;
     public ItemStackHandler requirementsInventory;
     public ItemStackHandler craftingQueueInventory;
 
