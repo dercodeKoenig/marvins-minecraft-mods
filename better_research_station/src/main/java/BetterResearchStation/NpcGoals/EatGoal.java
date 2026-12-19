@@ -2,26 +2,17 @@ package BetterResearchStation.NpcGoals;
 
 
 import BetterResearchStation.*;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
+import BetterResearchStation.Utils.NpcUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.*;
-
-import static BetterResearchStation.NpcUtils.knockbackOnlyCalculator;
-import static BetterResearchStation.Registry.ITEM_OPEN_RESEARCH_BOOK_1;
 
 public class EatGoal extends Goal {
 

@@ -1,5 +1,6 @@
-package BetterResearchStation;
+package BetterResearchStation.Utils;
 
+import BetterResearchStation.ResearcherNPC;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;

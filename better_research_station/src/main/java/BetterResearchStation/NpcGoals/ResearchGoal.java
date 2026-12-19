@@ -4,9 +4,9 @@ package BetterResearchStation.NpcGoals;
 import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
 import BetterResearchStation.*;
-import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
 import BetterResearchStation.RecipeManagement.CurrentRecipe;
 import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
+import BetterResearchStation.Utils.NpcUtils;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -22,7 +22,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 
 import java.util.*;
 
-import static BetterResearchStation.NpcUtils.knockbackOnlyCalculator;
+import static BetterResearchStation.Utils.NpcUtils.knockbackOnlyCalculator;
 
 public class ResearchGoal extends Goal {
 

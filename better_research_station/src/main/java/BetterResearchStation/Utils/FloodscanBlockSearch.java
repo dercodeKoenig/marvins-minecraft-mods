@@ -1,4 +1,4 @@
-package BetterResearchStation;
+package BetterResearchStation.Utils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;

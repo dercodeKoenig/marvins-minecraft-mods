@@ -6,6 +6,7 @@ import ARLib.utils.RecipePart;
 import BetterResearchStation.*;
 import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
 import BetterResearchStation.RecipeManagement.CurrentRecipe;
+import BetterResearchStation.Utils.NpcUtils;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,9 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 
-import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.LinkedList;
 import java.util.List;
 
 public class CraftingGoal extends Goal {
@@ -120,7 +119,7 @@ public class CraftingGoal extends Goal {
 
     void collectMaterials(CurrentRecipe c) {
         if (c.inputChain.isEmpty()) {
-            setAction(ResearcherNPC.Action.READ_BOOK);
+            setAction(ResearcherNPC.Action.USE_CRAFTING_TABLE);
             return;
         }
         RecipePart required = c.inputChain.getFirst();

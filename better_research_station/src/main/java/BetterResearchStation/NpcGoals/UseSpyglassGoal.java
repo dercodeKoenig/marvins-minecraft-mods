@@ -2,7 +2,7 @@ package BetterResearchStation.NpcGoals;
 
 
 import BetterResearchStation.EntityResearchStation;
-import BetterResearchStation.NpcUtils;
+import BetterResearchStation.Utils.NpcUtils;
 import BetterResearchStation.ResearcherNPC;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
@@ -15,8 +15,6 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.Set;
-
-import static BetterResearchStation.Registry.ITEM_OPEN_RESEARCH_BOOK_1;
 
 public class UseSpyglassGoal extends Goal {
 

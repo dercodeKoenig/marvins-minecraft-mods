@@ -1,6 +1,5 @@
 package BetterResearchStation;
 
-import ARLib.ARLib;
 import ARLib.gui.EmptyGuiHandler;
 import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.ModularScreen;
@@ -10,9 +9,7 @@ import ARLib.network.PacketBlockEntity;
 import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
 import BetterResearchStation.RecipeManagement.*;
-import com.mojang.blaze3d.platform.InputConstants;
-import it.unimi.dsi.fastutil.ints.IntComparator;
-import it.unimi.dsi.fastutil.ints.IntComparators;
+import BetterResearchStation.Utils.FloodscanBlockSearch;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -29,7 +26,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -47,7 +43,6 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.checkerframework.checker.units.qual.C;
 
 import java.util.*;
 
