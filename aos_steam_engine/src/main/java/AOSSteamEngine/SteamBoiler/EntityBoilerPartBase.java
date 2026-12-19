@@ -1,9 +1,6 @@
-package AOSSteamEngine.BlockEntities;
+package AOSSteamEngine.SteamBoiler;
 
-import AOSSteamEngine.Blocks.IBoilerTankBlock;
-import AOSSteamEngine.Blocks.IFireBoxBlock;
 import AOSSteamEngine.Config;
-import AOSSteamEngine.Blocks.IBoilerPart;
 import AOSSteamEngine.Registry;
 import AOSSteamEngine.Utils;
 import ARLib.utils.SimpleFluidContainer;
@@ -52,9 +49,9 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     public FluidTank steamTank;
     public SimpleFluidContainer waterContainer;
 
-    boolean isBurning = false; // is there still burning?
-    double burnTicksRemaining = 0;
-    double temperature = 200; // in kelvin please!
+    public boolean isBurning = false; // is there still burning?
+    public double burnTicksRemaining = 0;
+    public double temperature = 200; // in kelvin please!
 
     public EntityBoilerPartBase(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
@@ -86,12 +83,6 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     }
 
     public void tick() {
-        if (getMasterPos() == null) {
-            temperature = 0;
-            burnTicksRemaining = 0;
-            isBurning = false;
-        }
-
         if (isMaster() && !level.isClientSide) {
             waterContainer.performPossibleFluidTransfer();
 
@@ -188,7 +179,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
         }
     }
 
-    public double getBurnEnergyPerTick(){
+    public double getBurnEnergyPerTick() {
         return Config.INSTANCE.Solid_Fuel_joule_Per_Tick;
     }
 
@@ -248,7 +239,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     }
 
     public void spawnFireParticles() {
-        if(Math.random() < 0.75)
+        if (Math.random() < 0.75)
             return;
         double sx = 0;
         double sz = 0;
@@ -278,7 +269,8 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
 
     @Override
     public void onLoad() {
-        iterateChildren();
+        if(!level.isClientSide)
+            iterateChildren();
     }
 
     @Override
@@ -294,6 +286,9 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
     @Override
     public void setMasterPos(@Nullable BlockPos pos) {
         masterPos = pos;
+        temperature = 0;
+        burnTicksRemaining = 0;
+        isBurning = false;
         popInventory();
         setChanged();
     }
@@ -312,6 +307,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
 
         if (masterPos != null)
             tag.put("masterPos", NbtUtils.writeBlockPos(masterPos));
+
         ListTag childrenTag = new ListTag();
         for (BlockPos p : children) {
             CompoundTag t = new CompoundTag();
@@ -323,6 +319,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
         tag.put("water", waterTank.writeToNBT(registries, new CompoundTag()));
         tag.put("waterInput", waterInputTank.writeToNBT(registries, new CompoundTag()));
         tag.put("steam", steamTank.writeToNBT(registries, new CompoundTag()));
+        tag.put("waterBuckets", waterBucketInventory.serializeNBT(registries));
     }
 
     @Override
@@ -332,6 +329,7 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
 
         if (tag.contains("masterPos"))
             masterPos = NbtUtils.readBlockPos(tag, "masterPos").get();
+
         children.clear();
         ListTag childrenTag = tag.getList("children", Tag.TAG_COMPOUND);
         for (int i = 0; i < childrenTag.size(); i++) {
@@ -341,5 +339,6 @@ public class EntityBoilerPartBase extends BlockEntity implements IBoilerPart {
         waterTank.readFromNBT(registries, tag.getCompound("water"));
         waterInputTank.readFromNBT(registries, tag.getCompound("waterInput"));
         steamTank.readFromNBT(registries, tag.getCompound("steam"));
+        waterBucketInventory.deserializeNBT(registries, tag.getCompound("waterBuckets"));
     }
 }

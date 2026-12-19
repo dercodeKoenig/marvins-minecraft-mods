@@ -1,4 +1,4 @@
-package AOSSteamEngine.Blocks;
+package AOSSteamEngine.SteamBoiler;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
@@ -20,7 +20,7 @@ public class BoilerPartBase extends Block {
         super(properties);
     }
 
-    void triggerNearbyRescans(Level level, BlockPos pos) {
+    public void triggerNearbyRescans(Level level, BlockPos pos) {
         if (level.isClientSide) return;
         List<BlockPos> connected = IBoilerPart.resetConnectedParts(level, pos);
         for(BlockPos i : connected){

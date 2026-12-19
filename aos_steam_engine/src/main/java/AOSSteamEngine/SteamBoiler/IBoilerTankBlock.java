@@ -1,4 +1,4 @@
-package AOSSteamEngine.Blocks;
+package AOSSteamEngine.SteamBoiler;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

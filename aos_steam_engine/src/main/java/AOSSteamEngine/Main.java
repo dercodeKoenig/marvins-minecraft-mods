@@ -4,10 +4,12 @@ package AOSSteamEngine;
 import AOSSteamEngine.BlockEntities.EntitySteamEngine;
 import AOSSteamEngine.Renderer.RenderSteamEngine;
 import AOSSteamEngine.Renderer.RenderSteamEngineCrankshaft;
+import ARLib.network.SimpleNetworkPacket;
 import BetterPipes.PipeBase.EntityPipe;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -18,7 +20,10 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 
 import java.io.IOException;
 
@@ -41,6 +46,21 @@ public class Main {
         Registry.FLUIDS.register(modEventBus);
         Registry.FLUID_TYPES.register(modEventBus);
         Registry.SOUND_EVENTS.register(modEventBus);
+
+        NeoForge.EVENT_BUS.addListener(Main::addReloadListener);
+        NeoForge.EVENT_BUS.addListener(Main::onDatapackSync);
+
+        SimpleNetworkPacket.registerReceiver(FluidFireboxFuelRecipeManager.PACKET_ID, FluidFireboxFuelRecipeManager.INSTANCE);
+    }
+
+    public static void addReloadListener(AddReloadListenerEvent e) {
+        e.addListener(FluidFireboxFuelRecipeManager.INSTANCE);
+    }
+
+    public static void onDatapackSync(OnDatapackSyncEvent event) {
+        for (ServerPlayer p : event.getRelevantPlayers().toList()) {
+            FluidFireboxFuelRecipeManager.syncRecipes(p);
+        }
     }
 
 
@@ -55,6 +75,7 @@ public class Main {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registry.ENTITY_BOILER_TANK.get(), (tank, direction) -> tank.getFluidHandler(direction));
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registry.ENTITY_STEAM_PIPE.get(), (tile, side) -> tile.getFluidHandler(side));
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registry.ENTITY_STEAM_ENGINE.get(), (tile, side) -> tile.getFluidHandler(side));
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registry.ENTITY_FLUID_FIREBOX.get(), (tile, side) -> tile.getFuelHandler(side));
     }
 
     public void onClientSetup(FMLClientSetupEvent event) {
@@ -83,6 +104,7 @@ public class Main {
         if (e.getTab().equals(AgeOfSteam.Registry.AOS_CREATIVETAB.get())) {
             e.accept(Registry.BOILER_TANK.get());
             e.accept(Registry.SOLID_FIREBOX.get());
+            e.accept(Registry.FLUID_FIREBOX.get());
             e.accept(Registry.ITEM_VALVE_INPUT.get());
             e.accept(Registry.ITEM_VALVE_OUTPUT.get());
             e.accept(Registry.STEAM_PIPE.get());

@@ -2,10 +2,13 @@ package AOSSteamEngine.Blocks;
 
 import AOSSteamEngine.BlockEntities.EntityBoilerTank;
 import AOSSteamEngine.Registry;
+import AOSSteamEngine.SteamBoiler.BoilerPartBase;
+import AOSSteamEngine.SteamBoiler.IBoilerTankBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -106,6 +109,22 @@ public class BoilerTank extends BoilerPartBase implements EntityBlock, IBoilerTa
             }
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        if (player.isShiftKeyDown()) {
+            Direction side = hitResult.getDirection();
+            if (state.getValue(valves.get(side)) != valve.input) {
+                if (state.getValue(valves.get(side)) == valve.input)
+                    Block.popResource(level, pos, new ItemStack(Registry.ITEM_VALVE_INPUT.get()));
+                if (state.getValue(valves.get(side)) == valve.output)
+                    Block.popResource(level, pos, new ItemStack(Registry.ITEM_VALVE_OUTPUT.get()));
+                level.setBlock(pos, state.setValue(valves.get(side), valve.none), 3);
+                return InteractionResult.SUCCESS;
+            }
+        }
+        return super.useWithoutItem(state, level, pos, player, hitResult);
     }
 
     @Override

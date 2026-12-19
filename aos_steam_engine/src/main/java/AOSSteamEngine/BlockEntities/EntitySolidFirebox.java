@@ -1,16 +1,14 @@
 package AOSSteamEngine.BlockEntities;
 
-import AOSSteamEngine.Blocks.IBoilerTankBlock;
 import AOSSteamEngine.Blocks.SolidFirebox;
 import AOSSteamEngine.Config;
+import AOSSteamEngine.SteamBoiler.EntityBoilerPartBase;
 import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.modules.*;
 import ARLib.network.INetworkTagReceiver;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -18,11 +16,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 import static AOSSteamEngine.Registry.ENTITY_SOLID_FIREBOX;
-import static AOSSteamEngine.Registry.SOLID_FIREBOX;
 
 public class EntitySolidFirebox extends EntityBoilerPartBase implements INetworkTagReceiver {
 

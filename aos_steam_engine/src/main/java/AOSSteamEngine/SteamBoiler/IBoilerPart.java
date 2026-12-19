@@ -1,5 +1,6 @@
-package AOSSteamEngine.Blocks;
+package AOSSteamEngine.SteamBoiler;
 
+import AOSSteamEngine.Blocks.BoilerTank;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -67,7 +68,7 @@ public interface IBoilerPart {
                 return master.interactMaster(player, hitResult);
             }
         }
-        return InteractionResult.PASS;
+        return InteractionResult.SUCCESS;
     }
 
     default boolean isMaster() {

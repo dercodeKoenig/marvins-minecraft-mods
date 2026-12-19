@@ -281,6 +281,9 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
             frontTank.setCapacity((int) ((0.2 + (1 + Math.cos(rotationRad + Math.PI))) * Config.INSTANCE.Steam_Engine_Pressure_Chamber_Capacity));
             backTank.setCapacity((int) ((0.2 + (1 + Math.cos(rotationRad))) * Config.INSTANCE.Steam_Engine_Pressure_Chamber_Capacity));
+            
+            int toLose = (int) (Config.INSTANCE.Steam_Engine_Steam_Loss_Per_Tick_Per_Bucket * inputTank.getFluidAmount() / 1000);
+            inputTank.drain(toLose, IFluidHandler.FluidAction.EXECUTE);
 
             if (rotation > 352.5 || rotation < 137.5) {
                 // front steam inlet open

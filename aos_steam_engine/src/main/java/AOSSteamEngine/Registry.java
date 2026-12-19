@@ -33,6 +33,10 @@ public class Registry {
     public static Supplier<Item> ITEM_SOLID_FIREBOX = registerBlockItem("solid_firebox", SOLID_FIREBOX);
     public static Supplier<BlockEntityType<EntitySolidFirebox>> ENTITY_SOLID_FIREBOX = BLOCK_ENTITIES.register("solid_firebox", () -> BlockEntityType.Builder.of(EntitySolidFirebox::new, SOLID_FIREBOX.get()).build(null));
 
+    public static Supplier<Block> FLUID_FIREBOX = BLOCKS.register("fluid_firebox", () -> new FluidFirebox());
+    public static Supplier<Item> ITEM_FLUID_FIREBOX = registerBlockItem("fluid_firebox", FLUID_FIREBOX);
+    public static Supplier<BlockEntityType<EntityFluidFirebox>> ENTITY_FLUID_FIREBOX = BLOCK_ENTITIES.register("fluid_firebox", () -> BlockEntityType.Builder.of(EntityFluidFirebox::new, FLUID_FIREBOX.get()).build(null));
+
     public static Supplier<Item> ITEM_VALVE_INPUT = ITEMS.register("valve_input", () -> new Item(new Item.Properties()));
     public static Supplier<Item> ITEM_VALVE_OUTPUT = ITEMS.register("valve_output", () -> new Item(new Item.Properties()));
 
