@@ -69,7 +69,7 @@ abstract public class BlockPipe extends Block implements EntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!level.isClientSide && player.getMainHandItem().isEmpty()) {
+        if (!level.isClientSide) {
             BlockEntity tile = level.getBlockEntity(pos);
             if (tile instanceof EntityPipe pipe) {
                 if (player.isShiftKeyDown()) {
@@ -96,15 +96,25 @@ abstract public class BlockPipe extends Block implements EntityBlock {
                         // disable blocked mode of neighbor
                         otherPipe.blockedSides.put(hitFace.getOpposite(), false);
                         level.setBlock(pos, updateFromNeighbourShapes(state, level, pos), 3);
+                    } else if (state.getValue(BlockPipe.connections.get(hitFace.getOpposite())) == ConnectionState.STRUCTURE) {
+                        // if the opposite side is structure, disable it in case you can not reach other side
+                        pipe.blockedSides.put(hitFace.getOpposite(), true);
+                        level.setBlock(pos, updateFromNeighbourShapes(state, level, pos), 3);
+                    } else if (pipe.blockedSides.get(hitFace.getOpposite()) == true) {
+                        // disable blocked mode on other side
+                        pipe.blockedSides.put(hitFace.getOpposite(), false);
+                        level.setBlock(pos, updateFromNeighbourShapes(state, level, pos), 3);
                     }
                     pipe.setChanged();
-                } else {
+                    return InteractionResult.SUCCESS;
+                }
+                if (!player.isShiftKeyDown()) {
                     if (pipe.hasAnyPumpUpgrades()) {
                         boolean active = pipe.toggleAutoPump();
                         player.displayClientMessage(net.minecraft.network.chat.Component.literal("Automatic Pump: " + (active ? "ACTIVE" : "INACTIVE")), true);
+                        return InteractionResult.SUCCESS;
                     }
                 }
-                return InteractionResult.SUCCESS;
             }
         }
         return InteractionResult.PASS;
