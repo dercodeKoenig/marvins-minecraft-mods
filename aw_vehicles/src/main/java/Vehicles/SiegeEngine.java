@@ -1,6 +1,6 @@
 package Vehicles;
 
-import AgeOfSteam.Items.Hammer.ItemHammer;
+import AgeOfSteam.Items.ItemHammer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
