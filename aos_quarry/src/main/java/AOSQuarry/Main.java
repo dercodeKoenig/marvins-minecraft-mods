@@ -1,6 +1,8 @@
 package AOSQuarry;
 
 
+import AOSQuarry.Render.RenderLandmark;
+import AOSQuarry.Render.RenderQuarry;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -8,12 +10,11 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
 
 import java.io.IOException;
 
+import static AOSQuarry.Registry.ENTITY_LANDMARK;
 import static AOSQuarry.Registry.ENTITY_QUARRY;
 
 @Mod(Main.MODID)
@@ -33,6 +34,7 @@ public class Main {
 
     public void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ENTITY_QUARRY.get(), RenderQuarry::new);
+        event.registerBlockEntityRenderer(ENTITY_LANDMARK.get(), RenderLandmark::new);
     }
 
     public void registerCapabilities(RegisterCapabilitiesEvent event) {

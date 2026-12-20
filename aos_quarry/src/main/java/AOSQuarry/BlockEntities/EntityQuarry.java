@@ -1,5 +1,10 @@
-package AOSQuarry;
+package AOSQuarry.BlockEntities;
 
+import AOSQuarry.Registry;
+import AOSQuarry.Blocks.StructurePipe;
+import AOSQuarry.utils.BoundingBox;
+import AOSQuarry.utils.BoxBlockScanner;
+import AOSQuarry.utils.Utils;
 import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.modules.guiModuleItemHandlerSlot;
 import ARLib.gui.modules.guiModuleItemPreview;
@@ -37,9 +42,9 @@ import static AOSQuarry.Registry.*;
 
 public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvider, INetworkTagReceiver {
 
-    static double RESISTANCE_FACTOR = 50;  // resistance = energyIn * this
+    static double RESISTANCE_FACTOR = 100;  // resistance = energyIn * this
     static double ENERGY_FACTOR = 1; // energyIn = rotationSpeed * this
-    static double MAX_ENERGY_IN = 10; // caps energy input
+    static double MAX_ENERGY_IN = 12; // caps energy input
     static double MAX_ENERGY_IN_MOVE = 0.5; // caps energy input for movement
     static double ENERGY_STRUCTURE_CLEAR_BLOCK = 50;
     static double ENERGY_STRUCTURE_PLACE = 20;
@@ -76,20 +81,20 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     double energy;
     double currentResistance;
 
-    AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(1, this) {
+    public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(1, this) {
         @Override
         public double getMaxStress() {
-            return 600;
+            return 10000;
         }
 
         @Override
         public double getInertia(Direction direction) {
-            return 10;
+            return 1;
         }
 
         @Override
         public double getTorqueResistance(Direction direction) {
-            return currentResistance + 5;
+            return currentResistance + 10;
         }
 
         @Override

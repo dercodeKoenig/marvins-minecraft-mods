@@ -1,7 +1,6 @@
-package AOSQuarry;
+package AOSQuarry.utils;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.phys.Vec3;
 

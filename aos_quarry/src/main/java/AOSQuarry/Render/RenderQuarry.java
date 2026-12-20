@@ -1,5 +1,7 @@
-package AOSQuarry;
+package AOSQuarry.Render;
 
+import AOSQuarry.Main;
+import AOSQuarry.BlockEntities.EntityQuarry;
 import ARLib.obj.Face;
 import ARLib.obj.GroupObject;
 import ARLib.obj.ModelFormatException;
@@ -13,7 +15,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
@@ -295,6 +296,8 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
 
         if (quarry.isStructureComplete()) {
             renderQuarryStructure(quarry, partialtick, stack, multiBufferSource, light, overlay);
+        } else {
+            QuarryBoundsRenderer.renderBounds(quarry, stack, multiBufferSource, light, overlay);
         }
     }
 }

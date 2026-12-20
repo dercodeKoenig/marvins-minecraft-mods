@@ -1,4 +1,4 @@
-package AOSQuarry;
+package AOSQuarry.utils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
