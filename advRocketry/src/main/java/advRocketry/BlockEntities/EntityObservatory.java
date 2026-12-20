@@ -8,6 +8,7 @@ import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.modules.*;
 import ARLib.multiblockCore.BlockMultiblockMaster;
 import ARLib.network.PacketBlockEntity;
+import AgeOfSteam.Registry;
 import advRocketry.Blocks.Observatory;
 import advRocketry.Config;
 import advRocketry.Data.DataTypes;
@@ -24,6 +25,7 @@ import advRocketry.Registry.Items;
 import advRocketry.Render.starmap.SpaceMapScreen;
 import advRocketry.Utils.AxisDirections;
 import advRocketry.Utils.ClientUtils;
+import advRocketry.Utils.Utils;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -46,6 +48,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
@@ -104,7 +107,10 @@ public class EntityObservatory extends EntityMultiblockMachineMasterWithData {
         charMapping.put('t', List.of(advRocketry.Registry.Blocks.STRUCTURE_TOWER.get()));
         charMapping.put('g', List.of(Blocks.GLASS));
         charMapping.put('a', List.of(Blocks.AIR));
-        charMapping.put('m', List.of(ARLibRegistry.BLOCK_MOTOR.get()));
+        if(FMLLoader.getLoadingModList().getMods().stream().anyMatch((info) -> info.getNamespace().equals("age_of_steam")))
+            charMapping.put('m', List.of(Registry.MOTOR.get()));
+        else
+            charMapping.put('m', List.of(Blocks.PISTON));
         charMapping.put('*', List.of(
                 ARLibRegistry.BLOCK_STRUCTURE.get(),
                 ARLibRegistry.BLOCK_ITEM_INPUT_BLOCK.get(),
@@ -420,7 +426,7 @@ public class EntityObservatory extends EntityMultiblockMachineMasterWithData {
             // if nothing there to analyze, go idle
             toggleTask(Task.IDLE, null);
             setStatusText("unable to find any new planets");
-            sendToNearbyPlayers("A nearby observatory was unable to find any new planets");
+            Utils.sendToNearbyPlayers((ServerLevel) level, "A nearby observatory was unable to find any new planets", getBlockPos(), 32);
         }
     }
 
@@ -468,14 +474,6 @@ public class EntityObservatory extends EntityMultiblockMachineMasterWithData {
         double radiation = planet.getRadiationIntensity();
 
         return (size / (distance + 0.0001)) * (1.0 + radiation * 50);
-    }
-
-    void sendToNearbyPlayers(String msg){
-        for (Player player : level.players()) {
-            if (player.position().distanceTo(getBlockPos().getCenter()) < 32) {
-                player.sendSystemMessage(Component.literal(msg));
-            }
-        }
     }
 
     public void tick() {
@@ -691,7 +689,7 @@ public class EntityObservatory extends EntityMultiblockMachineMasterWithData {
                                         msg += " in orbit around " + parentPlanet.getName();
                                     }
                                     msg += ": " + nextToDiscover.getName();
-                                    sendToNearbyPlayers(msg);
+                                    Utils.sendToNearbyPlayers((ServerLevel) level, msg, getBlockPos(), 32);
                                 }
                                 // check if there are still any planets left that can be discovered
                                 if (getNextPlanetToDiscover(storageDisk) != null) {
@@ -850,7 +848,7 @@ public class EntityObservatory extends EntityMultiblockMachineMasterWithData {
             }
         }
         // special case for analyze after all discovered: use the scan planet as toggle btn
-        if(this.task.equals(Task.ANALYZE_PLANETS_AFTER_ALL_DISCOVERED) && task.equals(Task.SCANNING_FOR_PLANETS)){
+        if (this.task.equals(Task.ANALYZE_PLANETS_AFTER_ALL_DISCOVERED) && task.equals(Task.SCANNING_FOR_PLANETS)) {
             toggleTask(Task.IDLE, null);
             return;
         }

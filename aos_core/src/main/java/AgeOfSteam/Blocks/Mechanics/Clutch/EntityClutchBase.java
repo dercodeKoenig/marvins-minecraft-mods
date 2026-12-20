@@ -29,7 +29,7 @@ public abstract class EntityClutchBase extends BlockEntity implements IMechanica
 
     int timeSinceConnectStart;
     boolean isFullyConnected;
-    boolean last_wasPowered = false;
+    boolean wasPowered = false;
     double currentForceA;
     double currentForceB;
     double currentResistanceA;
@@ -139,36 +139,35 @@ public abstract class EntityClutchBase extends BlockEntity implements IMechanica
         myMechanicalBlockB.mechanicalTick();
         if (!level.isClientSide) {
             if (level.hasNeighborSignal(getBlockPos())) {
-                if (!last_wasPowered) {
+                if (!wasPowered) {
                     // prepare to start connection
-                    last_wasPowered = true;
+                    wasPowered = true;
                     shouldConnectNextTick = false;
                     timeSinceConnectStart = 0;
                     initialRotationDiffSign = Math.signum(myMechanicalBlockB.internalVelocity - myMechanicalBlockA.internalVelocity);
                 }
                 if (!isFullyConnected) {
+                    // apply force to reach matching speed on both sides
                     double newRotationDiff = myMechanicalBlockB.internalVelocity - myMechanicalBlockA.internalVelocity;
                     double newRotationDiffSign = Math.signum(newRotationDiff);
                     if (initialRotationDiffSign != newRotationDiffSign || shouldConnectNextTick || Math.abs(newRotationDiff) < 0.00001)
                         isFullyConnected = true;
                     else {
-                        double rotationDiff = myMechanicalBlockB.internalVelocity - myMechanicalBlockA.internalVelocity;
-
                         // if the rotationDiff is less than the change in rotation diff, it would over-deliver force
                         // with this i try to scale force lower to not over-deliver. it is not perfect but better than nothing
-                        double a = lastRotationDiff - rotationDiff;
-                        lastRotationDiff = rotationDiff;
-                        double forceMultiplier = Math.min(1, Math.abs(rotationDiff / a));
-                        if (forceMultiplier < 1) {
+                        double a = lastRotationDiff - newRotationDiff;
+                        lastRotationDiff = newRotationDiff;
+                        double nearTargetForceMultiplier = Math.min(1, Math.abs(newRotationDiff / a));
+                        if (nearTargetForceMultiplier < 1) {
                             shouldConnectNextTick = true;
                         } else {
                             timeSinceConnectStart += 1;
                         }
                         double forceConstant = 2;
-                        double outputForce = Math.signum(rotationDiff) * forceConstant * forceMultiplier * timeSinceConnectStart;
+                        double outputForce = Math.signum(newRotationDiff) * forceConstant * nearTargetForceMultiplier * timeSinceConnectStart;
                         outputForce = Math.signum(outputForce) * Math.min(Math.abs(outputForce), maxForce);
-                        //System.out.println(outputForce);
 
+                        // for stability (and i think stress calculations) use resistance when breaking and force when accelerating
                         if (Math.signum(myMechanicalBlockA.internalVelocity) == Math.signum(outputForce) || myMechanicalBlockA.internalVelocity == 0) {
                             currentForceA = outputForce;
                             currentResistanceA = 0;
@@ -184,9 +183,9 @@ public abstract class EntityClutchBase extends BlockEntity implements IMechanica
                             currentForceB = 0;
                             currentResistanceB = Math.abs(outputForce);
                         }
-                        //System.out.println(currentForceA+":"+currentResistanceA+ "   " + currentForceB+":"+currentResistanceB);
                     }
                 } else {
+                    // fully connected
                     currentForceB = 0;
                     currentResistanceB = 0;
                     currentForceA = 0;
@@ -194,7 +193,8 @@ public abstract class EntityClutchBase extends BlockEntity implements IMechanica
                     lastRotationDiff = 0;
                 }
             } else {
-                last_wasPowered = false;
+                // dont want to connect
+                wasPowered = false;
                 isFullyConnected = false;
                 currentForceB = 0;
                 currentResistanceB = 0;

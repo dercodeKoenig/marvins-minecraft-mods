@@ -3,9 +3,7 @@ package AOSWorkshopExpansion.Sieve;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -70,7 +68,7 @@ public class BlockSieve extends Block implements EntityBlock {
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof EntitySieve s && newState.getBlock() != state.getBlock()) {
-            s.removeMyMesh();
+            s.removeMesh();
             s.removeHopperUpgrade();
         }
         super.onRemove(state, level, pos, newState, isMoving);

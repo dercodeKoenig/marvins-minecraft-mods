@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/cube",
+  "loader": "neoforge:obj",
+  "model": "age_of_steam:models/item/axle.obj",
+  "mtl_override": "age_of_steam:models/item/reinforced_axle.mtl",
+  "automatic_culling": false,
+  "shade_quads": false,
+  "flip_v": true,
+  "emissive_ambient": false
+}

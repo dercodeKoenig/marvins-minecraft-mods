@@ -1,0 +1,23 @@
+{
+  "providers": {
+    "ollama": {
+      "api": "openai-completions",
+      "apiKey": "ollama",
+      "baseUrl": "http://rtx5090server2.local:11434/v1",
+      "models": [
+        {
+          "_launch": true,
+          "contextWindow": 1048576,
+          "id": "qwen4",
+          "input": [
+            "text",
+            "image"
+          ],
+          "reasoning": true,
+"contextWindow": 500000,
+"maxTokens": 100000
+        }
+      ]
+    }
+  }
+}

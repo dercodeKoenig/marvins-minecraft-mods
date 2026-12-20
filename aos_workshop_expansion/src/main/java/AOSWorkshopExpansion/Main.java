@@ -1,40 +1,36 @@
 package AOSWorkshopExpansion;
 
 
-import AOSWorkshopExpansion.Conveyor.ConveyorConfig;
 import AOSWorkshopExpansion.Conveyor.RenderConveyorBelt;
-import AOSWorkshopExpansion.Drill.DrillConfig;
 import AOSWorkshopExpansion.Drill.RenderDrill;
-import AOSWorkshopExpansion.Piston.PistonConfig;
+import AOSWorkshopExpansion.MillStone.MillstoneRecipeManager;
 import AOSWorkshopExpansion.Piston.RenderPiston;
+import AOSWorkshopExpansion.Sieve.SieveRecipeManager;
+import AOSWorkshopExpansion.SpinningWheel.SpinningWheelRecipeManager;
+import AOSWorkshopExpansion.WoodMill.WoodMillRecipeManager;
 import ARLib.holoProjector.itemHoloProjector;
 import AOSWorkshopExpansion.MillStone.EntityMillStone;
-import AOSWorkshopExpansion.MillStone.MillStoneConfig;
 import AOSWorkshopExpansion.MillStone.RenderMillStone;
 import AOSWorkshopExpansion.Sieve.RenderSieve;
-import AOSWorkshopExpansion.Sieve.SieveConfig;
 import AOSWorkshopExpansion.SpinningWheel.RenderSpinningWheel;
-import AOSWorkshopExpansion.SpinningWheel.SpinningWheelConfig;
 import AOSWorkshopExpansion.WoodMill.EntityWoodMill;
 import AOSWorkshopExpansion.WoodMill.RenderWoodMill;
-import AOSWorkshopExpansion.WoodMill.WoodMillConfig;
 import ARLib.network.SimpleNetworkPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
-import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 import java.io.IOException;
-import java.nio.file.Path;
 
 import static AOSWorkshopExpansion.Registry.*;
 import static AgeOfSteam.Registry.AOS_CREATIVETAB;
@@ -44,53 +40,50 @@ import static AgeOfSteam.Registry.AOS_CREATIVETAB;
 public class Main {
 
     public static final String MODID = "aos_workshop_expansion";
-    public static final Path configDir = Path.of(FMLPaths.CONFIGDIR.get().toString(),Main.MODID);
 
     public Main(IEventBus modEventBus, ModContainer modContaine) throws IOException {
         //modEventBus.register(this);
-        NeoForge.EVENT_BUS.addListener(this::onPlayerLogin);
-        NeoForge.EVENT_BUS.addListener(this::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(Main::onPlayerLogin);
+        NeoForge.EVENT_BUS.addListener(Main::onDatapackSync);
+        NeoForge.EVENT_BUS.addListener(Main::addReloadListener);
 
-        modEventBus.addListener(this::addCreative);
-        modEventBus.addListener(this::loadComplete);
-        modEventBus.addListener(this::registerEntityRenderers);
-        modEventBus.addListener(this::registerCapabilities);
+        modEventBus.addListener(Main::addCreative);
+        modEventBus.addListener(Main::loadComplete);
+        modEventBus.addListener(Main::registerEntityRenderers);
+        modEventBus.addListener(Main::registerCapabilities);
         Registry.register(modEventBus);
 
 
-        SimpleNetworkPacket.registerReceiver(SieveConfig.packetConfigSyncID, new SieveConfig());
-        SimpleNetworkPacket.registerReceiver(WoodMillConfig.packetConfigSyncID, new WoodMillConfig());
-        SimpleNetworkPacket.registerReceiver(MillStoneConfig.packetConfigSyncID, new MillStoneConfig());
-        SimpleNetworkPacket.registerReceiver(SpinningWheelConfig.packetConfigSyncID, new SpinningWheelConfig());
-        SimpleNetworkPacket.registerReceiver(ConveyorConfig.packetConfigSyncID, new ConveyorConfig());
-        SimpleNetworkPacket.registerReceiver(PistonConfig.packetConfigSyncID, new PistonConfig());
-        SimpleNetworkPacket.registerReceiver(DrillConfig.packetConfigSyncID, new DrillConfig());
-
+        SimpleNetworkPacket.registerReceiver(Config.PACKET_ID, Config.INSTANCE);
+        SimpleNetworkPacket.registerReceiver(WoodMillRecipeManager.PACKET_ID, WoodMillRecipeManager.INSTANCE);
+        SimpleNetworkPacket.registerReceiver(MillstoneRecipeManager.PACKET_ID, MillstoneRecipeManager.INSTANCE);
+        SimpleNetworkPacket.registerReceiver(SpinningWheelRecipeManager.PACKET_ID, SpinningWheelRecipeManager.INSTANCE);
+        SimpleNetworkPacket.registerReceiver(SieveRecipeManager.PACKET_ID, SieveRecipeManager.INSTANCE);
     }
 
-    public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent login) {
+    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent login) {
         if (login.getEntity() instanceof ServerPlayer p) {
-            SieveConfig.SyncConfig(p);
-            SpinningWheelConfig.SyncConfig(p);
-            WoodMillConfig.SyncConfig(p);
-            MillStoneConfig.SyncConfig(p);
-            ConveyorConfig.SyncConfig(p);
-            PistonConfig.SyncConfig(p);
-            DrillConfig.SyncConfig(p);
+            Config.SyncConfig(p);
         }
     }
 
-    public void onServerStarted(ServerStartedEvent event){
-        SieveConfig.load();
-        SpinningWheelConfig.load();
-        WoodMillConfig.load();
-        MillStoneConfig.load();
-        ConveyorConfig.load();
-        PistonConfig.load();
-        DrillConfig.load();
+    public static void addReloadListener(AddReloadListenerEvent e) {
+        e.addListener(WoodMillRecipeManager.INSTANCE);
+        e.addListener(MillstoneRecipeManager.INSTANCE);
+        e.addListener(SieveRecipeManager.INSTANCE);
+        e.addListener(SpinningWheelRecipeManager.INSTANCE);
     }
 
-    public void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+    public static void onDatapackSync(OnDatapackSyncEvent event) {
+        for (ServerPlayer p : event.getRelevantPlayers().toList()) {
+            WoodMillRecipeManager.syncRecipes(p);
+            MillstoneRecipeManager.syncRecipes(p);
+            SieveRecipeManager.syncRecipes(p);
+            SpinningWheelRecipeManager.syncRecipes(p);
+        }
+    }
+
+    public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ENTITY_SIEVE.get(), RenderSieve::new);
         event.registerBlockEntityRenderer(ENTITY_WOODMILL.get(), RenderWoodMill::new);
         event.registerBlockEntityRenderer(ENTITY_SPINNING_WHEEL.get(), RenderSpinningWheel::new);
@@ -100,15 +93,15 @@ public class Main {
         event.registerBlockEntityRenderer(ENTITY_DRILL.get(), RenderDrill::new);
     }
 
-
-    private void registerCapabilities(RegisterCapabilitiesEvent e) {
+    public static void registerCapabilities(RegisterCapabilitiesEvent e) {
         e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENTITY_CONVEYOR_BELT.get(), (x, y) -> (x));
     }
 
-    private void addCreative(BuildCreativeModeTabContentsEvent e) {
+    public static void addCreative(BuildCreativeModeTabContentsEvent e) {
         if (e.getTab().equals(AOS_CREATIVETAB.get())) {
             e.accept(SIEVE.get());
             e.accept(STRING_MESH.get());
+            e.accept(IRON_MESH.get());
             e.accept(SIEVE_HOPPER_UPGRADE.get());
 
             e.accept(SPINNING_WHEEL.get());
@@ -129,8 +122,7 @@ public class Main {
         }
     }
 
-
-    private void loadComplete(FMLLoadCompleteEvent e) {
+    public static void loadComplete(FMLLoadCompleteEvent e) {
         itemHoloProjector.registerMultiblock("MillStone", EntityMillStone.structure, EntityMillStone.charMapping);
         itemHoloProjector.registerMultiblock("WoodMill", EntityWoodMill.structure, EntityWoodMill.charMapping);
     }

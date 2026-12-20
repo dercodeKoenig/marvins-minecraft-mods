@@ -1,0 +1,31 @@
+{
+  "multipart": [
+    {
+      "when": { "up": "true" },
+      "apply": { "model": "aos_quarry:block/connection" }
+    },
+    {
+      "when": { "down": "true" },
+      "apply": { "model": "aos_quarry:block/connection" , "x": 180}
+    },
+    {
+      "when": { "east": "true"},
+      "apply": { "model": "aos_quarry:block/connection" , "x": 90, "y": 90}
+    },
+    {
+      "when": { "west": "true"},
+      "apply": { "model": "aos_quarry:block/connection" , "x": 90,"y": 270}
+    },
+    {
+      "when": { "south": "true"},
+      "apply": { "model": "aos_quarry:block/connection" , "x": 90,"y": 180}
+    },
+    {
+      "when": { "north": "true"},
+      "apply": { "model": "aos_quarry:block/connection" , "x": 90,"y": 0}
+    },
+    {
+      "apply": { "model": "aos_quarry:block/structure"}
+    }
+  ]
+}

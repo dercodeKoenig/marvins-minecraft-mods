@@ -78,7 +78,6 @@ public class EntityCrankShaftBase extends BlockEntity implements IMechanicalBloc
                 workedPositions.add(this);
                 Map<Direction, AbstractMechanicalBlock> connections = me.getConnectedParts(me, this);
 
-
                 if (receivingFace != null && !(level.getBlockEntity(getBlockPos().relative(receivingFace)) instanceof ICrankShaftConnector)) {
                     rotation += rotationoffset * 90;
                 }
@@ -107,17 +106,17 @@ public class EntityCrankShaftBase extends BlockEntity implements IMechanicalBloc
         }
     }
 
-    public void tick() {
-        myMechanicalBlock.mechanicalTick();
-    }
-
     public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
         ((EntityCrankShaftBase) t).tick();
     }
 
+    public void tick() {
+        myMechanicalBlock.mechanicalTick();
+    }
+
     @Override
     public AbstractMechanicalBlock getMechanicalBlock(Direction side) {
-        if(side == Direction.DOWN)return null; // can not connect down
+        if (side == Direction.DOWN) return null; // can not connect down
         BlockState myState = getBlockState();
         if (myState.getBlock() instanceof BlockCrankShaftBase) {
             Direction.Axis blockAxis = myState.getValue(ROTATION_AXIS);
@@ -125,7 +124,7 @@ public class EntityCrankShaftBase extends BlockEntity implements IMechanicalBloc
                 return myMechanicalBlock; // connectable by axis
             } else if (level.getBlockEntity(getBlockPos().relative(side)) instanceof ICrankShaftConnector icc) {
                 return myMechanicalBlock; // connectable by crankshaft to crankshaftConnectors
-                // Note: connectable != connected. the other block will also verify if it is actually connected
+                // Note: connectable != connected. the other block will also verify if it is actually connectable as per default implementation
             }
         }
         return null;

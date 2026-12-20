@@ -1,5 +1,6 @@
 package AOSWorkshopExpansion.Sieve;
 
+import AOSWorkshopExpansion.Config;
 import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
 import ARLib.utils.*;
@@ -13,7 +14,6 @@ import AgeOfSteam.Static;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -40,46 +40,19 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
-
-import java.util.*;
 
 import static AOSWorkshopExpansion.Registry.ENTITY_SIEVE;
 import static AOSWorkshopExpansion.Registry.SIEVE_HOPPER_UPGRADE;
 
 public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider, INetworkTagReceiver, ICrankShaftConnector {
 
-
-    public VertexBuffer vertexBuffer;
-    public MeshData mesh;
-    public VertexBuffer vertexBuffer2;
-    public MeshData mesh2;
-    public VertexBuffer vertexBuffer3;
-    public MeshData mesh3;
-    public VertexBuffer myInputRendererBuffer;
-    public VertexBuffer myHopperInputRendererBuffer;
-    public int lastLight;
-
-
-    // aw npc compat
-    public static Set<BlockIdentifier> knownBlockEntities = new HashSet<>();
-    public HashMap<Entity, Integer> workersWorkingHereWithTimeout = new HashMap<>();
-
-
-    ItemStack lastInputStackForRender = ItemStack.EMPTY;
-    ResourceLocation inputStackTexture = ResourceLocation.withDefaultNamespace("textures/block/air");
-
-    ItemStack lastHopperInputStackForRender = ItemStack.EMPTY;
-    ResourceLocation hopperStackTexture = ResourceLocation.withDefaultNamespace("textures/block/air");
-
-
     ItemStack myMesh = ItemStack.EMPTY;
     ItemStack myInputs = ItemStack.EMPTY;
     ItemStack myHopperInputs = ItemStack.EMPTY;
 
-    SieveConfig.SieveRecipe currentRecipe = null;
+    SieveRecipeManager.SieveRecipe currentRecipe = null;
     double currentProgress;
-    double client_syncedCurrentRecipeTime;
+    double syncedCurrentRecipeTime;
 
     int ticksRemainingForForce = 0;
     double myFriction = 1;
@@ -111,82 +84,88 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
             return 1;
         }
     };
-
-    @Override
-    public BlockEntity getBlockEntity() {
-        return this;
-    }
-
     @Override
     public void onLoad() {
         super.onLoad();
         myMechanicalBlock.mechanicalOnload();
         if (level.isClientSide) {
             CompoundTag myOnloadTag = new CompoundTag();
-            myOnloadTag.put("ping", new CompoundTag());
+            myOnloadTag.put("client_onLoad", new CompoundTag());
             PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(this, myOnloadTag));
-        }
-
-        if (!level.isClientSide) {
-            knownBlockEntities.add(new BlockIdentifier(level, getBlockPos()));
         }
     }
 
-    @Override
-    public void setRemoved() {
-        if (!level.isClientSide) {
-            knownBlockEntities.remove(new BlockIdentifier(level, getBlockPos()));
+    public EntitySieve(BlockPos pos, BlockState blockState) {
+        super(ENTITY_SIEVE.get(), pos, blockState);
+    }
+
+    void readUpdateTag(CompoundTag tag) {
+        if (tag.contains("updateTag")) {
+            CompoundTag info = tag.getCompound("updateTag");
+
+            if (info.contains("mesh"))
+                myMesh = ItemStack.parse(level.registryAccess(), info.getCompound("mesh")).get();
+            else
+                myMesh = ItemStack.EMPTY;
+
+            if (info.contains("hopperInputs"))
+                myHopperInputs = ItemStack.parse(level.registryAccess(), info.getCompound("hopperInputs")).get();
+            else
+                myHopperInputs = ItemStack.EMPTY;
+
+            if (info.contains("inputs"))
+                myInputs = ItemStack.parse(level.registryAccess(), info.getCompound("inputs")).get();
+            else
+                myInputs = ItemStack.EMPTY;
+
+            currentProgress = info.getDouble("currentProgress");
+            if (info.contains("timeRequired"))
+                syncedCurrentRecipeTime = info.getDouble("timeRequired");
         }
-        super.setRemoved();
+    }
+
+    CompoundTag getUpdateTag() {
+        CompoundTag info = new CompoundTag();
+        if (!myMesh.isEmpty()) {
+            Tag meshTag = myMesh.save(level.registryAccess());
+            info.put("mesh", meshTag);
+        }
+        if (!myInputs.isEmpty()) {
+            Tag inputsTag = myInputs.save(level.registryAccess());
+            info.put("inputs", inputsTag);
+        }
+        if (!myHopperInputs.isEmpty()) {
+            Tag inputsTag = myHopperInputs.save(level.registryAccess());
+            info.put("hopperInputs", inputsTag);
+        }
+        info.putDouble("currentProgress", currentProgress);
+        if(currentRecipe != null)
+            info.putDouble("timeRequired", currentRecipe.timeRequired);
+
+        CompoundTag tag = new CompoundTag();
+        tag.put("updateTag", info);
+        return tag;
+    }
+
+    void broadcastUpdateAndSetChanged() {
+        if (!level.isClientSide) {
+            CompoundTag meshInfo = getUpdateTag();
+            PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, meshInfo));
+            setChanged();
+        }
     }
 
     @Override
     public void readClient(CompoundTag tag) {
         myMechanicalBlock.mechanicalReadClient(tag);
-        if (tag.contains("hasMesh")) {
-            if (!tag.getBoolean("hasMesh")) {
-                myMesh = ItemStack.EMPTY;
-            }
-        }
-        if (tag.contains("mesh")) {
-            myMesh = ItemStack.parse(level.registryAccess(), tag.getCompound("mesh")).get();
-        }
-
-        if (tag.contains("hasHopperInput")) {
-            if (!tag.getBoolean("hasHopperInput")) {
-                myHopperInputs = ItemStack.EMPTY;
-            }
-        }
-        if (tag.contains("hopperInputs")) {
-            myHopperInputs = ItemStack.parse(level.registryAccess(), tag.getCompound("hopperInputs")).get();
-        }
-
-        if (tag.contains("hasInput")) {
-            if (!tag.getBoolean("hasInput")) {
-                myInputs = ItemStack.EMPTY;
-            }
-        }
-        if (tag.contains("inputs")) {
-            ItemStack oldStack = myInputs.copy();
-            myInputs = ItemStack.parse(level.registryAccess(), tag.getCompound("inputs")).get();
-            if (oldStack.getItem().equals(myInputs.getItem()) && myInputs.getCount() + 1 == oldStack.getCount()) {
-                // this was an update that the recipe was processed so myStack decreased by one, update the progress
-                currentProgress = 0;
-            }
-        }
-        if (tag.contains("timeRequired")) {
-            client_syncedCurrentRecipeTime = tag.getDouble("timeRequired");
-        }
+        readUpdateTag(tag);
     }
 
     @Override
     public void readServer(CompoundTag tag, ServerPlayer p) {
         myMechanicalBlock.mechanicalReadServer(tag, p);
-        if (tag.contains("ping")) {
-            CompoundTag info = getMeshUpdateTag();
-            if (currentRecipe != null) {
-                info.putDouble("timeRequired", currentRecipe.timeRequired);
-            }
+        if (tag.contains("client_onLoad")) {
+            CompoundTag info = getUpdateTag();
             PacketDistributor.sendToPlayer(p, PacketBlockEntity.getBlockEntityPacket(this, info));
         }
     }
@@ -227,72 +206,7 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
         }
     }
 
-    @Override
-    public AbstractMechanicalBlock getMechanicalBlock(Direction side) {
-        BlockState myState = getBlockState();
-        if (myState.getBlock() instanceof BlockSieve) {
-            if (side == myState.getValue(BlockStateProperties.HORIZONTAL_FACING)) {
-                BlockEntity t = level.getBlockEntity(getBlockPos().relative(side));
-                if (t instanceof EntityCrankShaftBase cs && cs.myType == CrankShaftType.SMALL) {
-                    if (cs.getBlockState().getValue(BlockCrankShaftBase.ROTATION_AXIS) != getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis()) {
-                        return myMechanicalBlock;
-                    }
-                }
-            }
-        }
-        return null;
-    }
-
-    public EntitySieve(BlockPos pos, BlockState blockState) {
-        super(ENTITY_SIEVE.get(), pos, blockState);
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            RenderSystem.recordRenderCall(() -> {
-                myInputRendererBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                myHopperInputRendererBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer2 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer3 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                VertexBufferCleaner.register(this, vertexBuffer);
-                VertexBufferCleaner.register(this, vertexBuffer2);
-                VertexBufferCleaner.register(this, vertexBuffer3);
-                VertexBufferCleaner.register(this, myHopperInputRendererBuffer);
-                VertexBufferCleaner.register(this, myInputRendererBuffer);
-            });
-        }
-    }
-
-    CompoundTag getMeshUpdateTag() {
-        CompoundTag meshInfo = new CompoundTag();
-        meshInfo.putBoolean("hasMesh", !myMesh.isEmpty());
-        if (!myMesh.isEmpty()) {
-            Tag meshTag = myMesh.save(level.registryAccess());
-            meshInfo.put("mesh", meshTag);
-        }
-
-        meshInfo.putBoolean("hasInput", !myInputs.isEmpty());
-        if (!myInputs.isEmpty()) {
-            Tag inputsTag = myInputs.save(level.registryAccess());
-            meshInfo.put("inputs", inputsTag);
-        }
-
-        meshInfo.putBoolean("hasHopperInput", !myHopperInputs.isEmpty());
-        if (!myHopperInputs.isEmpty()) {
-            Tag inputsTag = myHopperInputs.save(level.registryAccess());
-            meshInfo.put("hopperInputs", inputsTag);
-        }
-
-        return meshInfo;
-    }
-
-    void broadcastChangeOfInventoryAndSetChanged() {
-        if (!level.isClientSide) {
-            CompoundTag meshInfo = getMeshUpdateTag();
-            PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, meshInfo));
-            setChanged();
-        }
-    }
-
-    void removeMyMesh() {
+    void removeMesh() {
         if (!myMesh.isEmpty()) {
             ItemEntity i = new ItemEntity(level, getBlockPos().getX(), getBlockPos().getY() + 1, getBlockPos().getZ(), myMesh);
             i.setDeltaMovement(0, 0.2, 0);
@@ -304,7 +218,7 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
             level.addFreshEntity(i2);
             myInputs = ItemStack.EMPTY;
 
-            broadcastChangeOfInventoryAndSetChanged();
+            broadcastUpdateAndSetChanged();
         }
     }
 
@@ -321,15 +235,14 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
             level.addFreshEntity(i2);
             myHopperInputs = ItemStack.EMPTY;
 
-            broadcastChangeOfInventoryAndSetChanged();
+            broadcastUpdateAndSetChanged();
         }
     }
 
-    SieveConfig.SieveRecipe getRecipeForInputs(ItemStack inputs) {
-        for (SieveConfig.SieveRecipe i : SieveConfig.INSTANCE.recipes) {
+    SieveRecipeManager.SieveRecipe getRecipeForInputs(ItemStack inputs) {
+        for (SieveRecipeManager.SieveRecipe i : SieveRecipeManager.INSTANCE.recipes) {
             if (ItemUtils.matches(i.requiredMesh, myMesh)) {
-                RecipePart input = i.inputItem;
-                if (ItemUtils.matches(input.id, inputs)) {
+                if (ItemUtils.matches(i.inputItemId, inputs)) {
                     return i;
                 }
             }
@@ -340,17 +253,13 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
     void completeRecipe() {
         if (currentRecipe != null) {
             for (RecipePartWithProbability item : currentRecipe.outputItems) {
-                int actual_num = 0;
-                for (int i = 0; i < item.amount; ++i) {
-                    if (item.p >= 1.0F || Math.random() < (double) item.p) {
-                        ++actual_num;
-                    }
-                }
+                item.computeRandomAmount();
+                int actual_num = item.getRandomAmount();
                 ItemStack output = ItemUtils.getItemStackFromIdOrTag(item.id, actual_num, level.registryAccess());
                 for (Direction i : Direction.values()) {
                     if (i == Direction.UP) continue;
                     IItemHandler inv = level.getCapability(Capabilities.ItemHandler.BLOCK, getBlockPos().relative(i), i.getOpposite());
-                    if (inv instanceof IItemHandler) {
+                    if (inv != null) {
                         for (int j = 0; j < inv.getSlots(); j++) {
                             output = inv.insertItem(j, output, false);
                             if (output.isEmpty()) break;
@@ -358,56 +267,55 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
                     }
                 }
                 if (!output.isEmpty()) {
-                    ItemEntity ie = new ItemEntity(level, getBlockPos().getX(), getBlockPos().getY() + 1, getBlockPos().getZ(), output);
+                    ItemEntity ie = new ItemEntity(level, getBlockPos().getX(), getBlockPos().getY() + 1, getBlockPos().getZ(), output.copy());
                     level.addFreshEntity(ie);
                 }
             }
             myInputs.shrink(1);
-            broadcastChangeOfInventoryAndSetChanged();
+            broadcastUpdateAndSetChanged();
             currentRecipe = null;
         }
-        myFriction = SieveConfig.INSTANCE.baseResistance;
     }
 
-    public boolean tryAddElementToSieveInventory(ItemStack stack) {
+    public boolean tryInsertInputs(ItemStack stack) {
         if (stack.isEmpty()) return false;
         if (myInputs.isEmpty()) {
             if (getRecipeForInputs(stack) != null) {
                 myInputs = stack.copyWithCount(1);
                 stack.shrink(1);
-                broadcastChangeOfInventoryAndSetChanged();
+                broadcastUpdateAndSetChanged();
                 return true;
             }
         } else {
             if (ItemStack.isSameItemSameComponents(stack, myInputs)) {
-                int maxStackSize = Math.min(myInputs.getMaxStackSize(), SieveConfig.INSTANCE.inventorySize);
+                int maxStackSize = Math.min(myInputs.getMaxStackSize(), Config.INSTANCE.Sieve_Inventory_Size);
                 int toAdd = Math.min(maxStackSize - myInputs.getCount(), 1);
                 myInputs.grow(toAdd);
                 stack.shrink(toAdd);
-                broadcastChangeOfInventoryAndSetChanged();
+                broadcastUpdateAndSetChanged();
                 return true;
             }
         }
         return false;
     }
 
-    public boolean tryAddElementToHopperInventory(ItemStack stack) {
+    public boolean tryInsertInputsToHopper(ItemStack stack) {
         if (stack.isEmpty()) return false;
         if (!getBlockState().getValue(BlockSieve.HOPPER_UPGRADE)) return false;
         if (myHopperInputs.isEmpty()) {
             if (getRecipeForInputs(stack) != null) {
                 myHopperInputs = stack.copyWithCount(1);
                 stack.shrink(1);
-                broadcastChangeOfInventoryAndSetChanged();
+                broadcastUpdateAndSetChanged();
                 return true;
             }
         } else {
             if (ItemStack.isSameItemSameComponents(stack, myHopperInputs)) {
-                int maxStackSize = Math.min(myHopperInputs.getMaxStackSize(), SieveConfig.INSTANCE.inventorySizeHopper);
+                int maxStackSize = Math.min(myHopperInputs.getMaxStackSize(), Config.INSTANCE.Sieve_Inventory_Size_Hopper);
                 int toAdd = Math.min(maxStackSize - myHopperInputs.getCount(), 1);
                 myHopperInputs.grow(toAdd);
                 stack.shrink(toAdd);
-                broadcastChangeOfInventoryAndSetChanged();
+                broadcastUpdateAndSetChanged();
                 return true;
             }
         }
@@ -415,23 +323,26 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
     }
 
     public InteractionResult use(Player player) {
-        if (level.isClientSide) return InteractionResult.SUCCESS_NO_ITEM_USED;
+        if (level.isClientSide) return InteractionResult.SUCCESS;
 
         if (!player.isShiftKeyDown()) {
             if (player.getMainHandItem().getItem() instanceof IMesh) {
-                removeMyMesh();
+                // insert mesh
+                removeMesh();
                 myMesh = player.getMainHandItem().copyWithCount(1);
                 player.getMainHandItem().shrink(1);
-                broadcastChangeOfInventoryAndSetChanged();
+                broadcastUpdateAndSetChanged();
                 return InteractionResult.SUCCESS;
             }
             if (player.getMainHandItem().getItem() instanceof ItemSieveUpgrade && !getBlockState().getValue(BlockSieve.HOPPER_UPGRADE)) {
+                // add sieve hopper upgrade
                 level.setBlock(getBlockPos(), getBlockState().setValue(BlockSieve.HOPPER_UPGRADE, true), 3);
                 player.getMainHandItem().shrink(1);
-            } else if (tryAddElementToHopperInventory(player.getMainHandItem())) return InteractionResult.SUCCESS;
-            else if (tryAddElementToHopperInventory(player.getOffhandItem())) return InteractionResult.SUCCESS;
-            else if (tryAddElementToSieveInventory(player.getMainHandItem())) return InteractionResult.SUCCESS;
-            else if (tryAddElementToSieveInventory(player.getOffhandItem())) return InteractionResult.SUCCESS;
+            }
+            else if (tryInsertInputsToHopper(player.getMainHandItem())) return InteractionResult.SUCCESS;
+            else if (tryInsertInputsToHopper(player.getOffhandItem())) return InteractionResult.SUCCESS;
+            else if (tryInsertInputs(player.getMainHandItem())) return InteractionResult.SUCCESS;
+            else if (tryInsertInputs(player.getOffhandItem())) return InteractionResult.SUCCESS;
             else {
                 if (tryAddManualWork()) {
                     player.causeFoodExhaustion(0.5f);
@@ -440,8 +351,8 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
             }
         } else {
             if (player.getMainHandItem().isEmpty()) {
-                removeMyMesh();
-                broadcastChangeOfInventoryAndSetChanged();
+                removeMesh();
+                broadcastUpdateAndSetChanged();
                 return InteractionResult.SUCCESS_NO_ITEM_USED;
             }
         }
@@ -459,54 +370,63 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
     public void tick() {
         myMechanicalBlock.mechanicalTick();
 
+
         if (!level.isClientSide) {
+
+            // manual click force
             if (ticksRemainingForForce > 0 && getMechanicalBlock(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING)) == null) {
                 ticksRemainingForForce--;
-                myForce = SieveConfig.INSTANCE.clickForce - SieveConfig.INSTANCE.k * myMechanicalBlock.internalVelocity;
+                myForce = Config.INSTANCE.Sieve_Click_Force - Config.INSTANCE.Sieve_K * myMechanicalBlock.internalVelocity;
             } else {
                 myForce = 0;
-                ticksRemainingForForce = 0;
             }
-        }
-        if (!level.isClientSide) {
+
+            // drain from above inventory into hopper
             if (getBlockState().getValue(BlockSieve.HOPPER_UPGRADE)) {
                 IItemHandler inventoryAbove = level.getCapability(Capabilities.ItemHandler.BLOCK, getBlockPos().relative(Direction.UP), Direction.DOWN);
-                if (inventoryAbove instanceof IItemHandler) {
+                if (inventoryAbove != null) {
                     for (int j = 0; j < inventoryAbove.getSlots(); j++) {
-                        ItemStack stack = inventoryAbove.getStackInSlot(j);
-                        tryAddElementToHopperInventory(stack);
+                        ItemStack canExtract = inventoryAbove.extractItem(j, 1, true).copy();
+                        if (tryInsertInputsToHopper(canExtract))
+                            inventoryAbove.extractItem(j, 1, false);
                     }
                 }
             }
+            // drain from hopper to sieve
             if (!myHopperInputs.isEmpty()) {
-                tryAddElementToSieveInventory(myHopperInputs);
+                tryInsertInputs(myHopperInputs);
             }
+
+            // advance recipe progress
             if (currentRecipe != null) {
                 currentProgress += Math.abs((float) (Static.rad_to_degree(myMechanicalBlock.internalVelocity) / 360f / Static.TPS));
                 if (currentProgress >= currentRecipe.timeRequired) {
                     completeRecipe();
                     currentProgress = 0;
                 }
-            } else {
+            }
+            // begin new recipe
+            else {
                 if (!myInputs.isEmpty() && !myMesh.isEmpty()) {
                     currentRecipe = getRecipeForInputs(myInputs);
                     if (currentRecipe != null) {
-                        myFriction = SieveConfig.INSTANCE.baseResistance + currentRecipe.additionalResistance;
-                        CompoundTag timeRequiredTag = new CompoundTag();
-                        timeRequiredTag.putDouble("timeRequired", currentRecipe.timeRequired);
-                        PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, timeRequiredTag));
+                        broadcastUpdateAndSetChanged();
                     }
                 }
             }
+
+            // set resistance
+            if(currentRecipe != null)
+                myFriction = Config.INSTANCE.Sieve_Base_Resistance + currentRecipe.additionalResistance;
+            else
+                myFriction = Config.INSTANCE.Sieve_Base_Resistance;
+
         } else {
             if (!myInputs.isEmpty()) {
                 currentProgress += Math.abs((float) (Static.rad_to_degree(myMechanicalBlock.internalVelocity) / 360f / Static.TPS));
-                if (currentProgress > client_syncedCurrentRecipeTime) {
 
-                }
-
+                // spawn particles based on speed
                 if (myInputs.getItem() instanceof BlockItem b) {
-                    BlockState blockState = b.getBlock().defaultBlockState();
                     double dps = Math.abs(Static.rad_to_degree(myMechanicalBlock.internalVelocity));
                     int o = 100;
                     int n = (int) Math.min(7, dps / o);
@@ -523,20 +443,28 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
                         );
                     }
                 }
-            } else currentProgress = 0;
+            }
         }
+    }
 
-        if (!level.isClientSide) {
-            // timeout workers
-            for (Entity e : workersWorkingHereWithTimeout.keySet()) {
-                int ticks = workersWorkingHereWithTimeout.get(e);
-                workersWorkingHereWithTimeout.put(e, ticks + 1);
-                if (ticks > 100) {
-                    workersWorkingHereWithTimeout.remove(e);
-                    break;
+    @Override
+    public BlockEntity getBlockEntity() {
+        return this;
+    }
+
+    @Override
+    public AbstractMechanicalBlock getMechanicalBlock(Direction side) {
+        BlockState myState = getBlockState();
+        Direction facing = myState.getValue(BlockStateProperties.HORIZONTAL_FACING);
+        if (side == facing) {
+            BlockEntity t = level.getBlockEntity(getBlockPos().relative(side));
+            if (t instanceof EntityCrankShaftBase cs && cs.myType == CrankShaftType.SMALL) {
+                if (cs.getBlockState().getValue(BlockCrankShaftBase.ROTATION_AXIS) != facing.getAxis()) {
+                    return myMechanicalBlock;
                 }
             }
         }
+        return null;
     }
 
     public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {

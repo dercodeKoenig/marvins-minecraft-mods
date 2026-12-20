@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "aos_steam_engine:block/solid_firebox_top",
+    "bottom": "aos_steam_engine:block/solid_firebox_top",
+    "side": "aos_steam_engine:block/solid_firebox_side"
+  }
+}

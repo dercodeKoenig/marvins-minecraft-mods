@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.SupportType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -68,7 +69,7 @@ abstract public class BlockPipe extends Block implements EntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!level.isClientSide && player.getMainHandItem().isEmpty()) {
+        if (!level.isClientSide) {
             BlockEntity tile = level.getBlockEntity(pos);
             if (tile instanceof EntityPipe pipe) {
                 if (player.isShiftKeyDown()) {
@@ -83,6 +84,10 @@ abstract public class BlockPipe extends Block implements EntityBlock {
                         // set to blocked mode
                         pipe.blockedSides.put(hitFace, true);
                         level.setBlock(pos, state.setValue(BlockPipe.connections.get(hitFace), ConnectionState.NONE), 3);
+                    } else if (state.getValue(BlockPipe.connections.get(hitFace)) == ConnectionState.STRUCTURE) {
+                        // set structure also to blocked mode so you can remove legs
+                        pipe.blockedSides.put(hitFace, true);
+                        level.setBlock(pos, state.setValue(BlockPipe.connections.get(hitFace), ConnectionState.NONE), 3);
                     } else if (pipe.blockedSides.get(hitFace) == true) {
                         // disable blocked mode
                         pipe.blockedSides.put(hitFace, false);
@@ -91,15 +96,25 @@ abstract public class BlockPipe extends Block implements EntityBlock {
                         // disable blocked mode of neighbor
                         otherPipe.blockedSides.put(hitFace.getOpposite(), false);
                         level.setBlock(pos, updateFromNeighbourShapes(state, level, pos), 3);
+                    } else if (state.getValue(BlockPipe.connections.get(hitFace.getOpposite())) == ConnectionState.STRUCTURE) {
+                        // if the opposite side is structure, disable it in case you can not reach other side
+                        pipe.blockedSides.put(hitFace.getOpposite(), true);
+                        level.setBlock(pos, updateFromNeighbourShapes(state, level, pos), 3);
+                    } else if (pipe.blockedSides.get(hitFace.getOpposite()) == true) {
+                        // disable blocked mode on other side
+                        pipe.blockedSides.put(hitFace.getOpposite(), false);
+                        level.setBlock(pos, updateFromNeighbourShapes(state, level, pos), 3);
                     }
                     pipe.setChanged();
-                } else {
+                    return InteractionResult.SUCCESS;
+                }
+                if (!player.isShiftKeyDown()) {
                     if (pipe.hasAnyPumpUpgrades()) {
                         boolean active = pipe.toggleAutoPump();
                         player.displayClientMessage(net.minecraft.network.chat.Component.literal("Automatic Pump: " + (active ? "ACTIVE" : "INACTIVE")), true);
+                        return InteractionResult.SUCCESS;
                     }
                 }
-                return InteractionResult.SUCCESS;
             }
         }
         return InteractionResult.PASS;
@@ -161,7 +176,7 @@ abstract public class BlockPipe extends Block implements EntityBlock {
             if (current != ConnectionState.CONNECTED && current != ConnectionState.EXTRACTION)
                 state = state.setValue(connections.get(direction), ConnectionState.CONNECTED);
         } else {
-            if (neighborState.isFaceSturdy(level, neighborPos, direction.getOpposite())) {
+            if (neighborState.isFaceSturdy(level, neighborPos, direction.getOpposite(), SupportType.CENTER)) {
                 state = state.setValue(connections.get(direction), ConnectionState.STRUCTURE);
             } else {
                 state = state.setValue(connections.get(direction), ConnectionState.NONE);

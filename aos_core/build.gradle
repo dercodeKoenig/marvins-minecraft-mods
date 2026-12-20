@@ -115,8 +115,11 @@ configurations {
 }
 
 dependencies {
-    //implementation "curse.maven:library-for-ar-reworked-1038780:5942649"
-    //implementation(files('libs/arlib-1.0.5-deobf.jar'))
+
+    runtimeOnly "curse.maven:immersive-engineering-231951:6733669" // mostly for testing with creative capacitor
+
+    // implementation "curse.maven:arlib-1038780:10023663"
+
     implementation fileTree(dir: '../libs', include: ['*.jar'])
 
 
@@ -197,25 +200,3 @@ idea {
     }
 }
 
-
-
-tasks.register('deobfJar', Jar) {
-    group = 'build'
-    description = 'Generates a deobfuscated jar'
-
-    // Define the output jar name
-    archiveClassifier.set('deobf')
-
-    // Include only the compiled classes and resources from the main source set
-    from sourceSets.main.output
-
-    // Handle duplicate entries
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-
-    // Enable ZIP64 in case the limit is still hit
-    zip64 = true
-}
-
-tasks.named('build') {
-    dependsOn tasks.named('deobfJar')
-}

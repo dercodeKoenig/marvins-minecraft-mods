@@ -34,7 +34,6 @@ public abstract class BlockMultiblockMaster extends Block implements EntityBlock
     @Override
     public abstract @Nullable BlockEntity newBlockEntity(BlockPos blockPos, BlockState blockState);
 
-
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(BlockStateProperties.HORIZONTAL_FACING); // Define the FACING property
@@ -46,18 +45,11 @@ public abstract class BlockMultiblockMaster extends Block implements EntityBlock
         return 0;
     }
 
-
     @Override
     @Nonnull
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return this.defaultBlockState().setValue(STATE_MULTIBLOCK_FORMED, false).setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
     }
-
-    @Override
-    public void setPlacedBy(Level world, BlockPos pos, BlockState state, @Nonnull LivingEntity placer, @Nonnull ItemStack stack) {
-        world.setBlock(pos, state.setValue(STATE_MULTIBLOCK_FORMED, false).setValue(BlockStateProperties.HORIZONTAL_FACING, placer.getDirection().getOpposite()), 2);
-    }
-
 
     @Override
     public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hitResult) {
@@ -76,8 +68,8 @@ public abstract class BlockMultiblockMaster extends Block implements EntityBlock
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (level.getBlockEntity(pos) instanceof EntityMultiblockMaster master) {
-            master.scanStructure();
+        if (level.getBlockEntity(pos) instanceof EntityMultiblockMaster master && !master.isValidBlockState(newState)) {
+            master.un_replace_blocks();
         }
         super.onRemove(state,level,pos,newState,movedByPiston);
     }

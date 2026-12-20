@@ -1,0 +1,15 @@
+{
+    "variants": {
+        "axis=x": {
+            "model": "age_of_steam:block/encased_axle",
+            "y": 90
+        },
+        "axis=y": {
+            "model": "age_of_steam:block/encased_axle",
+            "x": 90
+        },
+        "axis=z": {
+            "model": "age_of_steam:block/encased_axle"
+        }
+    }
+}

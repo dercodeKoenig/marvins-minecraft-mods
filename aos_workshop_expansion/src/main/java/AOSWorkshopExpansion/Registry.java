@@ -10,6 +10,7 @@ import AOSWorkshopExpansion.Piston.Piston;
 import AOSWorkshopExpansion.Piston.PistonExtension;
 import AOSWorkshopExpansion.Piston.PistonHead;
 import AOSWorkshopExpansion.Sieve.Items.ItemSieveUpgrade;
+import AOSWorkshopExpansion.Sieve.Items.Mesh.IronMesh;
 import AOSWorkshopExpansion.Sieve.Items.Mesh.StringMesh;
 import AOSWorkshopExpansion.Sieve.BlockSieve;
 import AOSWorkshopExpansion.Sieve.EntitySieve;
@@ -53,6 +54,11 @@ public class Registry {
     public static final Supplier<Item> STRING_MESH = ITEMS.register(
             "string_mesh",
             () -> new StringMesh()
+    );
+
+    public static final Supplier<Item> IRON_MESH = ITEMS.register(
+            "iron_mesh",
+            () -> new IronMesh()
     );
 
 

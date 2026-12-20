@@ -78,6 +78,11 @@ public class guiModuleItemStackRender extends GuiModuleBase {
                 guiGraphics.pose().scale(scale, scale, scale);
                 ModularScreen.renderItemStack(guiGraphics, 0, 0, this.stack);
                 guiGraphics.pose().popPose();
+
+                // itemstacks seem to render 16px by default
+                if (isMouseOver((double) mouseX, (double) mouseY, onGuiX, onGuiY, (int) (16*scale), (int) (16*scale))) {
+                    ModularScreen.addToolTip(new ModularScreen.ToolTip(mouseX, mouseY, this.stack));
+                }
             }
         }
     }

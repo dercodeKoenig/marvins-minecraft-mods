@@ -1,0 +1,12 @@
+{
+  "block.aos_steam_engine.steam_engine": "Steam Engine",
+  "block.aos_steam_engine.steam_engine_crankshaft": "Steam Engine Crankshaft",
+  "block.aos_steam_engine.steam_engine_heavy_bearing": "Steam Engine Heavy Bearing",
+  "block.aos_steam_engine.solid_firebox": "Solid Fueled Firebox",
+  "block.aos_steam_engine.fluid_firebox": "Liquid Fueled Firebox",
+  "block.aos_steam_engine.boiler_tank": "Boiler Tank",
+  "block.aos_steam_engine.steam_pipe": "High Pressure Steam Pipe",
+  "item.aos_steam_engine.valve_input": "Boiler Input Valve",
+  "item.aos_steam_engine.valve_output": "Boiler Output Valve"
+}
+

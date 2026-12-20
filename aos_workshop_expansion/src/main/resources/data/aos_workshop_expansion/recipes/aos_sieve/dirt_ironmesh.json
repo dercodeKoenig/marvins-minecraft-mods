@@ -1,0 +1,38 @@
+{
+  "requiredMesh": "aos_workshop_expansion:iron_mesh",
+  "inputItemId": "minecraft:dirt",
+  "outputItems": [
+    { "id": "minecraft:cobblestone", "amount": 1, "p": 0.10 },
+    { "id": "minecraft:bone", "amount": 5, "p": 0.08 },
+    { "id": "minecraft:clay_ball", "amount": 5, "p": 0.06 },
+
+    { "id": "minecraft:wheat_seeds", "amount": 3, "p": 0.12 },
+    { "id": "minecraft:beetroot_seeds", "amount": 3, "p": 0.05 },
+    { "id": "minecraft:pumpkin_seeds", "amount": 2, "p": 0.05 },
+    { "id": "minecraft:melon_seeds", "amount": 2, "p": 0.05 },
+    { "id": "minecraft:torchflower_seeds", "amount": 1, "p": 0.01 },
+    { "id": "minecraft:pitcher_pod", "amount": 1, "p": 0.01 },
+
+    { "id": "minecraft:potato", "amount": 2, "p": 0.015 },
+    { "id": "minecraft:carrot", "amount": 2, "p": 0.015 },
+    { "id": "minecraft:sweet_berries", "amount": 2, "p": 0.015 },
+    { "id": "minecraft:glow_berries", "amount": 2, "p": 0.015 },
+    { "id": "minecraft:brown_mushroom", "amount": 2, "p": 0.02 },
+    { "id": "minecraft:red_mushroom", "amount": 2, "p": 0.02 },
+
+    { "id": "minecraft:oak_sapling", "amount": 1, "p": 0.05 },
+    { "id": "minecraft:spruce_sapling", "amount": 1, "p": 0.05 },
+    { "id": "minecraft:birch_sapling", "amount": 1, "p": 0.05 },
+    { "id": "minecraft:jungle_sapling", "amount": 1, "p": 0.05 },
+    { "id": "minecraft:acacia_sapling", "amount": 1, "p": 0.05 },
+    { "id": "minecraft:dark_oak_sapling", "amount": 1, "p": 0.05 },
+    { "id": "minecraft:cherry_sapling", "amount": 1, "p": 0.03 },
+    { "id": "minecraft:mangrove_propagule", "amount": 1, "p": 0.03 },
+
+    { "id": "minecraft:sugar_cane", "amount": 3, "p": 0.01 },
+    { "id": "minecraft:cactus", "amount": 3, "p": 0.01 },
+    { "id": "minecraft:bamboo", "amount": 3, "p": 0.01 }
+  ],
+  "timeRequired": 2.5,
+  "additionalResistance": 20.0
+}

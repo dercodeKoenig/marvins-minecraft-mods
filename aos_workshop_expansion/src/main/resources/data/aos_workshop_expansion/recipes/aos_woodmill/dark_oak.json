@@ -1,0 +1,10 @@
+{
+  "inputItemId": "minecraft:dark_oak_log",
+  "outputItems": [
+    {
+      "id": "minecraft:dark_oak_planks",
+      "amount": 6
+    }
+  ],
+  "additionalResistance": 30.0
+}

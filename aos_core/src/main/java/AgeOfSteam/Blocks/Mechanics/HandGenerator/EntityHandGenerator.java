@@ -28,25 +28,23 @@ public class EntityHandGenerator extends BlockEntity implements IMechanicalBlock
 
     public VertexBuffer vertexBuffer;
     public MeshData mesh;
-    public     VertexBuffer vertexBuffer2;
+    public VertexBuffer vertexBuffer2;
     public MeshData mesh2;
     public int lastLight = -1;
 
     public double myForce = 0;
 
-    public  double maxForce = Config.INSTANCE.hand_generator_max_force;
-    public  double maxSpeed = Config.INSTANCE.hand_generator_max_speed;
+    public double maxForce = Config.INSTANCE.hand_generator_max_force;
+    public double maxSpeed = Config.INSTANCE.hand_generator_max_speed;
     double myFriction = Config.INSTANCE.hand_generator_friction;
     double myInertia = Config.INSTANCE.hand_generator_inertia;
     double maxStress = Config.INSTANCE.hand_generator_max_stress;
-
-    int ticksRemainingForForce = 0;
-
     public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
         @Override
         public double getMaxStress() {
             return maxStress;
         }
+
         @Override
         public double getInertia(Direction face) {
             return myInertia;
@@ -68,49 +66,7 @@ public class EntityHandGenerator extends BlockEntity implements IMechanicalBlock
             return 1;
         }
     };
-
-    @Override
-    public BlockEntity getBlockEntity() {
-        return this;
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        myMechanicalBlock.mechanicalOnload();
-    }
-
-    @Override
-    public void readClient(CompoundTag tag) {
-        myMechanicalBlock.mechanicalReadClient(tag);
-    }
-
-    @Override
-    public void readServer(CompoundTag tag, ServerPlayer p) {
-        myMechanicalBlock.mechanicalReadServer(tag,p);
-    }
-
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        myMechanicalBlock.mechanicalLoadAdditional(tag, registries);
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        myMechanicalBlock.mechanicalSaveAdditional(tag, registries);
-    }
-
-    @Override
-    public AbstractMechanicalBlock getMechanicalBlock(Direction side) {
-        BlockState myState = getBlockState();
-        if (myState.getBlock() instanceof BlockHandGenerator) {
-            if (side == myState.getValue(BlockHandGenerator.FACING))
-                return myMechanicalBlock;
-        }
-        return null;
-    }
+    int ticksRemainingForForce = 0;
 
     public EntityHandGenerator(BlockPos pos, BlockState blockState) {
         super(ENTITY_HAND_GENERATOR.get(), pos, blockState);
@@ -124,6 +80,20 @@ public class EntityHandGenerator extends BlockEntity implements IMechanicalBlock
         }
     }
 
+    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
+        ((EntityHandGenerator) t).tick();
+    }
+
+    @Override
+    public BlockEntity getBlockEntity() {
+        return this;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        myMechanicalBlock.mechanicalOnload();
+    }
 
     public boolean onPlayerClicked(boolean isShift) {
         if (!isShift) {
@@ -153,7 +123,7 @@ public class EntityHandGenerator extends BlockEntity implements IMechanicalBlock
             myForce = 0;
         }
 
-        if(level.random.nextFloat() < 0.01*Math.abs(myMechanicalBlock.internalVelocity)) {
+        if (level.random.nextFloat() < 0.01 * Math.abs(myMechanicalBlock.internalVelocity)) {
             int randomIndex = level.random.nextInt(WOODEN_SOUNDS.length);
             SoundEvent randomEvent = WOODEN_SOUNDS[randomIndex];
             level.playSound(null, getBlockPos(), randomEvent,
@@ -161,8 +131,35 @@ public class EntityHandGenerator extends BlockEntity implements IMechanicalBlock
         }
     }
 
+    @Override
+    public void readClient(CompoundTag tag) {
+        myMechanicalBlock.mechanicalReadClient(tag);
+    }
 
-    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
-        ((EntityHandGenerator) t).tick();
+    @Override
+    public void readServer(CompoundTag tag, ServerPlayer p) {
+        myMechanicalBlock.mechanicalReadServer(tag, p);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        myMechanicalBlock.mechanicalLoadAdditional(tag, registries);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        myMechanicalBlock.mechanicalSaveAdditional(tag, registries);
+    }
+
+    @Override
+    public AbstractMechanicalBlock getMechanicalBlock(Direction side) {
+        BlockState myState = getBlockState();
+        if (myState.getBlock() instanceof BlockHandGenerator) {
+            if (side == myState.getValue(BlockHandGenerator.FACING))
+                return myMechanicalBlock;
+        }
+        return null;
     }
 }

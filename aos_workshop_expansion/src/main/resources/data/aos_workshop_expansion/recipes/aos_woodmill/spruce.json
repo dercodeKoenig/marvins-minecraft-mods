@@ -1,0 +1,10 @@
+{
+  "inputItemId": "minecraft:spruce_log",
+  "outputItems": [
+    {
+      "id": "minecraft:spruce_planks",
+      "amount": 6
+    }
+  ],
+  "additionalResistance": 20.0
+}

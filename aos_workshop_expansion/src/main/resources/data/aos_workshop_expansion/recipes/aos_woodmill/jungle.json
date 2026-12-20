@@ -1,0 +1,10 @@
+{
+  "inputItemId": "minecraft:jungle_log",
+  "outputItems": [
+    {
+      "id": "minecraft:jungle_planks",
+      "amount": 6
+    }
+  ],
+  "additionalResistance": 20.0
+}

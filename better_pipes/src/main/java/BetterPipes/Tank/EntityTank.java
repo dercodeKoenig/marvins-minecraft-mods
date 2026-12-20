@@ -35,6 +35,7 @@ public class EntityTank extends BlockEntity implements INetworkTagReceiver {
     public FluidTank myTank;
     TextureAtlasSprite spriteStill;
     int color;
+    boolean needsSync = false;
 
     public EntityTank(BlockEntityType type, BlockPos p_155229_, BlockState p_155230_, int capacity) {
         super(type, p_155229_, p_155230_);
@@ -45,9 +46,9 @@ public class EntityTank extends BlockEntity implements INetworkTagReceiver {
             @Override
             public void onContentsChanged() {
                 setChanged();
-                if (!level.isClientSide) {
-                    syncTank(null);
-                }
+                // Don't sync immediately: batching until the end of the tick avoids
+                // flickering when fluid transfers between stacked tanks in one tick.
+                needsSync = true;
             }
 
             @Override
@@ -112,6 +113,11 @@ public class EntityTank extends BlockEntity implements INetworkTagReceiver {
                         otherTank.myTank.fill(myTank.drain(toFill, IFluidHandler.FluidAction.EXECUTE), IFluidHandler.FluidAction.EXECUTE);
                     }
                 }
+            }
+            // Sync once at end of tick, after all intra-stack transfers for this tick are done
+            if (needsSync) {
+                needsSync = false;
+                syncTank(null);
             }
         }
     }

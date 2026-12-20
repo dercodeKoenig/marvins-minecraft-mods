@@ -10,11 +10,9 @@ import AgeOfSteam.ClientUtils;
 import AgeOfSteam.Config.Config;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
-import AgeOfSteam.Main;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -24,8 +22,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -42,142 +38,102 @@ import static AgeOfSteam.Registry.ENTITY_MOTOR;
 import static AgeOfSteam.Registry.SOUND_MOTOR;
 import static AgeOfSteam.Static.*;
 
+/**
+ * Electric motor that doubles as a generator.
+ * <ul>
+ *   <li>Redstone signal: MOTOR, turns RF into torque.</li>
+ *   <li>No signal: GENERATOR, brakes the shaft and turns that work into RF.</li>
+ * </ul>
+ *
+ * Units: torque * angular velocity (rad/s) counts as RF/tick, scaled by
+ * motor_rf_multiplier.
+ *
+ * Model (a game model, not a strict DC motor):
+ * <pre>
+ *   motor torque    = Fmax - K * speed,   Fmax = sqrt(4 * RFt * K)
+ *   peak output     = Fmax^2 / (4K) = RFt          (100 % at half no-load speed)
+ *   generator brake = K * speed
+ *   heating         = (torque / K)^2 * R           (copper loss)
+ *   cooling         = sigma * A * (T^4 - Tambient^4)
+ * </pre>
+ * Heating is a separate penalty. It is NOT subtracted from the RF or torque,
+ * so energy is not strictly conserved once heat is counted.
+ */
+public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider, INetworkTagReceiver {
 
-public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider, INetworkTagReceiver, IEnergyStorage {
+    // ------------------------------------------------------------------ tuning
+    public static final double KELVIN_OFFSET = 273.15;
+    public static final double AMBIENT_HEAT = 300;
 
-    public  VertexBuffer vertexBuffer;
-    public  MeshData mesh;
-    public int lastLight = -1;
-
-
+    /** Size factor that the other constants scale with. */
     double n = 0.5;
 
-    public double MOTOR_BASE_FRICTION = 5*Math.sqrt(n);
-    public double K = 10*n;
-    public double HEAT_CAPACITY_TIMES_MASS_CONSTANT_FOR_HEAT_CALCULATIONS = 100;
+    public double MOTOR_BASE_FRICTION = 5 * Math.sqrt(n);
+    /** Slope of the torque/speed line. */
+    public double K = 10 * n;
+    public double myInertia = 3 * n;
+
+    /** Higher value = temperature changes more slowly. */
+    public double THERMAL_INERTIA = 100;
     public double AREA_FOR_HEAT_RADIATION = 1;
-    public double WIRE_RESISTANCE_FOR_HEAT_GENERATION = 10*n;
+    /** Only affects heating. Matches a DC motor's copper loss while it equals K. */
+    public double WIRE_RESISTANCE_FOR_HEAT_GENERATION = 10 * n;
 
-    double TARGET_HEAT = 300;
-    double MAX_HEAT = 500;
-    double MAX_RPM = 200/Math.sqrt(n);
+    public double MAX_HEAT = 500;
+    public double MAX_RPM = 200 / Math.sqrt(n);
 
-    public double myInertia = 10*n;
-    int rfPerTick = 100;
+    /** Torque that can be held forever at 95 % of MAX_HEAT (heating == cooling). */
+    public double maxContinuousTorque = Math.sqrt(
+            (Math.pow(MAX_HEAT * 0.95, 4) - Math.pow(AMBIENT_HEAT, 4)) * SB_CONSTANT * AREA_FOR_HEAT_RADIATION
+                    / WIRE_RESISTANCE_FOR_HEAT_GENERATION) * K;
 
-    double maxHeatRad = (Math.pow(MAX_HEAT*0.95, 4) - Math.pow(TARGET_HEAT, 4)) * SB_CONSTANT * AREA_FOR_HEAT_RADIATION;
-    double maxConstantTorqueAllowedBeforeOverheat = Math.sqrt(maxHeatRad / WIRE_RESISTANCE_FOR_HEAT_GENERATION) * K;
+    // ------------------------------------------------------------------ saved state
 
+    public int rfPerTick = 100;
+    public int directionMultiplier = 1;
+    public double currentHeat = AMBIENT_HEAT;
+    public BlockEntityBattery energyStorage;
 
-    /**
-     * I use F = Fmax - k * V to get the current force
-     * Fmax = k * Vmax
-     * I use P = Fmax * Vmax / 4 because:
-     * when using Pin = Pout:
-     * Pin = F*V
-     * Pin = (Fmax - kV) * V
-     * This will have its maximum at V = Vmax/2 with F*V = P/4
-     * So... I spent a lot of time figuring out why P = Fmax * Vmax has this horrible efficiency of 25%
-     * At the end, I came to conclusion that I will just multiply Fmax by 4 to scale it to 100% max efficiency
-     *
-     * @param p power
-     * @param k motor torque to speed constant
-     * @return Fmax
-     */
-    public static double Fmax_from_p_and_k(double p, double k) {
-        return Math.sqrt(4 * p * k);
-    }
+    // ------------------------------------------------------------------ per-tick results (server)
 
+    /** Read by the mechanical network. */
     double currentForceProduced;
     double currentResistance;
-    int directionMultiplier = 1;
 
-    double currentHeat = 300;
+    /** Torque shown in the GUI, negative while generating. */
+    double displayTorque;
+    /** Torque that heats the windings (without the RF multiplier). */
+    double heatingTorque;
+    /** 0..1 */
+    double currentEfficiency;
+    int generatedRfPerTick;
+    /** Fraction of an RF carried to the next tick, so slow generation is not lost. */
+    double rfRemainder;
 
-    int serverLastHeatlvlForVisualEffects;
-    int serverLastRPMForVisualEffects;
-    int clientHeatlvlForVisualEffects;
-    int clientRPMForVisualEffects;
+    // ------------------------------------------------------------------ visuals
 
+    int sentHeatLevel;
+    int clientHeatLevel;
+
+    public VertexBuffer vertexBuffer;
+    public MeshData mesh;
+    public int lastLight = -1;
+
+    // ------------------------------------------------------------------ GUI
 
     GuiHandlerBlockEntity guiHandler;
-    BlockEntityBattery energyStorage;
-
-    guiModuleRotationalProgress rpm;
-    guiModuleRotationalProgress torque;
-    guiModuleRotationalProgress efficiency;
-    guiModuleVerticalProgressBar heat;
+    guiModuleRotationalProgress rpmGauge;
+    guiModuleRotationalProgress torqueGauge;
+    guiModuleRotationalProgress efficiencyGauge;
+    guiModuleVerticalProgressBar heatBar;
     guiModuleText torqueText;
-    guiModuleText RPMText;
+    guiModuleText rpmText;
     guiModuleText efficiencyText;
-
-    guiModuleText currentPowerText;
+    guiModuleText powerText;
+    guiModuleText generationText;
     guiModuleButton increasePower;
     guiModuleButton decreasePower;
-
     guiModuleButton invertRotation;
-
-    public EntityMotor(BlockPos pos, BlockState blockState) {
-        super(ENTITY_MOTOR.get(), pos, blockState);
-
-        //System.out.println("max constant torque before overheat:" + maxConstantTorqueAllowedBeforeOverheat);
-
-        energyStorage = new BlockEntityBattery(this, 10000);
-
-        guiHandler = new GuiHandlerBlockEntity(this);
-        //e1 = new guiModuleEnergy(0,this,guiHandler,10,10);
-        //guiHandler.getModules().add(e1);
-
-        rpm = new guiModuleRotationalProgress(1, guiHandler, 30, 10);
-        rpm.bg = ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/simple_scale_round_red_end.png");
-        guiHandler.getModules().add(rpm);
-
-        torque = new guiModuleRotationalProgress(2, guiHandler, 90, 10);
-        torque.bg = ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/simple_scale_round_red_line_at_61.png");
-        guiHandler.getModules().add(torque);
-
-        heat = new guiModuleVerticalProgressBar(3, guiHandler, 10, 10);
-        heat.bar = ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/gui_vertical_progress_bar_i.png");
-        guiHandler.getModules().add(heat);
-
-        torqueText = new guiModuleText(4, "TORQUE", guiHandler, 100, 50, 0xFF000000, false);
-        guiHandler.getModules().add(torqueText);
-        RPMText = new guiModuleText(5, "RPM", guiHandler, 35, 50, 0xFF000000, false);
-        guiHandler.getModules().add(RPMText);
-
-        currentPowerText = new guiModuleText(6, rfPerTick + " RF/tick", guiHandler, 45, 74, 0xFF000000, false);
-        guiHandler.getModules().add(currentPowerText);
-
-        increasePower = new guiModuleButton(7, "+10", guiHandler, 110, 70, 30, 14, ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/gui_button_black.png"), 64, 20);
-        increasePower.color = 0xFFFFFFFF;
-        guiHandler.getModules().add(increasePower);
-
-        decreasePower = new guiModuleButton(8, "-10", guiHandler, 10, 70, 30, 14, ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/gui_button_black.png"), 64, 20);
-        decreasePower.color = 0xFFFFFFFF;
-        guiHandler.getModules().add(decreasePower);
-
-        efficiency = new guiModuleRotationalProgress(9,guiHandler,150,10);
-        guiHandler.getModules().add(efficiency);
-
-        efficiencyText = new guiModuleText(10, "", guiHandler, 155, 50, 0xFF000000, false);
-        guiHandler.getModules().add(efficiencyText);
-
-        invertRotation = new guiModuleButton(11, directionMultiplier > 0 ? "+":"-", guiHandler, 155, 70, 30,15,ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/gui_button_black.png"), 64, 20);
-        invertRotation.color = 0xFFFFFFFF;
-        guiHandler.getModules().add(invertRotation);
-
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            RenderSystem.recordRenderCall(() -> {
-                vertexBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                VertexBufferCleaner.register(this, vertexBuffer);
-            });
-        }
-    }
-
-    public void openGui() {
-        if (level.isClientSide)
-            guiHandler.openGui(210, 90, true );
-    }
 
     public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
         @Override
@@ -206,200 +162,320 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
         }
     };
 
-    @Override
-    public BlockEntity getBlockEntity() {
-        return this;
+    public EntityMotor(BlockPos pos, BlockState blockState) {
+        super(ENTITY_MOTOR.get(), pos, blockState);
+        energyStorage = new BlockEntityBattery(this, 10000) {
+            @Override
+            public boolean canReceive() {
+                if (!level.hasNeighborSignal(getBlockPos()))
+                    return false; // do not receive when in generator mode. BE logic should bypass this and set energy directly
+                return super.canReceive();
+            }
+
+        };
+        buildGui();
+
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            RenderSystem.recordRenderCall(() -> {
+                vertexBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+                VertexBufferCleaner.register(this, vertexBuffer);
+            });
+        }
+    }
+
+    void buildGui() {
+        guiHandler = new GuiHandlerBlockEntity(this);
+        ResourceLocation button = ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/gui_button_black.png");
+
+        heatBar = new guiModuleVerticalProgressBar(3, guiHandler, 10, 10);
+        heatBar.bar = ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/gui_vertical_progress_bar_i.png");
+
+        rpmGauge = new guiModuleRotationalProgress(1, guiHandler, 30, 10);
+        rpmGauge.bg = ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/simple_scale_round_red_end.png");
+        rpmText = new guiModuleText(5, "RPM", guiHandler, 35, 50, 0xFF000000, false);
+
+        torqueGauge = new guiModuleRotationalProgress(2, guiHandler, 90, 10);
+        torqueGauge.bg = ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/simple_scale_round_red_line_at_61.png");
+        torqueText = new guiModuleText(4, "TORQUE", guiHandler, 100, 50, 0xFF000000, false);
+
+        efficiencyGauge = new guiModuleRotationalProgress(9, guiHandler, 150, 10);
+        efficiencyText = new guiModuleText(10, "", guiHandler, 155, 50, 0xFF000000, false);
+
+        // bottom row: [-] power [+] generation [direction]
+        decreasePower = new guiModuleButton(8, "-10", guiHandler, 5, 70, 24, 14, button, 64, 20);
+        powerText = new guiModuleText(6, rfPerTick + " RF/t", guiHandler, 33, 74, 0xFF000000, false);
+        increasePower = new guiModuleButton(7, "+10", guiHandler, 88, 70, 24, 14, button, 64, 20);
+        generationText = new guiModuleText(12, "Gen: 0 RF/t", guiHandler, 116, 74, 0xFF000000, false);
+        invertRotation = new guiModuleButton(11, "+", guiHandler, 188, 70, 18, 14, button, 64, 20);
+
+        decreasePower.color = 0xFFFFFFFF;
+        increasePower.color = 0xFFFFFFFF;
+        invertRotation.color = 0xFFFFFFFF;
+
+        guiHandler.getModules().add(heatBar);
+        guiHandler.getModules().add(rpmGauge);
+        guiHandler.getModules().add(rpmText);
+        guiHandler.getModules().add(torqueGauge);
+        guiHandler.getModules().add(torqueText);
+        guiHandler.getModules().add(efficiencyGauge);
+        guiHandler.getModules().add(efficiencyText);
+        guiHandler.getModules().add(decreasePower);
+        guiHandler.getModules().add(powerText);
+        guiHandler.getModules().add(increasePower);
+        guiHandler.getModules().add(generationText);
+        guiHandler.getModules().add(invertRotation);
+    }
+
+    public void openGui() {
+        if (level.isClientSide)
+            guiHandler.openGui(215, 90, true);
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
         myMechanicalBlock.mechanicalOnload();
+        if(level.isClientSide){
+            CompoundTag info = new CompoundTag();
+            info.put("client_onLoad", new CompoundTag());
+            PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(this, info));
+        }
+    }
+
+    // ------------------------------------------------------------------ ticking
+
+    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
+        ((EntityMotor) t).tick();
     }
 
     public void tick() {
         myMechanicalBlock.mechanicalTick();
+        if (level.isClientSide) {
+            tickClient();
+        } else {
+            tickServer();
+        }
+    }
 
-        if (!level.isClientSide) {
-            guiHandler.serverTick();
+    void tickServer() {
+        guiHandler.serverTick();
 
-            int torque = 0;
-            double efficiency = 0;
-            if (level.hasNeighborSignal(getBlockPos())) {
-                double facingMultiplier = getBlockState().getValue(BlockMotor.FACING).getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : -1;
-                int maxConsumedEnergy = Math.min(getEnergyStored(), rfPerTick);
-                double workingForce = Fmax_from_p_and_k(maxConsumedEnergy, K) - K * myMechanicalBlock.internalVelocity * facingMultiplier * directionMultiplier;
-                workingForce = Math.max(0, workingForce);
-                currentForceProduced = workingForce * facingMultiplier * directionMultiplier * Config.INSTANCE.motor_rf_multiplier;
-                currentResistance = MOTOR_BASE_FRICTION;
-                energyStorage.setEnergy(getEnergyStored() - maxConsumedEnergy);
+        displayTorque = 0;
+        heatingTorque = 0;
+        currentEfficiency = 0;
+        generatedRfPerTick = 0;
+        currentForceProduced = 0;
+        currentResistance = MOTOR_BASE_FRICTION;
 
-                currentHeat += Math.pow(Math.abs(currentForceProduced) / K, 2) * WIRE_RESISTANCE_FOR_HEAT_GENERATION / TPS / HEAT_CAPACITY_TIMES_MASS_CONSTANT_FOR_HEAT_CALCULATIONS;
-
-                torque = (int) Math.round(Math.abs(currentForceProduced));
-                efficiency = Math.abs(currentForceProduced * myMechanicalBlock.internalVelocity) / ((maxConsumedEnergy * Config.INSTANCE.motor_rf_multiplier) + 0.01);
-            } else {
-                currentForceProduced = 0;
-                double maxWorkingResistance = Math.abs(-K * myMechanicalBlock.internalVelocity);
-                int energyMaxProduced = (int) (Math.abs(myMechanicalBlock.internalVelocity) * maxWorkingResistance / Config.INSTANCE.motor_rf_multiplier);
-                int freeEnergyCapacity = getMaxEnergyStored() - getEnergyStored();
-                int energyProduced = Math.min(freeEnergyCapacity, energyMaxProduced);
-                energyStorage.setEnergy(getEnergyStored() + energyProduced);
-                currentResistance = MOTOR_BASE_FRICTION;
-
-                if (energyMaxProduced > 0) {
-                    double actualTorqueProduced = maxWorkingResistance * energyProduced / energyMaxProduced;
-                    currentResistance += actualTorqueProduced;
-                    torque = (int) -Math.round(Math.abs(actualTorqueProduced));
-                    currentHeat += Math.pow(actualTorqueProduced / K, 2) * WIRE_RESISTANCE_FOR_HEAT_GENERATION / TPS / HEAT_CAPACITY_TIMES_MASS_CONSTANT_FOR_HEAT_CALCULATIONS;
-                }
-
-                if (getEnergyStored() > 0) {
-                    for (Direction i : Direction.allShuffled(level.random)) {
-                        int toExtract = getEnergyStored();
-                        BlockPos o = getBlockPos().relative(i);
-                        IEnergyStorage e = level.getCapability(Capabilities.EnergyStorage.BLOCK, o, null);
-                        if (e != null) {
-                            int extracted = e.receiveEnergy(toExtract, false);
-                            extractEnergy(extracted, false);
-                        }
-                    }
-                }
-            }
-
-
-            double heat_radiate_energy = Math.clamp((Math.pow(currentHeat, 4) - Math.pow(TARGET_HEAT, 4)) * SB_CONSTANT * AREA_FOR_HEAT_RADIATION, -1000000, 1000000);
-            double tempDiffCreated = heat_radiate_energy / TPS / HEAT_CAPACITY_TIMES_MASS_CONSTANT_FOR_HEAT_CALCULATIONS;
-
-            currentHeat -= tempDiffCreated;
-
-            double heatProgress = (currentHeat - 272) / (MAX_HEAT - 272);
-            heat.setProgressAndSync(heatProgress);
-            heat.setHoverInfoAndSync((Math.round(currentHeat) - 272) + "°C");
-
-            double dps = Math.abs(rad_to_degree(myMechanicalBlock.internalVelocity));
-            double rps = dps / 360;
-            double rpm = rps * 60;
-
-            this.rpm.setProgressAndSync(rpm / MAX_RPM);
-            this.RPMText.setTextAndSync("RPM: " + Math.round(rpm));
-
-            torqueText.setTextAndSync("T: " + torque);
-            this.torque.setProgressAndSync(Math.abs(torque) / maxConstantTorqueAllowedBeforeOverheat * 0.61);
-
-            this.efficiency.setProgressAndSync(efficiency);
-            this.efficiencyText.setTextAndSync("eff: " + Math.round(efficiency * 100) + "%");
-
-
-            int heatlvl = (int) Math.round(heatProgress * 10);
-            if (serverLastHeatlvlForVisualEffects != heatlvl) {
-                serverLastHeatlvlForVisualEffects = heatlvl;
-                CompoundTag heatlvlupdate = new CompoundTag();
-                heatlvlupdate.putInt("heatLvl", serverLastHeatlvlForVisualEffects);
-                PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, heatlvlupdate));
-            }
-            if (heatlvl > 10) {
-                level.destroyBlock(getBlockPos(), false);
-                level.explode(null, getBlockPos().getX(), getBlockPos().getY(), getBlockPos().getZ(), 2, true, Level.ExplosionInteraction.BLOCK);
-                level.setBlock(getBlockPos(), Blocks.FIRE.defaultBlockState(), 3);
-            }
-            int rpmlvl = (int) Math.round(rpm / MAX_RPM * 10);
-            if (serverLastRPMForVisualEffects != rpmlvl) {
-                serverLastRPMForVisualEffects = rpmlvl;
-                CompoundTag heatlvlupdate = new CompoundTag();
-                heatlvlupdate.putInt("rpmLvl", serverLastRPMForVisualEffects);
-                PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, heatlvlupdate));
-            }
-            //*/
-            if (rpmlvl > 10) {
-                level.destroyBlock(getBlockPos(), false);
-                level.explode(null, getBlockPos().getX(), getBlockPos().getY(), getBlockPos().getZ(), 2, true, Level.ExplosionInteraction.BLOCK);
-                level.setBlock(getBlockPos(), Blocks.FIRE.defaultBlockState(), 3);
-            }
-
-            if(rfPerTick >= 20){
-                decreasePower.setTextAndSync("-10");
-            }else{
-                decreasePower.setTextAndSync("-1");
-            }
-            if(rfPerTick >= 10){
-                increasePower.setTextAndSync("+10");
-            }else{
-                increasePower.setTextAndSync("+1");
-            }
+        if (level.hasNeighborSignal(getBlockPos())) {
+            runMotor();
+        } else {
+            runGenerator();
+            pushEnergyToNeighbors();
         }
 
+        updateTemperature();
+        if (explodeIfOverLimit()) return;
 
-        if (level.isClientSide) {
-            int particleNum = Math.max(clientHeatlvlForVisualEffects - 7, 0);
-            for (int i = 0; i < particleNum; i++) {
-                double x = level.random.nextDouble() - 0.5;
-                double y = level.random.nextDouble() - 0.5;
-                double z = level.random.nextDouble() - 0.5;
-                level.addParticle(new DustParticleOptions(new Vector3f(0.2f, 0.2f, 0.2f), 1f), getBlockPos().getCenter().x + x, getBlockPos().getCenter().y + 0.5 + y, getBlockPos().getCenter().z + z, x, y, z);
-            }
-            if (clientRPMForVisualEffects > 5) {
-                if ((level.getGameTime() % 5) == 0) {
-                    double relativeSpeed = Math.abs(rad_to_degree(myMechanicalBlock.internalVelocity)) / 6 / MAX_RPM;
-                    level.playSound(ClientUtils.getLocalPlayer(), getBlockPos(), SOUND_MOTOR.get(),
-                            SoundSource.BLOCKS, 1f * (float) (Math.max(0, relativeSpeed - 0.5)), (float) (relativeSpeed - 0.5) * 4f);  //
-                }
+        if(!guiHandler.playersTrackingGui.isEmpty())
+            updateGui();
+
+        syncVisualsIfChanged();
+    }
+
+    void runMotor() {
+        int consumed = Math.min(energyStorage.getEnergyStored(), rfPerTick);
+        if (consumed <= 0) return; // no power: spin freely
+
+        double facing = getBlockState().getValue(BlockMotor.FACING).getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : -1;
+        double pushDirection = facing * directionMultiplier;
+        // positive: shaft already turns the way we push
+        double speed = myMechanicalBlock.internalVelocity * pushDirection;
+        double multiplier = Config.INSTANCE.motor_rf_multiplier;
+
+        double baseTorque = Math.max(0, Fmax_from_p_and_k(consumed, K) - K * speed);
+        double torque = baseTorque * multiplier;
+
+        currentForceProduced = torque * pushDirection;
+        energyStorage.setEnergy(energyStorage.getEnergyStored() - consumed);
+
+        displayTorque = torque;
+        heatingTorque = baseTorque;
+
+        // useful shaft power (after friction) / electrical power
+        double input = consumed * multiplier;
+        if (input > 0) {
+            currentEfficiency = Math.max(0, torque - MOTOR_BASE_FRICTION) * Math.max(0, speed) / input;
+        }
+    }
+
+    void runGenerator() {
+        double speed = Math.abs(myMechanicalBlock.internalVelocity);
+        double fullBrake = K * speed;
+        double availableRf = fullBrake * speed / Config.INSTANCE.motor_rf_multiplier;
+        if (!(availableRf > 0) || Double.isInfinite(availableRf)) return;
+
+        int freeCapacity = energyStorage.getMaxEnergyStored() - energyStorage.getEnergyStored();
+        double exactRf = Math.min(availableRf + rfRemainder, freeCapacity);
+        generatedRfPerTick = (int) exactRf;
+        rfRemainder = exactRf - generatedRfPerTick;
+        energyStorage.setEnergy(energyStorage.getEnergyStored() + generatedRfPerTick);
+
+        // only brake as much as the buffer can take
+        double brake = fullBrake * Math.min(1, freeCapacity / availableRf);
+        if (brake <= 0) return;
+
+        currentResistance += brake;
+        displayTorque = -brake;
+        heatingTorque = brake / Config.INSTANCE.motor_rf_multiplier; // same scaling as the motor
+        // electrical power / shaft power taken (brake + friction)
+        currentEfficiency = brake / (brake + MOTOR_BASE_FRICTION);
+    }
+
+    void pushEnergyToNeighbors() {
+        for (Direction direction : Direction.allShuffled(level.random)) {
+            if (energyStorage.getEnergyStored() <= 0) return;
+            IEnergyStorage neighbor = level.getCapability(Capabilities.EnergyStorage.BLOCK, getBlockPos().relative(direction), direction.getOpposite());
+            if (neighbor != null) {
+                energyStorage.extractEnergy(neighbor.receiveEnergy(energyStorage.getEnergyStored(), false), false);
             }
         }
     }
 
+    // ------------------------------------------------------------------ heat and limits
+
+    void updateTemperature() {
+        double heating = Math.pow(heatingTorque / K, 2) * WIRE_RESISTANCE_FOR_HEAT_GENERATION;
+        double cooling = (Math.pow(currentHeat, 4) - Math.pow(AMBIENT_HEAT, 4)) * SB_CONSTANT * AREA_FOR_HEAT_RADIATION;
+        cooling = Math.clamp(cooling, -1000000, 1000000);
+        currentHeat += (heating - cooling) / TPS / THERMAL_INERTIA;
+    }
+
+    /** 0 = 0 °C, 1 = explosion */
+    double heatFraction() {
+        return (currentHeat - KELVIN_OFFSET) / (MAX_HEAT - KELVIN_OFFSET);
+    }
+
+    double currentRpm() {
+        return Math.abs(rad_to_degree(myMechanicalBlock.internalVelocity)) / 360 * 60;
+    }
+
+    int heatLevel() {
+        return (int) Math.round(heatFraction() * 10);
+    }
+
+    boolean explodeIfOverLimit() {
+        if (heatFraction() <= 1 && currentRpm() <= MAX_RPM) return false;
+
+        BlockPos pos = getBlockPos();
+        level.destroyBlock(pos, false);
+        level.explode(null, pos.getX(), pos.getY(), pos.getZ(), 2, true, Level.ExplosionInteraction.BLOCK);
+        level.setBlock(pos, Blocks.FIRE.defaultBlockState(), 3);
+        return true;
+    }
+
+    // ------------------------------------------------------------------ GUI updates
+
+    void updateGui() {
+        heatBar.setProgressAndSync(heatFraction());
+        heatBar.setHoverInfoAndSync(Math.round(currentHeat - KELVIN_OFFSET) + "°C");
+
+        double rpm = currentRpm();
+        rpmGauge.setProgressAndSync(rpm / MAX_RPM);
+        rpmText.setTextAndSync("RPM: " + Math.round(rpm));
+
+        torqueText.setTextAndSync("T: " + Math.round(displayTorque));
+        torqueGauge.setProgressAndSync(Math.abs(heatingTorque) / maxContinuousTorque * 0.61);
+
+        efficiencyGauge.setProgressAndSync(currentEfficiency);
+        efficiencyText.setTextAndSync("eff: " + Math.round(currentEfficiency * 100) + "%");
+
+        generationText.setTextAndSync("Gen: " + generatedRfPerTick + " RF/t");
+    }
+
+    void refreshControls() {
+        powerText.setTextAndSync(rfPerTick + " RF/t");
+        decreasePower.setTextAndSync(rfPerTick >= 20 ? "-10" : "-1");
+        increasePower.setTextAndSync(rfPerTick >= 10 ? "+10" : "+1");
+        invertRotation.setTextAndSync(directionMultiplier > 0 ? "+" : "-");
+    }
+
+    // ------------------------------------------------------------------ client visuals
+
+    void tickClient() {
+        BlockPos pos = getBlockPos();
+
+        for (int i = 0; i < clientHeatLevel - 7; i++) {
+            double x = level.random.nextDouble() - 0.5;
+            double y = level.random.nextDouble() - 0.5;
+            double z = level.random.nextDouble() - 0.5;
+            level.addParticle(new DustParticleOptions(new Vector3f(0.2f, 0.2f, 0.2f), 1f),
+                    pos.getCenter().x + x, pos.getCenter().y + 0.5 + y, pos.getCenter().z + z, x, y, z);
+        }
+
+        // the client knows the shaft speed itself, no sync needed
+        double relativeSpeed = currentRpm() / MAX_RPM;
+        if (relativeSpeed > 0.5 && level.getGameTime() % 5 == 0) {
+            level.playSound(ClientUtils.getLocalPlayer(), pos, SOUND_MOTOR.get(), SoundSource.BLOCKS,
+                    (float) (relativeSpeed - 0.5) * 2, (float) (relativeSpeed - 0.5) * 5f);
+        }
+    }
+
+    // ------------------------------------------------------------------ networking
+
+    CompoundTag writeVisuals(CompoundTag tag) {
+        tag.putInt("heatLvl", heatLevel());
+        return tag;
+    }
+
+    void readVisuals(CompoundTag tag) {
+        if (tag.contains("heatLvl")) clientHeatLevel = tag.getInt("heatLvl");
+    }
+
+    void syncVisualsIfChanged() {
+        int heat = heatLevel();
+        if (heat == sentHeatLevel) return;
+
+        sentHeatLevel = heat;
+        PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, writeVisuals(new CompoundTag())));
+    }
 
     @Override
     public void readClient(CompoundTag tag) {
-        //System.out.println("readClient:"+tag);
         myMechanicalBlock.mechanicalReadClient(tag);
         guiHandler.readClient(tag);
-        if(tag.contains("heatLvl")){
-            clientHeatlvlForVisualEffects = tag.getInt("heatLvl");
-        }
-        if(tag.contains("rpmLvl")){
-            clientRPMForVisualEffects = tag.getInt("rpmLvl");
-        }
+        readVisuals(tag);
     }
 
     @Override
     public void readServer(CompoundTag tag, ServerPlayer p) {
-        //System.out.println("readServer:"+tag);
         myMechanicalBlock.mechanicalReadServer(tag, p);
         guiHandler.readServer(tag);
+        if (tag.contains("client_onLoad"))
+            PacketDistributor.sendToPlayer(p, PacketBlockEntity.getBlockEntityPacket(this, writeVisuals(new CompoundTag())));
 
         if (tag.contains("guiButtonClick")) {
             int id = tag.getInt("guiButtonClick");
-            if (id == 7) {
-                if(rfPerTick >= 10)
-                    rfPerTick += 10;
-                else
-                    rfPerTick += 1;
-            }
-            if (id == 8) {
-                if(rfPerTick >= 20)
-                    rfPerTick -= 10;
-                else
-                    rfPerTick -= 1;
-            }
+            if (id == 7) rfPerTick += rfPerTick >= 10 ? 10 : 1;
+            if (id == 8) rfPerTick -= rfPerTick >= 20 ? 10 : 1;
+            if (id == 11) directionMultiplier = -directionMultiplier;
             rfPerTick = Math.max(1, rfPerTick);
-            this.currentPowerText.setTextAndSync(rfPerTick + " RF/tick");
-
-            if(id == 11){
-                directionMultiplier =directionMultiplier > 0 ? -1:1;
-                invertRotation.setTextAndSync(directionMultiplier > 0 ? "+":"-");
-            }
+            refreshControls();
+            setChanged();
         }
     }
+
+    // ------------------------------------------------------------------ saving
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         myMechanicalBlock.mechanicalLoadAdditional(tag, registries);
-        directionMultiplier = tag.getInt("direction");
-        invertRotation.setTextAndSync(directionMultiplier > 0 ? "+":"-");
-        rfPerTick = tag.getInt("rfpt");
-        currentPowerText.setTextAndSync(rfPerTick + " RF/tick");
+        if (tag.contains("direction")) directionMultiplier = tag.getInt("direction");
+        if (tag.contains("rfpt")) rfPerTick = tag.getInt("rfpt");
+        if (tag.contains("heat")) currentHeat = tag.getDouble("heat");
+        if (tag.contains("energy")) energyStorage.setEnergy(tag.getInt("energy"));
+        refreshControls();
     }
 
     @Override
@@ -408,50 +484,33 @@ public class EntityMotor extends BlockEntity implements IMechanicalBlockProvider
         myMechanicalBlock.mechanicalSaveAdditional(tag, registries);
         tag.putInt("direction", directionMultiplier);
         tag.putInt("rfpt", rfPerTick);
+        tag.putDouble("heat", currentHeat);
+        tag.putInt("energy", energyStorage.getEnergyStored());
+    }
 
+    // ------------------------------------------------------------------ helpers and interfaces
+
+    /**
+     * Stall torque for which the peak of (Fmax - k*v) * v equals the power p.
+     *
+     * @param p power
+     * @param k torque/speed slope
+     * @return Fmax
+     */
+    public static double Fmax_from_p_and_k(double p, double k) {
+        return Math.sqrt(4 * p * k);
+    }
+
+    @Override
+    public BlockEntity getBlockEntity() {
+        return this;
     }
 
     @Override
     public AbstractMechanicalBlock getMechanicalBlock(Direction side) {
-        BlockState myState = getBlockState();
-        if (myState.getBlock() instanceof BlockMotor) {
-            if (side == myState.getValue(BlockMotor.FACING))
-                return myMechanicalBlock;
+        if (side == getBlockState().getValue(BlockMotor.FACING)) {
+            return myMechanicalBlock;
         }
         return null;
-    }
-
-    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
-        ((EntityMotor) t).tick();
-    }
-
-    @Override
-    public int receiveEnergy(int i, boolean b) {
-        return energyStorage.receiveEnergy(i, b);
-    }
-
-    @Override
-    public int extractEnergy(int i, boolean b) {
-        return energyStorage.extractEnergy(i, b);
-    }
-
-    @Override
-    public int getEnergyStored() {
-        return energyStorage.getEnergyStored();
-    }
-
-    @Override
-    public int getMaxEnergyStored() {
-        return energyStorage.getMaxEnergyStored();
-    }
-
-    @Override
-    public boolean canExtract() {
-        return energyStorage.canExtract();
-    }
-
-    @Override
-    public boolean canReceive() {
-        return energyStorage.canReceive();
     }
 }

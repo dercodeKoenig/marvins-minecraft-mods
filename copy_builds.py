@@ -6,15 +6,19 @@ from pathlib import Path
 MOD_FOLDERS = [
     "ARLib",
     "advRocketry",
-    "aos_basic_fluid",
     "aos_core",
     "aos_workshop_expansion",
     "aw_generators",
+    "aos_fluid_pump",
+    "aos_quarry",
+    "aos_steam_engine",
     "aw_vehicles",
     "better_pipes",
-    "finite_water"
+    "finite_water",
+    "better_research_station",
+
 ]
-TARGET_DIR = Path("./build")
+TARGET_DIR = Path("./libs")
 
 def clean_and_copy():
     # Ensure the root destination exists
@@ -37,15 +41,15 @@ def clean_and_copy():
             print(f"[!] No jars found in {mod}")
             continue
 
-        # 2. Delete all but the 2 most recent files in the source folder
-        if len(jars) > 2:
-            files_to_delete = jars[:-2]  # Everything except the last two
+        # 2. Delete all but the most recent
+        if len(jars) > 1:
+            files_to_delete = jars[:-1]  # Everything except the last
             for old_jar in files_to_delete:
                 print(f"    [Deleting old] {old_jar.name}")
                 old_jar.unlink()
             
             # Refresh the list after deletion for the copy step
-            jars = jars[-2:]
+            jars = jars[-1:]
 
         # 3. Copy the remaining (most recent) jars to the root build folder
         for jar in jars:

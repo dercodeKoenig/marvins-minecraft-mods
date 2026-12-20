@@ -1,8 +1,6 @@
 package AgeOfSteam.Blocks.Mechanics.TJunction;
 
-import AgeOfSteam.Core.AbstractMechanicalBlock;
-import AgeOfSteam.Items.Hammer.ItemHammer;
-import AgeOfSteam.Registry;
+import AgeOfSteam.Items.ItemHammer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -24,7 +22,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -39,7 +36,6 @@ public abstract class BlockTJunctionBase extends Block implements EntityBlock, I
 
     public static EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
     public static EnumProperty<Direction> FACING = BlockStateProperties.FACING;
-    ;
 
     public static Map<Direction, BooleanProperty> solidBlockConnections = new HashMap<>();
 
@@ -50,6 +46,8 @@ public abstract class BlockTJunctionBase extends Block implements EntityBlock, I
             solidBlockConnections.put(i, BooleanProperty.create("solid_conn_" + i.getName()));
         }
     }
+
+    VoxelShape shape = Shapes.create(1f / 16, 1f / 16, 1f / 16, 15f / 16, 15f / 16, 15f / 16);
 
     public BlockTJunctionBase() {
         super(Properties.of().noOcclusion().strength(1.0f));
@@ -75,7 +73,7 @@ public abstract class BlockTJunctionBase extends Block implements EntityBlock, I
     }
 
     @Override
-    public InteractionResult onHammer(ItemStack hammer, Level level, BlockPos pos,BlockState state, Player player, InteractionHand hand) {
+    public InteractionResult onHammer(ItemStack hammer, Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand) {
         BlockEntity tile = level.getBlockEntity(pos);
         if (tile instanceof EntityTJunctionBase tj) {
             if (player.isShiftKeyDown()) {
@@ -114,16 +112,12 @@ public abstract class BlockTJunctionBase extends Block implements EntityBlock, I
             Direction.Axis newAxis = Direction.Axis.X;
             Direction newFacing = placer.getDirection().getOpposite();
 
-            //if (Math.abs(lookVec.y) < 0.8) { // maybe later....
             if (Math.abs(lookVec.x) > Math.abs(lookVec.z)) {
                 newAxis = Direction.Axis.Z; // Dominant X-axis
             }
             if (Math.abs(lookVec.x) < Math.abs(lookVec.z)) {
                 newAxis = Direction.Axis.X; // Dominant Z-axis
             }
-            //}else{
-            //newAxis = Direction.Axis.Y;
-            //}
 
             state = state.setValue(AXIS, newAxis);
             state = state.setValue(FACING, newFacing);
@@ -133,10 +127,8 @@ public abstract class BlockTJunctionBase extends Block implements EntityBlock, I
         super.setPlacedBy(level, pos, state, placer, stack); // Call the super method for any additional behavior
     }
 
-
     @Override
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-
         if (neighborState.isSolidRender(level, neighborPos)) {
             state = state.setValue(solidBlockConnections.get(direction), true);
         } else {
@@ -150,10 +142,8 @@ public abstract class BlockTJunctionBase extends Block implements EntityBlock, I
         return EntityTJunctionBase::tick;
     }
 
-    VoxelShape notFullBlock = Shapes.create(0.01, 0.01, 0.01, 0.99, 0.99, 0.99);
-
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return notFullBlock;
+        return shape;
     }
 
     protected boolean isPathfindable(BlockState state, PathComputationType pathComputationType) {

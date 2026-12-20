@@ -1,5 +1,6 @@
 package AgeOfSteam.Blocks.Mechanics.FlyWheel;
 
+import AgeOfSteam.Blocks.Mechanics.Axle.EntityAxleBase;
 import AgeOfSteam.Config.Config;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -13,7 +14,7 @@ import java.util.List;
 import static AgeOfSteam.Registry.ENTITY_WOODEN_FLYWHEEL_LARGE;
 import static AgeOfSteam.Static.WOODEN_SOUNDS;
 
-public class EntityWoodenFlyWheelLarge extends EntityFlyWheelBase {
+public class EntityWoodenFlyWheelLarge extends EntityAxleBase {
 
     // used to store positions around me so that tick is faster
     List<BlockPos> positionsAroundMe = new ArrayList<>();

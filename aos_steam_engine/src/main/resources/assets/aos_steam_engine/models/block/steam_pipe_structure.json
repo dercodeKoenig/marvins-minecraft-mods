@@ -1,0 +1,6 @@
+{
+  "parent": "betterpipes:block/pipe_structure",
+  "textures": {
+    "pipe": "aos_steam_engine:block/steam_pipe_structure"
+  }
+}

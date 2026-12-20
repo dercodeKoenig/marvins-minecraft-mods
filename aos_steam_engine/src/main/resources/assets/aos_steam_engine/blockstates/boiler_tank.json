@@ -1,0 +1,274 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_w"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_s"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_sw"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_e"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_ew"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_es"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_esw"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_n"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_nw"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_ns"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_nsw"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_ne"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_new"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_nes"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_nesw"
+      }
+    },
+    {
+      "when": {
+        "valve_north": "input",
+        "north": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_valve_side_input"
+      }
+    },
+    {
+      "when": {
+        "valve_north": "output",
+        "north": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_valve_side_output"
+      }
+    },
+    {
+      "when": {
+        "valve_east": "input",
+        "east": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_valve_side_input",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "valve_east": "output",
+        "east": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_valve_side_output",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "valve_south": "input",
+        "south": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_valve_side_input",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "valve_south": "output",
+        "south": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_valve_side_output",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "valve_west": "input",
+        "west": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_valve_side_input",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "valve_west": "output",
+        "west": "false"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_valve_side_output",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "valve_up": "input"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_valve_top_input"
+      }
+    },
+    {
+      "when": {
+        "valve_up": "output"
+      },
+      "apply": {
+        "model": "aos_steam_engine:block/boiler_tank_valve_top_output"
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "inputItemId": "c:crops/sugar_cane",
+  "outputItem": {
+    "id": "minecraft:sugar",
+    "amount": 2
+  }
+}

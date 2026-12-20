@@ -1,7 +1,9 @@
 package AOSWorkshopExpansion.MillStone;
 
+import AOSWorkshopExpansion.Config;
 import ARLib.ARLibRegistry;
 import ARLib.gui.GuiHandlerBlockEntity;
+import ARLib.gui.modules.guiModuleButton;
 import ARLib.holoProjector.itemHoloProjector;
 import ARLib.multiblockCore.BlockMultiblockMaster;
 import ARLib.multiblockCore.EntityMultiblockMaster;
@@ -51,54 +53,41 @@ import java.util.*;
 
 import static AOSWorkshopExpansion.Registry.ENTITY_MILLSTONE;
 import static AOSWorkshopExpansion.Registry.MILLSTONE;
+import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.*;
 import static AgeOfSteam.Registry.WOODEN_AXLE;
 
 public class EntityMillStone extends EntityMultiblockMaster implements IMechanicalBlockProvider {
 
+
+    // "c" is ALWAYS used for the controller/master block.
+    public static Object[][][] structure = {
+            {{'S', 'A', 'S'}, {'S', 'c', 'S'}, {'S', 'A', 'S'}}
+    };
+    public static boolean[][][] hideBlocks = {
+            {{true, false, true}, {true, true, true}, {true, false, true}}
+    };
+    public static HashMap<Character, List<Block>> charMapping = new HashMap<>();
+
+    static {
+        List<Block> c = new ArrayList<>();
+        c.add(MILLSTONE.get());
+        charMapping.put('c', c);
+
+        List<Block> A = new ArrayList<>();
+        A.add(WOODEN_AXLE.get());
+        charMapping.put('A', A);
+
+        List<Block> S = new ArrayList<>();
+        S.add(Blocks.STONE_SLAB);
+        charMapping.put('S', S);
+    }
 
     public VertexBuffer vertexBufferPlate;
     public MeshData meshPlate;
     public VertexBuffer vertexBufferStone;
     public MeshData meshStone;
     public VertexBuffer vertexBufferAxle;
-    public MeshData meshAxle;
-    public int lastLight;
-
-    public GuiHandlerBlockEntity guiHandler;
-
-    // aw npc compat
-    public static Set<BlockIdentifier> knownBlockEntities = new HashSet<>();
-    public HashMap<Entity, Integer> workersWorkingHereWithTimeout = new HashMap<>();
-
-
-    AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
-        @Override
-        public double getMaxStress() {
-            return 900;
-        }
-
-        @Override
-        public double getInertia(Direction direction) {
-            return 1000;
-        }
-
-        @Override
-        public double getTorqueResistance(Direction direction) {
-            return MillStoneConfig.INSTANCE.resistance;
-        }
-
-        @Override
-        public double getTorqueProduced(Direction direction) {
-            return 0;
-        }
-
-        @Override
-        public double getRotationMultiplierToInside(@Nullable Direction direction) {
-            return 1;
-        }
-    };
-
-    public ItemStackHandler inventory = new ItemStackHandler(18) {
+    public MeshData meshAxle;    public ItemStackHandler inventory = new ItemStackHandler(18) {
         @Override
         public int getSlotLimit(int slot) {
             return 1;
@@ -112,13 +101,41 @@ public class EntityMillStone extends EntityMultiblockMaster implements IMechanic
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            for (MillStoneConfig.MillStoneRecipe i : MillStoneConfig.INSTANCE.recipes) {
-                if (ItemUtils.matches(i.inputItem.id, stack) || ItemUtils.matches(i.outputItem.id, stack))
+            for (MillstoneRecipeManager.MillstoneRecipe i : MillstoneRecipeManager.INSTANCE.recipes) {
+                if (ItemUtils.matches(i.inputItemId, stack) || ItemUtils.matches(i.outputItem.id, stack))
                     return true;
             }
             return false;
         }
 
+    };
+    public int lastLight;
+    public GuiHandlerBlockEntity guiHandler;
+    AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
+        @Override
+        public double getMaxStress() {
+            return Config.INSTANCE.Millstone_Max_Stress;
+        }
+
+        @Override
+        public double getInertia(Direction direction) {
+            return Config.INSTANCE.Millstone_Inertia;
+        }
+
+        @Override
+        public double getTorqueResistance(Direction direction) {
+            return Config.INSTANCE.Millstone_Resistance;
+        }
+
+        @Override
+        public double getTorqueProduced(Direction direction) {
+            return 0;
+        }
+
+        @Override
+        public double getRotationMultiplierToInside(@Nullable Direction direction) {
+            return 1;
+        }
     };
 
     public EntityMillStone(BlockPos pos, BlockState blockState) {
@@ -155,59 +172,24 @@ public class EntityMillStone extends EntityMultiblockMaster implements IMechanic
                 );
             }
         }
+
+        guiModuleButton takeAllButton = new guiModuleButton(99,"\\/",guiHandler, 60,50,60,16,BTN_BLACK, BTN_W, BTN_H);
+        takeAllButton.color = 0xffffffff;
+        guiHandler.modules.add(takeAllButton);
+    }
+
+    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
+        ((EntityMillStone) t).tick();
     }
 
     @Override
     public void onLoad() {
         if (level.isClientSide) {
             CompoundTag i = new CompoundTag();
-            i.put("ping", new CompoundTag());
+            i.put("client_onLoad", new CompoundTag());
             PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(this, i));
         }
-
-        if (!level.isClientSide) {
-            knownBlockEntities.add(new BlockIdentifier(level, getBlockPos()));
-        }
         super.onLoad();
-    }
-
-    @Override
-    public void setRemoved() {
-        if (!level.isClientSide) {
-            knownBlockEntities.remove(new BlockIdentifier(level, getBlockPos()));
-        }
-        super.setRemoved();
-    }
-
-    public void placeStructurePreview() {
-        Direction facing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
-        CompoundTag info = new CompoundTag();
-        info.putString("dimension", DimensionUtils.getLevelId(level));
-        info.putString("selectedMachine", "MillStone");
-        info.putInt("y", 0);
-        BlockPos offset = new BlockPos(0, 0, 0).relative(facing).relative(facing.getClockWise());
-        info.putInt("posX", getBlockPos().getX() + offset.getX());
-        info.putInt("posY", getBlockPos().getY());
-        info.putInt("posZ", getBlockPos().getZ() + offset.getZ());
-        info.putInt("stepX", facing.getStepX());
-        info.putInt("stepZ", facing.getStepZ());
-        ((itemHoloProjector) ARLibRegistry.ITEM_HOLOPROJECTOR.get()).placeLayer(info);
-    }
-
-    public void sendUpdateTag(@Nullable ServerPlayer target) {
-        if (target == null) {
-            if (level instanceof ServerLevel l) {
-                PacketDistributor.sendToPlayersTrackingChunk(l, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
-            }
-        } else {
-            PacketDistributor.sendToPlayer(target, PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
-        }
-    }
-
-    public CompoundTag getUpdateTag() {
-        CompoundTag info = new CompoundTag();
-        info.put("inventory", inventory.serializeNBT(level.registryAccess()));
-        return info;
     }
 
     @Override
@@ -227,6 +209,11 @@ public class EntityMillStone extends EntityMultiblockMaster implements IMechanic
         myMechanicalBlock.mechanicalOnload();
     }
 
+    @Override
+    public boolean shouldHideBlock(int y, int z, int x, BlockState stateInWorld) {
+        return stateInWorld.getBlock() != WOODEN_AXLE.get();
+    }
+
     public void popInventory() {
         ItemStack stack;
         for (int i = 0; i < 18; i++) {
@@ -236,6 +223,21 @@ public class EntityMillStone extends EntityMultiblockMaster implements IMechanic
         }
         setChanged();
         sendUpdateTag(null);
+    }
+
+    public void placeStructurePreview() {
+        Direction facing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+        CompoundTag info = new CompoundTag();
+        info.putString("dimension", DimensionUtils.getLevelId(level));
+        info.putString("selectedMachine", "MillStone");
+        info.putInt("y", 0);
+        BlockPos offset = new BlockPos(0, 0, 0).relative(facing).relative(facing.getClockWise());
+        info.putInt("posX", getBlockPos().getX() + offset.getX());
+        info.putInt("posY", getBlockPos().getY());
+        info.putInt("posZ", getBlockPos().getZ() + offset.getZ());
+        info.putInt("stepX", facing.getStepX());
+        info.putInt("stepZ", facing.getStepZ());
+        ((itemHoloProjector) ARLibRegistry.ITEM_HOLOPROJECTOR.get()).placeLayer(info);
     }
 
     public void tick() {
@@ -264,8 +266,8 @@ public class EntityMillStone extends EntityMultiblockMaster implements IMechanic
                     if (Math.abs(slotRotation - lastSlotRotation) > Math.abs(Static.rad_to_degree(myMechanicalBlock.internalVelocity) / Static.TPS) * 2) {
                         ItemStack stackInSlot = inventory.getStackInSlot(i);
                         if (!stackInSlot.isEmpty()) {
-                            for (MillStoneConfig.MillStoneRecipe r : MillStoneConfig.INSTANCE.recipes) {
-                                if (ItemUtils.matches(r.inputItem.id, stackInSlot)) {
+                            for (MillstoneRecipeManager.MillstoneRecipe r : MillstoneRecipeManager.INSTANCE.recipes) {
+                                if (ItemUtils.matches(r.inputItemId, stackInSlot)) {
                                     float rf = level.random.nextFloat();
                                     if (rf <= 1f / r.timeRequired) {
                                         ItemStack output = ItemUtils.getItemStackFromIdOrTag(r.outputItem.id, r.outputItem.amount * stackInSlot.getCount(), level.registryAccess());
@@ -297,50 +299,68 @@ public class EntityMillStone extends EntityMultiblockMaster implements IMechanic
             level.playSound(null, getBlockPos(), randomEvent,
                     SoundSource.BLOCKS, 0.02f * (float) ((Math.abs(myMechanicalBlock.internalVelocity))), 0.1f * (float) (Math.abs(myMechanicalBlock.internalVelocity)));  //
         }
+    }
 
-        if (!level.isClientSide) {
-            // timeout workers
-            for (Entity e : workersWorkingHereWithTimeout.keySet()) {
-                int ticks = workersWorkingHereWithTimeout.get(e);
-                workersWorkingHereWithTimeout.put(e, ticks + 1);
-                if (ticks > 100) {
-                    workersWorkingHereWithTimeout.remove(e);
-                    break;
-                }
-            }
+    public void sendUpdateTag(@Nullable ServerPlayer target) {
+        if (target == null) {
+            PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
+        } else {
+            PacketDistributor.sendToPlayer(target, PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
         }
     }
 
-    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
-        ((EntityMillStone) t).tick();
+    public void readUpdateTag(CompoundTag tag) {
+        if (tag.contains("inventory")) {
+            inventory.deserializeNBT(level.registryAccess(), tag.getCompound("inventory"));
+        }
     }
 
-    // "c" is ALWAYS used for the controller/master block.
-    public static Object[][][] structure = {
-            {{'S', 'A', 'S'}, {'S', 'c', 'S'}, {'S', 'A', 'S'}}
-    };
-    public static boolean[][][] hideBlocks = {
-            {{true, false, true}, {true, true, true}, {true, false, true}}
-    };
-
-    public static HashMap<Character, List<Block>> charMapping = new HashMap<>();
-
-    static {
-        List<Block> c = new ArrayList<>();
-        c.add(MILLSTONE.get());
-        charMapping.put('c', c);
-
-        List<Block> A = new ArrayList<>();
-        A.add(WOODEN_AXLE.get());
-        charMapping.put('A', A);
-
-        List<Block> S = new ArrayList<>();
-        S.add(Blocks.STONE_SLAB);
-        charMapping.put('S', S);
+    public CompoundTag getUpdateTag() {
+        CompoundTag info = new CompoundTag();
+        info.put("inventory", inventory.serializeNBT(level.registryAccess()));
+        return info;
     }
 
-    public boolean[][][] hideBlocks() {
-        return hideBlocks;
+    @Override
+    public void readClient(CompoundTag tag) {
+        myMechanicalBlock.mechanicalReadClient(tag);
+        guiHandler.readClient(tag);
+        readUpdateTag(tag);
+        super.readClient(tag);
+    }
+
+    @Override
+    public void readServer(CompoundTag tag, ServerPlayer p) {
+        myMechanicalBlock.mechanicalReadServer(tag, p);
+        guiHandler.readServer(tag);
+        if (tag.contains("client_onLoad"))
+            sendUpdateTag(p);
+        if(tag.contains("guiButtonClick")){
+            if(tag.getInt("guiButtonClick") == 99){
+                // take all
+                for (int i = 0; i < inventory.getSlots(); i++) {
+                    ItemStack stack = inventory.getStackInSlot(i);
+                    p.getInventory().placeItemBackInInventory(stack.copy());
+                    inventory.setStackInSlot(i, ItemStack.EMPTY);
+                    setChanged();
+                }
+            }
+        }
+        super.readServer(tag, p);
+    }
+
+    @Override
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        myMechanicalBlock.mechanicalLoadAdditional(tag, registries);
+        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+    }
+
+    @Override
+    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        myMechanicalBlock.mechanicalSaveAdditional(tag, registries);
+        tag.put("inventory", inventory.serializeNBT(registries));
     }
 
     @Override
@@ -364,39 +384,5 @@ public class EntityMillStone extends EntityMultiblockMaster implements IMechanic
     @Override
     public BlockEntity getBlockEntity() {
         return this;
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        myMechanicalBlock.mechanicalLoadAdditional(tag, registries);
-        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
-    }
-
-    @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        myMechanicalBlock.mechanicalSaveAdditional(tag, registries);
-        tag.put("inventory", inventory.serializeNBT(registries));
-    }
-
-    @Override
-    public void readClient(CompoundTag tag) {
-        myMechanicalBlock.mechanicalReadClient(tag);
-        guiHandler.readClient(tag);
-        if (tag.contains("inventory")) {
-            inventory.deserializeNBT(level.registryAccess(), tag.getCompound("inventory"));
-        }
-        super.readClient(tag);
-    }
-
-    @Override
-    public void readServer(CompoundTag tag, ServerPlayer p) {
-        myMechanicalBlock.mechanicalReadServer(tag, p);
-        guiHandler.readServer(tag);
-        if (tag.contains("ping")) {
-            sendUpdateTag(p);
-        }
-        super.readServer(tag, p);
     }
 }
