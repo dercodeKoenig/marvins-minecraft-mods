@@ -2,13 +2,13 @@
   "requiredMesh": "aos_workshop_expansion:iron_mesh",
   "inputItemId": "minecraft:sand",
   "outputItems": [
-    { "id": "minecraft:sugar_cane", "amount": 2, "p": 0.08 },
-    { "id": "minecraft:cactus", "amount": 2, "p": 0.07 },
-    { "id": "minecraft:bone", "amount": 2, "p": 0.04 },
-    { "id": "minecraft:redstone", "amount": 3, "p": 0.05 },
-    { "id": "minecraft:glowstone_dust", "amount": 2, "p": 0.03 },
-    { "id": "minecraft:gold_nugget", "amount": 3, "p": 0.06 },
-    { "id": "minecraft:prismarine_shard", "amount": 1, "p": 0.015 }
+    { "id": "minecraft:sugar_cane", "amount": 2, "p": 0.06 },
+    { "id": "minecraft:cactus", "amount": 2, "p": 0.06 },
+    { "id": "minecraft:bone", "amount": 2, "p": 0.02 },
+    { "id": "minecraft:redstone", "amount": 3, "p": 0.025 },
+    { "id": "minecraft:glowstone_dust", "amount": 2, "p": 0.015 },
+    { "id": "minecraft:gold_nugget", "amount": 3, "p": 0.03 },
+    { "id": "minecraft:prismarine_shard", "amount": 1, "p": 0.005 }
   ],
   "timeRequired": 2.5,
   "additionalResistance": 20.0

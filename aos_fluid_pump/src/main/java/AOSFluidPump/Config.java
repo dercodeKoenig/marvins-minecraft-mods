@@ -16,7 +16,7 @@ public class Config {
     public int maxRadius = 96;
     public int scanPerTick = 1000;
     public int tankCapacity = 10000;
-    public double resistance = 100;
+    public double resistance = 80;
 
     public static Config loadConfig() {
         String filename = "mechanical_pump.json";
