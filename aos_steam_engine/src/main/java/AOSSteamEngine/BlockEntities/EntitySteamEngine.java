@@ -4,6 +4,7 @@ import AOSSteamEngine.Config;
 import AOSSteamEngine.Utils;
 import ARLib.ARLibRegistry;
 import ARLib.gui.GuiHandlerBlockEntity;
+import ARLib.gui.modules.guiModuleButton;
 import ARLib.gui.modules.guiModuleFluidTankDisplay;
 import ARLib.gui.modules.guiModuleRotationalProgress;
 import ARLib.gui.modules.guiModuleRotationalProgressRotated90;
@@ -45,6 +46,8 @@ import javax.annotation.Nullable;
 import java.util.*;
 
 import static AOSSteamEngine.Registry.*;
+import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.BTN_H;
+import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.BTN_W;
 import static AgeOfSteam.Registry.CASING_SLAB;
 
 public class EntitySteamEngine extends EntityMultiblockMaster implements IMechanicalBlockProvider, INetworkTagReceiver {
@@ -104,6 +107,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
     };
     GuiHandlerBlockEntity guiHandler = new GuiHandlerBlockEntity(this);
     guiModuleRotationalProgress torqueBar;
+    guiModuleButton valveButton;
     double currentForce = 0;
     public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
         @Override
@@ -143,6 +147,8 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
     int lastSentSteamLevel; // 0 - 10
     int steamLevelSteps = 50;
     double lastRotation;
+    /** the valve button state: when closed the engine refuses steam and its input tank is fully drained */
+    public boolean valveOpen = true;
 
 
     public EntitySteamEngine(BlockPos pos, BlockState blockState) {
@@ -156,6 +162,8 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
         );
         torqueBar = new guiModuleRotationalProgressRotated90(2, guiHandler, 60, 60);
         guiHandler.modules.add(torqueBar);
+        valveButton = new guiModuleButton(3, "Valve", guiHandler, 18, 70, 64, 16, guiModuleButton.BuiltinButtons.BTN_BLACK, 0, 0);
+        guiHandler.modules.add(valveButton);
     }
 
     @Override
@@ -197,9 +205,17 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
     }
 
     public IFluidHandler getFluidHandler(Direction face) {
-        if (face == Direction.UP && getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED))
+        if (face == Direction.UP && getBlockState().getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED) && valveOpen)
             return inputTank;
         return null;
+    }
+
+    public void setValveOpen(boolean open) {
+        this.valveOpen = open;
+        if (!open) {
+            inputTank.setFluid(FluidStack.EMPTY);
+        }
+        setChanged();
     }
 
     public void equalizePressure(FluidTank target) {
@@ -315,13 +331,17 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
                 lastSentSteamLevel = steamLevel;
                 PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
             }
+
+            if(!guiHandler.playersTrackingGui.isEmpty()){
+                valveButton.setBackgroundAndSync(valveOpen ? guiModuleButton.BuiltinButtons.BTN_GREEN : guiModuleButton.BuiltinButtons.BTN_RED, BTN_W, BTN_H);
+            }
         }
     }
 
     @Override
     public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (player instanceof ServerPlayer serverPlayer)
-            guiHandler.signalOpenGui(serverPlayer, 100, 70, true);
+            guiHandler.signalOpenGui(serverPlayer, 100, 90, true);
         return InteractionResult.SUCCESS;
     }
 
@@ -340,6 +360,9 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
     public void readServer(CompoundTag compoundTag, ServerPlayer serverPlayer) {
         super.readServer(compoundTag, serverPlayer);
         myMechanicalBlock.mechanicalReadServer(compoundTag, serverPlayer);
+        if (compoundTag.contains("guiButtonClick") && compoundTag.getInt("guiButtonClick") == 3) {
+            setValveOpen(!valveOpen);
+        }
         guiHandler.readServer(compoundTag);
         if (compoundTag.contains("client_onLoad"))
             PacketDistributor.sendToPlayer(serverPlayer, PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
@@ -356,12 +379,14 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        tag.putBoolean("valveOpen", valveOpen);
         myMechanicalBlock.mechanicalSaveAdditional(tag, registries);
     }
 
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        valveOpen = !tag.contains("valveOpen") || tag.getBoolean("valveOpen");
         myMechanicalBlock.mechanicalLoadAdditional(tag, registries);
     }
 
