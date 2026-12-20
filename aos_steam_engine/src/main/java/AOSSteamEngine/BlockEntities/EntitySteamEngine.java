@@ -122,7 +122,7 @@ public class EntitySteamEngine extends EntityMultiblockMaster implements IMechan
 
         @Override
         public double getTorqueResistance(Direction direction) {
-            return 50;
+            return 30;
         }
 
         @Override
