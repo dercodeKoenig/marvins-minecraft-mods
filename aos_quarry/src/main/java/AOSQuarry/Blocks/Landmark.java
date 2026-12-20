@@ -44,12 +44,9 @@ public class Landmark extends Block implements EntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        // store the activation game time in the block entity; the client side renderer
-        // (AOSQuarry.render.RenderLandmark) shows alignment beams for a fixed duration
         if (level.getBlockEntity(pos) instanceof EntityLandmark landmark) {
             landmark.activateBeams();
         }
-        // SUCCESS so that a right click is consumed and does not also place a block
         return InteractionResult.SUCCESS;
     }
 }
