@@ -1,5 +1,6 @@
 package AOSSteamEngine.BlockEntities;
 
+import AOSSteamEngine.Blocks.BoilerTank;
 import AOSSteamEngine.Blocks.FluidFirebox;
 import AOSSteamEngine.Config;
 import AOSSteamEngine.FluidFireboxFuelRecipeManager;
@@ -26,27 +27,22 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import static AOSSteamEngine.Registry.ENTITY_FLUID_FIREBOX;
 
 public class EntityFluidFirebox extends EntityBoilerPartBase implements INetworkTagReceiver {
-
-    GuiHandlerBlockEntity guiHandler = new GuiHandlerBlockEntity(this);
-    guiModuleVerticalProgressBar heatBar;
-
-    // only accepts fluids that have a fluid firebox fuel recipe (matched by tag or id via ItemUtils.matches)
+    
     public FluidTank fuelTank = new FluidTank(Config.INSTANCE.Liquid_Firebox_Capacity, EntityFluidFirebox::isFuel) {
         @Override
         public void onContentsChanged() {
             setChanged();
         }
     };
-
-    // slot 0: fluid container input (drained into the tank), slot 1: output (resulting container)
     public ItemStackHandler bucketInventory = new ItemStackHandler(2) {
         @Override
         public void onContentsChanged(int slot) {
             setChanged();
         }
     };
-
     public SimpleFluidContainer fuelContainer;
+    public GuiHandlerBlockEntity guiHandler = new GuiHandlerBlockEntity(this);
+    public guiModuleVerticalProgressBar heatBar;
 
     // joules per burn tick of the most recently consumed fuel recipe (recipe driven, see getBurnEnergyPerTick)
     private double currentJoulesPerBurnTick = 0;
@@ -138,9 +134,13 @@ public class EntityFluidFirebox extends EntityBoilerPartBase implements INetwork
         return currentJoulesPerBurnTick;
     }
 
-    // fluid handler exposed to pipes/tanks so liquid fuel can be pumped in (SimpleFluidContainer implements IFluidHandler)
     public IFluidHandler getFuelHandler(@Nullable Direction side) {
-        return fuelContainer;
+        if (getMasterPos() != null) {
+            if (level.getBlockEntity(getMasterPos()) instanceof EntityFluidFirebox fireboxMaster) {
+                return fireboxMaster.fuelTank;
+            }
+        }
+        return null;
     }
 
     public void popInventory() {

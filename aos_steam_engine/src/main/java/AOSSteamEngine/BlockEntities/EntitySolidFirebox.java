@@ -7,6 +7,7 @@ import ARLib.gui.GuiHandlerBlockEntity;
 import ARLib.gui.modules.*;
 import ARLib.network.INetworkTagReceiver;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,7 +17,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import org.checkerframework.checker.nullness.qual.Nullable;
 
 import static AOSSteamEngine.Registry.ENTITY_SOLID_FIREBOX;
 
@@ -112,6 +116,15 @@ public class EntitySolidFirebox extends EntityBoilerPartBase implements INetwork
             inventory.setStackInSlot(i, ItemStack.EMPTY);
         }
         setChanged();
+    }
+
+    public IItemHandler getFuelHandler(@Nullable Direction side) {
+        if (getMasterPos() != null) {
+            if (level.getBlockEntity(getMasterPos()) instanceof EntitySolidFirebox fireboxMaster) {
+                return fireboxMaster.inventory;
+            }
+        }
+        return null;
     }
 
     @Override

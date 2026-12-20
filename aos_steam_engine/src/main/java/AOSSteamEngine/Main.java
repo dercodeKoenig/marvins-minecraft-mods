@@ -76,6 +76,7 @@ public class Main {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registry.ENTITY_STEAM_PIPE.get(), (tile, side) -> tile.getFluidHandler(side));
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registry.ENTITY_STEAM_ENGINE.get(), (tile, side) -> tile.getFluidHandler(side));
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registry.ENTITY_FLUID_FIREBOX.get(), (tile, side) -> tile.getFuelHandler(side));
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Registry.ENTITY_SOLID_FIREBOX.get(), (tile, side) -> tile.getFuelHandler(side));
     }
 
     public void onClientSetup(FMLClientSetupEvent event) {
