@@ -44,11 +44,11 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
 
     static double RESISTANCE_FACTOR = 100;  // resistance = energyIn * this
     static double ENERGY_FACTOR = 1; // energyIn = rotationSpeed * this
-    static double MAX_ENERGY_IN = 12; // caps energy input
-    static double MAX_ENERGY_IN_MOVE = 0.5; // caps energy input for movement
+    static double MAX_ENERGY_IN = 15; // caps energy input
+    static double MAX_ENERGY_IN_MOVE = 1; // caps energy input for movement
     static double ENERGY_STRUCTURE_CLEAR_BLOCK = 50;
-    static double ENERGY_STRUCTURE_PLACE = 20;
-    static double ENERGY_MOVE_BLOCK = 10;
+    static double ENERGY_STRUCTURE_PLACE = 30;
+    static double ENERGY_MOVE_BLOCK = 20;
     static double ENERGY_BREAK_ADVANCE = 10;
 
     public BoundingBox bounds = new BoundingBox();
@@ -484,7 +484,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         } else {
             Vec3 diff = currentPosServer.subtract(currentPos);
             lastPos = currentPos;
-            currentPos = currentPos.add(diff.scale(0.1));
+            currentPos = currentPos.add(diff.scale(0.08));
         }
     }
 
@@ -555,7 +555,6 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         minedStacks.clear();
         for (int i = 0; i < minedStacksTag.size(); i++) {
             minedStacks.add(ItemStack.parse(registries, minedStacksTag.get(i)).get());
-            System.out.println(minedStacks.get(minedStacks.size() - 1));
         }
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
         upgrades.deserializeNBT(registries, tag.getCompound("upgrades"));

@@ -115,7 +115,7 @@ public class BoilerTank extends BoilerPartBase implements EntityBlock, IBoilerTa
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (player.isShiftKeyDown()) {
             Direction side = hitResult.getDirection();
-            if (state.getValue(valves.get(side)) != valve.input) {
+            if (state.getValue(valves.get(side)) != valve.none) {
                 if (state.getValue(valves.get(side)) == valve.input)
                     Block.popResource(level, pos, new ItemStack(Registry.ITEM_VALVE_INPUT.get()));
                 if (state.getValue(valves.get(side)) == valve.output)

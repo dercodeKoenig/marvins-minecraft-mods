@@ -27,7 +27,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import static AOSSteamEngine.Registry.ENTITY_FLUID_FIREBOX;
 
 public class EntityFluidFirebox extends EntityBoilerPartBase implements INetworkTagReceiver {
-    
+
     public FluidTank fuelTank = new FluidTank(Config.INSTANCE.Liquid_Firebox_Capacity, EntityFluidFirebox::isFuel) {
         @Override
         public void onContentsChanged() {

@@ -1,5 +1,5 @@
 {
   "fluid": "c:crude_oil",
   "joulesPerTick": 50000,
-  "burnTicksPerMb": 2.0
+  "burnTicksPerMb": 3.0
 }

@@ -28,6 +28,8 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import static BetterPipes.Registry.ENTITY_TANK;
+import static BetterPipes.Tank.BlockTank.connectedAbove;
+import static BetterPipes.Tank.BlockTank.connectedBelow;
 
 public class EntityTank extends BlockEntity implements INetworkTagReceiver {
 
@@ -46,6 +48,29 @@ public class EntityTank extends BlockEntity implements INetworkTagReceiver {
             @Override
             public void onContentsChanged() {
                 setChanged();
+
+                // also set connected tanks changed so the redstone signal updates when a comparator is used
+                BlockPos p = getBlockPos();
+                BlockState s = getBlockState();
+                while (true) {
+                    if (!s.getValue(connectedAbove)) break;
+                    p = p.above();
+                    if (!(level.getBlockState(p).getBlock() instanceof BlockTank)) break;
+                    s = level.getBlockState(p);
+                    if (!(level.getBlockEntity(p) instanceof EntityTank tankAbove)) break;
+                    tankAbove.setChanged();
+                }
+                p = getBlockPos();
+                s = getBlockState();
+                while (true) {
+                    if (!s.getValue(connectedBelow)) break;
+                    p = p.below();
+                    if (!(level.getBlockState(p).getBlock() instanceof BlockTank)) break;
+                    s = level.getBlockState(p);
+                    if (!(level.getBlockEntity(p) instanceof EntityTank tankBelow)) break;
+                    tankBelow.setChanged();
+                }
+
                 // Don't sync immediately: batching until the end of the tick avoids
                 // flickering when fluid transfers between stacked tanks in one tick.
                 needsSync = true;
@@ -104,7 +129,7 @@ public class EntityTank extends BlockEntity implements INetworkTagReceiver {
 
     public void tick() {
         if (!level.isClientSide) {
-            if (myTank.getFluidAmount() > 0 && getBlockState().getValue(BlockTank.connectedBelow)) {
+            if (myTank.getFluidAmount() > 0 && getBlockState().getValue(connectedBelow)) {
                 BlockEntity other = level.getBlockEntity(getBlockPos().below());
                 if (other instanceof EntityTank otherTank) {
                     int maxfill = 1000;

@@ -133,7 +133,6 @@ public class BlockTank extends Block implements EntityBlock {
             if (!(level.getBlockEntity(p) instanceof EntityTank tankBelow)) break;
             totalAmount += tankBelow.myTank.getFluidAmount();
             totalCapacity += tankBelow.myTank.getCapacity();
-            tank = tankBelow;
         }
 
         if (totalCapacity <= 0) return 0;

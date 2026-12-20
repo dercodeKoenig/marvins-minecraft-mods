@@ -1,5 +1,5 @@
 {
   "fluid": "c:diesel",
   "joulesPerTick": 60000,
-  "burnTicksPerMb": 3.0
+  "burnTicksPerMb": 5.0
 }
