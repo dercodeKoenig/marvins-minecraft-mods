@@ -7,7 +7,7 @@
   ],
   "key": {
     "I": {
-      "tag": "c:ingots/iron"
+      "tag": "c:plates/iron"
     },
     "G": {
       "item": "minecraft:glass"
@@ -15,6 +15,6 @@
   },
   "result": {
     "id": "betterpipes:iron_pipe",
-    "count": 1
+    "count": 6
   }
 }

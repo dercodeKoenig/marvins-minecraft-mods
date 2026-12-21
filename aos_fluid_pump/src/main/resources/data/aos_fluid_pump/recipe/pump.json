@@ -2,18 +2,27 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     " A ",
-    " F ",
-    " B "
+    "IFT",
+    "IBG"
   ],
   "key": {
     "A": {
       "tag": "c:axles"
     },
-    "B": {
-      "tag": "c:barrels"
+    "I": {
+      "item": "betterpipes:iron_pipe"
     },
     "F": {
       "tag": "c:fences"
+    },
+    "T": {
+      "item": "betterpipes:tank"
+    },
+    "B": {
+      "tag": "c:barrels"
+    },
+    "G": {
+      "item": "age_of_steam:iron_gear"
     }
   },
   "result": {
