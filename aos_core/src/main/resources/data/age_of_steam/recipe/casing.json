@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "SPS",
-    "PPP",
+    "PIP",
     "SPS"
   ],
   "key": {
@@ -11,10 +11,13 @@
     },
     "S": {
       "tag": "c:stones"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
     }
   },
   "result": {
     "id": "age_of_steam:casing",
-    "count": 1
+    "count": 4
   }
 }

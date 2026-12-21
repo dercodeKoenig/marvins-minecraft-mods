@@ -116,9 +116,8 @@ configurations {
 
 dependencies {
 
-    runtimeOnly "curse.maven:immersive-engineering-231951:6733669" // mostly for testing with creative capacitor
-
-    // implementation "curse.maven:arlib-1038780:10023663"
+    implementation "curse.maven:immersive-engineering-231951:6733669"
+    implementation "curse.maven:jei-238222:5846880"
 
     implementation fileTree(dir: '../libs', include: ['*.jar'])
 

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "gag",
+    "aCa",
+    "gag"
+  ],
+  "key": {
+    "C": {
+      "item": "age_of_steam:casing"
+    },
+    "g": {
+      "item": "age_of_steam:iron_gear"
+    },
+    "a": {
+      "item": "age_of_steam:reinforced_axle"
+    }
+  },
+  "result": {
+    "id": "age_of_steam:reinforced_distributor_gearbox",
+    "count": 1
+  }
+}

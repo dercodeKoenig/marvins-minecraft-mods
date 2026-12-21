@@ -125,6 +125,14 @@ public class Registry {
             "wooden_gear",
             () ->new Item(new Item.Properties())
     );
+    public static final Supplier<Item> ITEM_IRON_GEAR = ITEMS.register(
+            "iron_gear",
+            () ->new Item(new Item.Properties())
+    );
+    public static final Supplier<Item> ITEM_STEEL_GEAR = ITEMS.register(
+            "steel_gear",
+            () ->new Item(new Item.Properties())
+    );
 
 
     public static final Supplier<CreativeModeTab> AOS_CREATIVETAB = CREATIVE_TAB.register(

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "IAI",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "A": {
+      "item": "age_of_steam:wooden_flywheel"
+    }
+  },
+  "result": {
+    "id": "age_of_steam:reinforced_flywheel_large",
+    "count": 1
+  }
+}
