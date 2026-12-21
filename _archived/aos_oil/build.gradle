@@ -115,7 +115,6 @@ configurations {
 }
 
 dependencies {
-    implementation fileTree(dir: '../libs', include: ['*.jar'])
 
     implementation "curse.maven:jei-238222:5846880"
     runtimeOnly "curse.maven:immersive-engineering-231951:6733669"

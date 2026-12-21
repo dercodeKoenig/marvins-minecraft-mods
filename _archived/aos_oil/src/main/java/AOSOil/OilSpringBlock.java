@@ -82,7 +82,7 @@ public class OilSpringBlock extends Block {
 
         // ---- 3. 1 block wide oil column from the chamber up to the surface ----
         if (surfaceY > CHAMBER_MAX_Y) {
-            for (int y = CHAMBER_MAX_Y; y <= surfaceY; y++) {
+            for (int y = CHAMBER_MAX_Y; y <= surfaceY+5; y++) {
                 level.setBlock(new BlockPos(cx, y, cz), oilState, 2);
             }
         }
