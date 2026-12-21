@@ -1,0 +1,17 @@
+{
+  "type": "trscompat:axe_shapeless",
+  "category": "building",
+  "group": "wooden_slab",
+  "ingredients": [
+    {
+      "item": "minecraft:spruce_planks"
+    },
+    {
+      "tag": "minecraft:axes"
+    }
+  ],
+  "result": {
+    "id": "minecraft:spruce_slab",
+    "count": 2
+  }
+}

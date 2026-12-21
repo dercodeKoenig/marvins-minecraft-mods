@@ -1,0 +1,17 @@
+{
+  "type": "trscompat:axe_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    {
+      "tag": "minecraft:bamboo_blocks"
+    },
+    {
+      "tag": "minecraft:axes"
+    }
+  ],
+  "result": {
+    "id": "minecraft:bamboo_planks",
+    "count": 3
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "trscompat:axe_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    {
+      "tag": "minecraft:birch_logs"
+    },
+    {
+      "tag": "minecraft:axes"
+    }
+  ],
+  "result": {
+    "id": "minecraft:birch_planks",
+    "count": 3
+  }
+}

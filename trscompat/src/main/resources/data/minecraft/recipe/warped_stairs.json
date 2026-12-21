@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "wooden_stairs",
+  "pattern": [
+    "S  ",
+    "SS ",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:warped_slab"
+    }
+  },
+  "result": {
+    "id": "minecraft:warped_stairs",
+    "count": 4
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "trscompat:axe_shapeless",
+  "category": "building",
+  "group": "wooden_slab",
+  "ingredients": [
+    {
+      "item": "minecraft:dark_oak_planks"
+    },
+    {
+      "tag": "minecraft:axes"
+    }
+  ],
+  "result": {
+    "id": "minecraft:dark_oak_slab",
+    "count": 2
+  }
+}
