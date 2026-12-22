@@ -14,13 +14,10 @@ public class CraftingRecipe {
     public String targetItemId;
     public String dependency = null;
     public List<RecipePart> requirements = new ArrayList<>();
-    public List<String> excludeFromCraftingAnimation = new ArrayList<>();
     public float speedFactor = 0.3f;
+    public List<String> excludeFromCraftingAnimation = new ArrayList<>();
 
     private transient Item cachedItem;
-
-    public CraftingRecipe() {
-    }
 
     public Item getItem() {
         // lazy fetch for item to simplify recipe sync when item is just a String

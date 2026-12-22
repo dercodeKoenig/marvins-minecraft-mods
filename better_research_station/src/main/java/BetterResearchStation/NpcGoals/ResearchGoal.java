@@ -4,7 +4,6 @@ package BetterResearchStation.NpcGoals;
 import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
 import BetterResearchStation.*;
-import BetterResearchStation.BlockEntities.EntityEngineeringStation;
 import BetterResearchStation.BlockEntities.EntityResearchStation;
 import BetterResearchStation.BlockEntities.EntityStationBase;
 import BetterResearchStation.RecipeManagement.CurrentRecipe;
@@ -72,7 +71,7 @@ public class ResearchGoal extends Goal {
     }
 
     public void selectRandomNextAction() {
-        boolean shouldAdvanceStep = Math.random() < ResearchRecipeManager.get(getCurrentResearch().id).speedfactor;
+        boolean shouldAdvanceStep = Math.random() < ResearchRecipeManager.get(getCurrentResearch().id).speedFactor;
         if (shouldAdvanceStep) {
             if (!getCurrentResearch().inputChain.isEmpty())
                 setAction(ResearcherNPC.Action.COLLECT_MATERIALS);
