@@ -8,6 +8,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLLoader;
+import BetterResearchStation.BlockEntities.EntityResearchStation;
+import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -27,6 +30,9 @@ public class Main {
     public Main(IEventBus modEventBus, ModContainer modContaine) {
         NeoForge.EVENT_BUS.addListener(Main::addReloadListener);
         NeoForge.EVENT_BUS.addListener(Main::onDatapackSync);
+        NeoForge.EVENT_BUS.addListener(Main::onAdvancementEarn);
+        NeoForge.EVENT_BUS.addListener(Main::onPlayerLoggedIn);
+        SimpleNetworkPacket.registerReceiver(EntityResearchStation.ADVANCEMENT_SYNC_PACKET_ID, EntityResearchStation.ADVANCEMENT_RECEIVER);
 
         if (FMLLoader.getDist().isClient()) {
             modEventBus.addListener(ClientSetup::registerEntityRenderers);
@@ -63,7 +69,16 @@ public class Main {
         for (ServerPlayer p : event.getRelevantPlayers().toList()) {
             CraftingRecipeManager.INSTANCE.syncRecipesToPlayer(p);
             ResearchRecipeManager.INSTANCE.syncRecipesToPlayer(p);
+            EntityResearchStation.pushAdvancementStatus(p);
         }
+    }
+
+    public static void onAdvancementEarn(AdvancementEvent.AdvancementEarnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) EntityResearchStation.pushAdvancementStatus(sp);
+    }
+
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) EntityResearchStation.pushAdvancementStatus(sp);
     }
 
     public static void addCreative(BuildCreativeModeTabContentsEvent e) {

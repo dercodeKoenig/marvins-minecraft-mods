@@ -6,6 +6,7 @@ import ARLib.gui.ModularScreen;
 import ARLib.gui.modules.*;
 import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
+import ARLib.network.SimpleNetworkPacket;
 import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
 import BetterResearchStation.Main;
@@ -13,6 +14,7 @@ import BetterResearchStation.RecipeManagement.*;
 import BetterResearchStation.Items.ItemResearchBook;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.client.Minecraft;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -45,10 +47,19 @@ import static BetterResearchStation.Registry.*;
 public class EntityResearchStation extends EntityStationBase implements INetworkTagReceiver {
 
 
+    public static final String ADVANCEMENT_SYNC_PACKET_ID = Main.MODID + "_AdvancementStatus";
+    public static final Set<String> EARNED_ADVANCEMENTS = new HashSet<>();
+    public static SimpleNetworkPacket.SimpleNetworkDataReceiver ADVANCEMENT_RECEIVER = new SimpleNetworkPacket.SimpleNetworkDataReceiver() {
+        @Override
+        public void readClient(String data) {
+            EARNED_ADVANCEMENTS.clear();
+            if (!data.isEmpty())
+                for (String id : data.split(",")) EARNED_ADVANCEMENTS.add(id);
+        }
+    };
+
     public CurrentRecipe currentResearch;
-
     public long lastQuillTick = 0;
-
     public ItemStackHandler requirementsInventory;
     public ItemStackHandler inventory;
     public ItemStackHandler secondaryBookInventory = new ItemStackHandler(1) {
@@ -67,7 +78,6 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
             return stack.getItem().equals(ITEM_RESEARCH_BOOK.get());
         }
     };
-
     public EmptyGuiHandler guiHandlerResearchView;
     public GuiHandlerBlockEntity guiHandler;
     guiModuleText infoText;
@@ -108,7 +118,23 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         ((EntityResearchStation) t).tick();
     }
 
+    // server -> client: which of the advancements our researches gate on has this player completed
+    public static void pushAdvancementStatus(ServerPlayer player) {
+        Set<String> relevant = new HashSet<>();
+        for (String id : ResearchRecipeManager.all()) {
+            ResearchRecipe recipe = ResearchRecipeManager.get(id);
+            if (recipe != null) relevant.addAll(recipe.requiredAdvancements);
+        }
+        Set<String> earned = new HashSet<>();
+        for (String advId : relevant) {
+            AdvancementHolder holder = player.server.getAdvancements().get(ResourceLocation.parse(advId));
+            if (holder != null && player.getAdvancements().getOrStartProgress(holder).isDone()) earned.add(advId);
+        }
+        PacketDistributor.sendToPlayer(player, new SimpleNetworkPacket(ADVANCEMENT_SYNC_PACKET_ID, String.join(",", earned)));
+    }
+
     void makeResearchViewGui(ItemStack book, String selectedId) {
+
         guiHandlerResearchView.modules.clear();
         guiHandlerResearchView.modules.add(new guiModuleImage(guiHandlerResearchView, 0, 0, 380, 250, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/book_background.png"), 288, 180));
 
@@ -193,6 +219,17 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                 if (selected.requiresResearcher) {
                     detailsContainer.modules.add(new guiModuleText(id++, "researcher required", guiHandlerResearchView, baseX, ty + 3, 0xFF000000, false));
                     ty += 15;
+                }
+
+                // missing advancement requirements for the viewing player
+                for (String advId : selected.requiredAdvancements) {
+                    if (!EARNED_ADVANCEMENTS.contains(advId)) {
+                        String label = advId;
+                        AdvancementHolder holder = Minecraft.getInstance().getConnection().getAdvancements().get(ResourceLocation.parse(advId));
+                        if (holder != null) label = Advancement.name(holder).getString();
+                        detailsContainer.modules.add(new guiModuleText(id++, label, guiHandlerResearchView, baseX, ty, 0xFF000000, false));
+                        ty += 10;
+                    }
                 }
 
                 for (String r : selected.dependencies) {
