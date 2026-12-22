@@ -63,7 +63,7 @@ public class ItemResearchBook extends Item {
     public static boolean isResearchComplete(String id, ItemStack stack) {
         if (stack.getItem().equals(ITEM_RESEARCH_BOOK.get())) {
             CompoundTag stackTag = getStacktagOrEmpty(stack);
-            return stackTag.contains(id);
+            return stackTag.contains(id) && stackTag.getBoolean(id);
         }
         return false;
     }
@@ -100,8 +100,12 @@ public class ItemResearchBook extends Item {
     }
 
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        int completed = 0;
+        for (String id : ResearchRecipeManager.all()) {
+            if (isResearchComplete(id, stack)) completed++;
+        }
         tooltipComponents.add(Component.literal(
-                "Completed Researches: " + getStacktagOrEmpty(stack).getAllKeys().size()
+                "Completed Researches: " + completed
         ));
     }
 }
