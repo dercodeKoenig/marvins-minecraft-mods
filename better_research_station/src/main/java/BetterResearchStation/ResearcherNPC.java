@@ -139,8 +139,8 @@ public class ResearcherNPC extends PathfinderMob {
                     if (getOnPos().distManhattan(p) > 128)
                         break;
                     if ((level().getBlockEntity(p) instanceof EntityStationBase otherStation)) {
-                        if (stationBase.currentWorkerUUID == null && otherStation.hasWorkForNpc()) {
-                            stationBase.setCurrentWorker(getUUID());
+                        if (otherStation.currentWorkerUUID == null && otherStation.hasWorkForNpc()) {
+                            otherStation.setCurrentWorker(getUUID());
                             homePosition = p;
                             break;
                         }
