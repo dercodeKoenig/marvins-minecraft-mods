@@ -68,6 +68,8 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     List<guiModuleItemHandlerSlot> inventorySlots;
     guiModuleButton openCraftingMenuButton;
 
+    public long lastHammerTick = Long.MIN_VALUE;
+
     guiModuleText pendingOrdersText;
     String selectedForCraftingId;
 
@@ -462,6 +464,39 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         for (int i = 0; i < currentCraftingRecipesTag.size(); i++) {
             currentCraftingQueue.add(CurrentRecipe.load(registries, currentCraftingRecipesTag.getCompound(i)));
         }
+    }
+
+    public boolean hammer() {
+        if (level.isClientSide) return false;
+        long now = level.getGameTime();
+        if (now - lastHammerTick < 20) return false;
+        lastHammerTick = now;
+        if (currentCraftingQueue.isEmpty()) return false;
+        CurrentRecipe c = currentCraftingQueue.getFirst();
+        CraftingRecipe recipe = CraftingRecipeManager.get(c.id);
+        if (recipe == null || recipe.requiresResearcher) return false;
+        if (c.inputChain.isEmpty()) {
+            ItemStack result = new ItemStack(recipe.getItem());
+            for (int i = 0; i < inventory.getSlots() && !result.isEmpty(); i++)
+                result = inventory.insertItem(i, result, false);
+            if (!result.isEmpty()) Block.popResource(level, getBlockPos(), result);
+            currentCraftingQueue.removeFirst();
+            setChanged();
+            return true;
+        }
+        RecipePart required = c.inputChain.getFirst();
+        for (int i = 0; i < inventory.getSlots(); i++) {
+            ItemStack stack = inventory.getStackInSlot(i);
+            if (!stack.isEmpty() && ItemUtils.matches(required.id, stack)) {
+                inventory.extractItem(i, 1, false);
+                required.amount--;
+                if (required.amount <= 0) c.inputChain.removeFirst();
+                c.addCollectedItem(stack.copyWithCount(1));
+                setChanged();
+                return true;
+            }
+        }
+        return false;
     }
 
     public void popInventory() {

@@ -15,6 +15,7 @@ public class CraftingRecipe {
     public String dependency = null;
     public List<RecipePart> requirements = new ArrayList<>();
     public float speedFactor = 0.3f;
+    public boolean requiresResearcher = false;
     public List<String> excludeFromCraftingAnimation = new ArrayList<>();
 
     private transient Item cachedItem;
