@@ -47,6 +47,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
     public EmptyGuiHandler guiHandlerCraftingView;
     public GuiHandlerBlockEntity guiHandler;
+    public long lastHammerTick = 0;
     guiModuleText infoText;
     guiModuleItemHandlerSlot researchBookSlot;
     guiModuleText craftQueueText;
@@ -57,9 +58,6 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     List<guiModuleItemHandlerSlot> craftingQueueInventorySlots;
     List<guiModuleItemHandlerSlot> inventorySlots;
     guiModuleButton openCraftingMenuButton;
-
-    public long lastHammerTick = 0;
-
     guiModuleText pendingOrdersText;
     String selectedForCraftingId;
 
@@ -188,8 +186,8 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
                 // only shown when the recipe gates on a researcher being present
                 if (selected.requiresResearcher) {
-                    detailsContainer.modules.add(new guiModuleText(id++, "researcher required", guiHandlerCraftingView, baseX, ty, 0xFF000000, false));
-                    ty += 13;
+                    detailsContainer.modules.add(new guiModuleText(id++, "researcher required", guiHandlerCraftingView, baseX, ty + 3, 0xFF000000, false));
+                    ty += 15;
                 }
 
                 ty += 10;

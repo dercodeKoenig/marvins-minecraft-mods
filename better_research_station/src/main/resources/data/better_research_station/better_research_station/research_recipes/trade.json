@@ -12,5 +12,5 @@
     "minecraft:bread",
     "minecraft:coal"
   ],
-  "speedfactor": 0.2
+  "speed_factor": 0.2
 }

@@ -10,5 +10,5 @@
   "exclude_from_crafting_animation": [
     "minecraft:torch"
   ],
-  "speedfactor": 0.3
+  "speed_factor": 0.3
 }

@@ -184,8 +184,8 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
 
                 // only shown when the recipe gates on a researcher being present
                 if (selected.requiresResearcher) {
-                    detailsContainer.modules.add(new guiModuleText(id++, "researcher required", guiHandlerResearchView, baseX, ty, 0xFF000000, false));
-                    ty += 13;
+                    detailsContainer.modules.add(new guiModuleText(id++, "researcher required", guiHandlerResearchView, baseX, ty + 3, 0xFF000000, false));
+                    ty += 15;
                 }
 
                 for (String r : selected.dependencies) {
@@ -393,7 +393,8 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         ItemStack secondary = secondaryBookInventory.getStackInSlot(0);
         Set<String> union = new HashSet<>();
         for (String id : ResearchRecipeManager.all()) {
-            if (ItemResearchBook.isResearchComplete(id, primary) || ItemResearchBook.isResearchComplete(id, secondary)) union.add(id);
+            if (ItemResearchBook.isResearchComplete(id, primary) || ItemResearchBook.isResearchComplete(id, secondary))
+                union.add(id);
         }
         for (String id : union) {
             ItemResearchBook.setResearchComplete(id, primary);
@@ -447,7 +448,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
             }
 
             // transfer book to main slot always
-            if(researchBookInventory.getStackInSlot(0).isEmpty() && !secondaryBookInventory.getStackInSlot(0).isEmpty()) {
+            if (researchBookInventory.getStackInSlot(0).isEmpty() && !secondaryBookInventory.getStackInSlot(0).isEmpty()) {
                 ItemStack book = secondaryBookInventory.getStackInSlot(0);
                 researchBookInventory.setStackInSlot(0, book);
                 secondaryBookInventory.setStackInSlot(0, ItemStack.EMPTY);
@@ -499,7 +500,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         super.saveAdditional(tag, registries);
         tag.put("inventory", inventory.serializeNBT(registries));
         tag.put("secondaryBookInventory", secondaryBookInventory.serializeNBT(registries));
-        if(currentResearch != null)
+        if (currentResearch != null)
             tag.putString("currentResearch", currentResearch.id);
     }
 
