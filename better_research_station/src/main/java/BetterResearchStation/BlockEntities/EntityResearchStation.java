@@ -60,6 +60,11 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         protected int getStackLimit(int slot, ItemStack stack) {
             return 1;
         }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return stack.getItem().equals(ITEM_RESEARCH_BOOK.get());
+        }
     };
 
     public EmptyGuiHandler guiHandlerResearchView;
@@ -73,6 +78,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
     List<guiModuleItemHandlerSlot> inventorySlots;
     guiModuleButton openResearchMenuButton;
     guiModuleButton cancelResearchBtn;
+    guiModuleButton syncBooksButton;
 
     public EntityResearchStation(BlockPos pos, BlockState state) {
         super(ENTITY_RESEARCH_STATION.get(), pos, state);
@@ -266,7 +272,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         openResearchMenuButton.color = 0xffffffff;
         guiHandler.modules.add(openResearchMenuButton);
 
-        guiModuleButton syncBooksBtn = new guiModuleButton(13, "sync books", guiHandler, 72, 119, 60, 16, BTN_BLACK, BTN_W, BTN_H) {
+        syncBooksButton = new guiModuleButton(13, "sync", guiHandler, 80, 119, 50, 16, BTN_BLACK, BTN_W, BTN_H) {
             @Override
             public void onButtonClicked() {
                 CompoundTag info = new CompoundTag();
@@ -274,8 +280,8 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                 PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(EntityResearchStation.this, info));
             }
         };
-        syncBooksBtn.color = 0xffffffff;
-        guiHandler.modules.add(syncBooksBtn);
+        syncBooksButton.color = 0xffffffff;
+        guiHandler.modules.add(syncBooksButton);
 
         cancelResearchBtn = new guiModuleButton(11, "x", guiHandler, 171, 138, 16, 16, BTN_BLACK, BTN_W, BTN_H);
         cancelResearchBtn.color = 0xffffffff;
@@ -345,6 +351,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
             }
             researchProgress.setIsEnabledAndBroadcastUpdate(currentResearch != null);
             cancelResearchBtn.setIsEnabledAndBroadcastUpdate(currentResearch != null);
+            syncBooksButton.setIsEnabledAndBroadcastUpdate(!secondaryBookInventory.getStackInSlot(0).isEmpty());
 
             if (customInfoTimeout > 0) infoText.setTextAndSync(customInfoString);
             else if (researchBook.isEmpty()) infoText.setTextAndSync("missing research book");

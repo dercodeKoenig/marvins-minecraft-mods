@@ -136,6 +136,12 @@ public abstract class EntityStationBase extends BlockEntity {
             if (currentWorkerTimeout == 0)
                 currentWorkerUUID = null;
 
+            if (customInfoTimeout > 0)
+                customInfoTimeout--;
+            if (customInfoTimeout == 0)
+                customInfoString = null;
+
+
             if (Math.random() < 0.002 && !floodscanBlockSearch.hasWork()) {
                 tmp_knownCraftingTables.clear();
                 tmp_knownInventories.clear();
