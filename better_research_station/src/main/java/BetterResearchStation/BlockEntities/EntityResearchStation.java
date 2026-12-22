@@ -400,7 +400,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         for (String advId : recipe.requiredAdvancements) {
             AdvancementHolder holder = player.server.getAdvancements().get(ResourceLocation.parse(advId));
             if (holder == null || !player.getAdvancements().getOrStartProgress(holder).isDone()) {
-                String error = "Missing advancement: " + advId;
+                String error = "Missing advancement: \n" + advId;
                 player.displayClientMessage(Component.literal(error), true);
                 setCustomInfo(error, 200);
                 return false;
