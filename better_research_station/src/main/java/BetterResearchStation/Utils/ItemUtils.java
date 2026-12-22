@@ -15,7 +15,7 @@ public class ItemUtils {
     // only exist after the registering mod has been constructed
     public static boolean isItem(ItemStack stack, ResourceLocation id) {
         Item item = BuiltInRegistries.ITEM.get(id);
-        return item != null && stack.is(item);
+        return item != null && !stack.isEmpty() && stack.is(item);
     }
 
     public static boolean isHammer(ItemStack stack) {
