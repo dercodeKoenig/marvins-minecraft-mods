@@ -1,10 +1,9 @@
-package BetterResearchStation;
+package BetterResearchStation.Items;
 
 import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
 import BetterResearchStation.RecipeManagement.CurrentRecipe;
 import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -17,8 +16,8 @@ import java.util.List;
 
 import static BetterResearchStation.Registry.ITEM_RESEARCH_BOOK;
 
-public class ResearchBook extends Item {
-    public ResearchBook() {
+public class ItemResearchBook extends Item {
+    public ItemResearchBook() {
         super(new Properties().stacksTo(1));
     }
 

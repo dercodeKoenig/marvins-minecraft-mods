@@ -8,29 +8,21 @@ import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
 import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
-import BetterResearchStation.Blocks.ResearchStation;
 import BetterResearchStation.Main;
 import BetterResearchStation.RecipeManagement.*;
-import BetterResearchStation.ResearchBook;
-import BetterResearchStation.ResearcherNPC;
+import BetterResearchStation.Items.ItemResearchBook;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import net.minecraft.world.flag.FeatureFlags;
-import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.FireworkExplosion;
@@ -39,7 +31,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -110,8 +101,8 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         int py = 0;
         // add available researches
         for (String researchId : ResearchRecipeManager.all()) {
-            if (!ResearchBook.isResearchComplete(researchId, book)) {
-                if (ResearchBook.hasDependenciesFilledForResearch(researchId, book)) {
+            if (!ItemResearchBook.isResearchComplete(researchId, book)) {
+                if (ItemResearchBook.hasDependenciesFilledForResearch(researchId, book)) {
                     ResearchRecipe r = ResearchRecipeManager.get(researchId);
                     guiModuleButton selectBtn = new guiModuleDefaultButton(id++, r.name, guiHandlerResearchView, 2, 5 + py * 20, 140, 14) {
                         public void onButtonClicked() {
@@ -125,8 +116,8 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         }
         // add unavailable researches that are about to become available
         for (String researchId : ResearchRecipeManager.all()) {
-            if (!ResearchBook.isResearchComplete(researchId, book)) {
-                if (!ResearchBook.hasDependenciesFilledForResearch(researchId, book) && ResearchBook.hasDependenciesFilledForViewing(researchId, book)) {
+            if (!ItemResearchBook.isResearchComplete(researchId, book)) {
+                if (!ItemResearchBook.hasDependenciesFilledForResearch(researchId, book) && ItemResearchBook.hasDependenciesFilledForViewing(researchId, book)) {
                     ResearchRecipe r = ResearchRecipeManager.get(researchId);
                     guiModuleButton selectBtn = new guiModuleDefaultButton(id++, r.name, guiHandlerResearchView, 2, 5 + py * 20, 140, 14) {
                         public void onButtonClicked() {
@@ -181,7 +172,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                 ty += (n / itemsInRow + 1) * 18;
 
                 for (String r : selected.dependencies) {
-                    if (!ResearchBook.isResearchComplete(r, book)) {
+                    if (!ItemResearchBook.isResearchComplete(r, book)) {
                         detailsContainer.modules.add(new guiModuleText(id++, ResearchRecipeManager.get(r).name, guiHandlerResearchView, baseX, ty + 3, 0xFF000000, false));
                         guiModuleButton btn1 = new guiModuleButton(id++, "?", guiHandlerResearchView, baseX + 120, ty, 12, 12, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/btn.png"), 10, 10) {
                             @Override
@@ -196,7 +187,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                 }
 
                 ty += 10;
-                if (ResearchBook.hasDependenciesFilledForResearch(selectedId, book)) {
+                if (ItemResearchBook.hasDependenciesFilledForResearch(selectedId, book)) {
                     guiModuleButton startResearchBtn = new guiModuleDefaultButton(id++, "research", guiHandlerResearchView, baseX, ty, 135, 16) {
                         @Override
                         public void onButtonClicked() {
@@ -336,7 +327,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
     // using the quill on the station advances research for recipes that don't require a researcher:
     // each use consumes one requirement item from the station inventory; once the input chain
     // empties, the next use completes the research. 20 tick cooldown between uses.
-    public boolean quillAdvance() {
+    public boolean quillAdvance(Player player) {
         if (level.isClientSide) return false;
         long now = level.getGameTime();
         if (now - lastQuillTick < 20) return false;
@@ -347,6 +338,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         CurrentRecipe c = currentResearch;
         if (c.inputChain.isEmpty()) {
             CompleteReserch();
+            player.displayClientMessage(Component.literal("Research complete!"), true);
             return true;
         }
         RecipePart required = c.inputChain.getFirst();
@@ -358,15 +350,17 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                 if (required.amount <= 0) c.inputChain.removeFirst();
                 c.addCollectedItem(stack.copyWithCount(1));
                 setChanged();
+                player.displayClientMessage(Component.literal("Research: " + c.progressPercent() + "%"), true);
                 return true;
             }
         }
+        player.displayClientMessage(Component.literal("Missing input item"), true);
         return false;
     }
 
     public void CompleteReserch() {
         ItemStack book = researchBookInventory.getStackInSlot(0);
-        ResearchBook.setResearchComplete(currentResearch.id, book);
+        ItemResearchBook.setResearchComplete(currentResearch.id, book);
         currentResearch = null;
         if (level instanceof ServerLevel serverLevel) {
             double baseX = getBlockPos().getX() + 0.5;
@@ -398,10 +392,10 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
             ItemStack researchBook = researchBookInventory.getStackInSlot(0);
             updateGui(researchBook);
 
-            if (currentResearch != null && !ResearchBook.hasDependenciesFilledForResearch(currentResearch.id, researchBook)) {
+            if (currentResearch != null && !ItemResearchBook.hasDependenciesFilledForResearch(currentResearch.id, researchBook)) {
                 currentResearch = null;
             }
-            if (currentResearch != null && ResearchBook.isResearchComplete(currentResearch.id, researchBook)) {
+            if (currentResearch != null && ItemResearchBook.isResearchComplete(currentResearch.id, researchBook)) {
                 currentResearch = null;
             }
             if (researchBook.isEmpty()) {
@@ -416,7 +410,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         if (tag.contains("start_research")) {
             String id = tag.getString("start_research");
             ItemStack researchBook = researchBookInventory.getStackInSlot(0);
-            currentResearch = ResearchBook.getSavedCurrentRecipeFor(id, researchBook, level.registryAccess());
+            currentResearch = ItemResearchBook.getSavedCurrentRecipeFor(id, researchBook, level.registryAccess());
             if (currentResearch == null) {
                 currentResearch = new CurrentRecipe(id);
                 currentResearch.restartForResearch();
@@ -444,7 +438,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         if (currentResearch != null) {
             // save progress into research book so on abort & resume you dont need to recollect all items
             // in save / load we only save the id and restore recipe directly from book
-            ResearchBook.saveCurrentRecipe(currentResearch, researchBookInventory.getStackInSlot(0), level.registryAccess());
+            ItemResearchBook.saveCurrentRecipe(currentResearch, researchBookInventory.getStackInSlot(0), level.registryAccess());
         }
     }
 
@@ -459,7 +453,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         super.loadAdditional(tag, registries);
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
         if (tag.contains("currentResearch"))
-            currentResearch = ResearchBook.getSavedCurrentRecipeFor(tag.getString("currentResearch"), researchBookInventory.getStackInSlot(0), registries);
+            currentResearch = ItemResearchBook.getSavedCurrentRecipeFor(tag.getString("currentResearch"), researchBookInventory.getStackInSlot(0), registries);
     }
 
     public void popInventory() {

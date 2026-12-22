@@ -1,5 +1,6 @@
-package BetterResearchStation;
+package BetterResearchStation.Items;
 
+import BetterResearchStation.Registry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.MobSpawnType;

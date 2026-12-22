@@ -124,6 +124,15 @@ public class CurrentRecipe {
         }
     }
 
+    public int progressPercent() {
+        int missing = 0;
+        for (RecipePart p : inputChain) missing += p.amount;
+        int collected = 0;
+        for (ItemStack s : collectedItems) collected += s.getCount();
+        int total = collected + missing;
+        return total > 0 ? (int) Math.round(100.0 * collected / total) : 0;
+    }
+
     public CompoundTag save(HolderLookup.Provider registryAccess) {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", id);

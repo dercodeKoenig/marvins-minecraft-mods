@@ -1,13 +1,10 @@
 package BetterResearchStation.Blocks;
 
-import AgeOfSteam.Items.ItemHammer;
 import BetterResearchStation.BlockEntities.EntityEngineeringStation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -25,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 import static BetterResearchStation.Blocks.ResearchStation.HAS_BOOK;
 import static BetterResearchStation.Registry.ENTITY_ENGINEERING_STATION;
 
-public class EngineeringStation extends Block implements EntityBlock, ItemHammer.HammerInteractionBlock {
+public class EngineeringStation extends Block implements EntityBlock {
 
     public EngineeringStation() {
         super(Properties.of().destroyTime(0.5f).noOcclusion());
@@ -35,13 +32,6 @@ public class EngineeringStation extends Block implements EntityBlock, ItemHammer
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos blockPos, BlockState blockState) {
         return ENTITY_ENGINEERING_STATION.get().create(blockPos, blockState);
-    }
-
-    @Override
-    public InteractionResult onHammer(ItemStack stack, Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand) {
-        if (level.getBlockEntity(pos) instanceof EntityEngineeringStation station)
-            return station.hammer() ? InteractionResult.SUCCESS : InteractionResult.FAIL;
-        return InteractionResult.PASS;
     }
 
     @Override

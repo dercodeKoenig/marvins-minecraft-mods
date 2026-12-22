@@ -10,35 +10,25 @@ import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
 import BetterResearchStation.Main;
 import BetterResearchStation.RecipeManagement.*;
-import BetterResearchStation.ResearchBook;
-import BetterResearchStation.ResearcherNPC;
-import it.unimi.dsi.fastutil.ints.IntList;
+import BetterResearchStation.Items.ItemResearchBook;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.FireworkExplosion;
-import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -146,7 +136,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         int numXSlots = 8;
         int n = 0;
         for (String recipeId : sortedRecipeIds) {
-            if (ResearchBook.isUnlockedForCrafting(recipeId, book)) {
+            if (ItemResearchBook.isUnlockedForCrafting(recipeId, book)) {
                 int x = xBase + n % numXSlots * 18;
                 int y = yBase + n / numXSlots * 18;
                 n++;
@@ -466,7 +456,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         }
     }
 
-    public boolean hammer() {
+    public boolean hammer(Player player) {
         if (level.isClientSide) return false;
         long now = level.getGameTime();
         if (now - lastHammerTick < 20) return false;
@@ -482,6 +472,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
             if (!result.isEmpty()) Block.popResource(level, getBlockPos(), result);
             currentCraftingQueue.removeFirst();
             setChanged();
+            player.displayClientMessage(Component.literal("Crafting complete!"), true);
             return true;
         }
         RecipePart required = c.inputChain.getFirst();
@@ -493,9 +484,11 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                 if (required.amount <= 0) c.inputChain.removeFirst();
                 c.addCollectedItem(stack.copyWithCount(1));
                 setChanged();
+                player.displayClientMessage(Component.literal("Crafting: " + c.progressPercent() + "%"), true);
                 return true;
             }
         }
+        player.displayClientMessage(Component.literal("Missing input item"), true);
         return false;
     }
 
