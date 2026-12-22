@@ -2,7 +2,6 @@ package trs_compat;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.neoforged.bus.api.IEventBus;
@@ -21,10 +20,14 @@ public class Main {
     }
 
     private void onAddPackFinders(AddPackFindersEvent event) {
+        // Register for whichever pack type this event is for. The event fires once
+        // for SERVER_DATA (recipes/tags) and once for CLIENT_RESOURCES (lang/models),
+        // so this single call covers both: data overrides server-side, lang overrides
+        // client-side. TOP position means our pack is applied last and always wins.
         event.addPackFinders(
                 ResourceLocation.fromNamespaceAndPath(MODID, "datapack"),
-                PackType.SERVER_DATA,
-                Component.literal("TRS Compat Datapack"),
+                event.getPackType(),
+                Component.literal("TRS Compat"),
                 PackSource.DEFAULT,
                 true,
                 Pack.Position.TOP);
