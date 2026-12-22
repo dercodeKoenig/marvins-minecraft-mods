@@ -4,7 +4,6 @@ import ARLib.network.SimpleNetworkPacket;
 import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
 import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -37,6 +36,7 @@ public class Main {
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
         ENTITIES.register(modEventBus);
+        CREATIVE_TAB.register(modEventBus);
 
         SimpleNetworkPacket.registerReceiver(ResearchRecipeManager.PACKET_ID, ResearchRecipeManager.INSTANCE);
         SimpleNetworkPacket.registerReceiver(CraftingRecipeManager.PACKET_ID, CraftingRecipeManager.INSTANCE);
@@ -59,11 +59,12 @@ public class Main {
     }
 
     public static void addCreative(BuildCreativeModeTabContentsEvent e) {
-        if (e.getTabKey().equals(CreativeModeTabs.FUNCTIONAL_BLOCKS)) {
+        if (e.getTab().equals(MY_CREATIVETAB.get())) {
             e.accept(RESEARCH_STATION.get());
             e.accept(ENGINEERING_STATION.get());
             e.accept(ITEM_RESEARCH_BOOK.get());
             e.accept(ITEM_SPAWN_RESEARCHER.get());
+            e.accept(ITEM_IRON_QUILL.get());
         }
     }
 }

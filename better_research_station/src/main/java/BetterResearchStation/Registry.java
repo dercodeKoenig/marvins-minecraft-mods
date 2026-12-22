@@ -8,6 +8,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -24,6 +25,7 @@ public class Registry {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(BuiltInRegistries.BLOCK, Main.MODID);
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, Main.MODID);
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, Main.MODID);
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_TAB = DeferredRegister.create(BuiltInRegistries.CREATIVE_MODE_TAB, Main.MODID);
 
     public static final Supplier<Block> RESEARCH_STATION = BLOCKS.register("research_station", () -> new ResearchStation());
     public static final Supplier<BlockEntityType<EntityResearchStation>> ENTITY_RESEARCH_STATION = BLOCK_ENTITIES.register("research_station", () -> BlockEntityType.Builder.of(BetterResearchStation.BlockEntities.EntityResearchStation::new, RESEARCH_STATION.get()).build(null));
@@ -37,6 +39,10 @@ public class Registry {
     public static final Supplier<Item> ITEM_OPEN_RESEARCH_BOOK_1 = ITEMS.register("open_research_book_1", () -> new Item(new Item.Properties()));
 
     public static final Supplier<Item> ITEM_SPAWN_RESEARCHER = ITEMS.register("spawn_researcher", () -> new ItemSpawnResearcher());
+
+    public static final Supplier<Item> ITEM_IRON_QUILL = ITEMS.register("iron_quill", () -> new Item(new Item.Properties()));
+
+    public static final Supplier<CreativeModeTab> MY_CREATIVETAB = CREATIVE_TAB.register("research_station", () -> new CustomCreativeTab());
 
     public static final Supplier<EntityType<ResearcherNPC>> ENTITY_RESEARCHER = ENTITIES.register(
             "researcher",
