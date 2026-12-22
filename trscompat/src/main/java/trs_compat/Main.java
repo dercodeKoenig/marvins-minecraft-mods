@@ -1,12 +1,14 @@
 package trs_compat;
 
-import org.slf4j.Logger;
-
-import com.mojang.logging.LogUtils;
-
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
 
 @Mod(Main.MODID)
 public class Main {
@@ -14,5 +16,17 @@ public class Main {
 
     public Main(IEventBus modEventBus, ModContainer modContainer) {
         AxeShapelessCraftingRecipe.SERIALIZERS.register(modEventBus);
+        
+        modEventBus.addListener(this::onAddPackFinders);
+    }
+
+    private void onAddPackFinders(AddPackFindersEvent event) {
+        event.addPackFinders(
+                ResourceLocation.fromNamespaceAndPath(MODID, "datapack"),
+                PackType.SERVER_DATA,
+                Component.literal("TRS Compat Datapack"),
+                PackSource.DEFAULT,
+                true,
+                Pack.Position.TOP);
     }
 }

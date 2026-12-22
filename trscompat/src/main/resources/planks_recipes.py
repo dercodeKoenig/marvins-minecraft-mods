@@ -1,7 +1,7 @@
 import json, os
 
 MODID = "trscompat"
-OUT = "data/minecraft/recipe"
+OUT = "datapack/data/minecraft/recipe"
 os.makedirs(OUT, exist_ok=True)
 
 woods = [
