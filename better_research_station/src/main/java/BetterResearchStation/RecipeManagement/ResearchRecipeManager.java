@@ -42,6 +42,11 @@ public class ResearchRecipeManager extends SimpleJsonResourceReloadListener impl
                 goal.dependencies.add(e.getAsString());
             }
         }
+        if (json.has("required_advancements")) {
+            for (JsonElement e : GsonHelper.getAsJsonArray(json, "required_advancements")) {
+                goal.requiredAdvancements.add(e.getAsString());
+            }
+        }
         for (JsonElement e : GsonHelper.getAsJsonArray(json, "requirements")) {
             goal.requirements.add(RecipePart.loadFromString(e.getAsString()));
         }

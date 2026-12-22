@@ -13,6 +13,7 @@ import BetterResearchStation.RecipeManagement.*;
 import BetterResearchStation.Items.ItemResearchBook;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.client.Minecraft;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -395,6 +396,19 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         return false;
     }
 
+    private boolean hasRequiredAdvancements(ServerPlayer player, ResearchRecipe recipe) {
+        for (String advId : recipe.requiredAdvancements) {
+            AdvancementHolder holder = player.server.getAdvancements().get(ResourceLocation.parse(advId));
+            if (holder == null || !player.getAdvancements().getOrStartProgress(holder).isDone()) {
+                String error = "Missing advancement: " + advId;
+                player.displayClientMessage(Component.literal(error), true);
+                setCustomInfo(error, 200);
+                return false;
+            }
+        }
+        return true;
+    }
+
     public void syncBooks() {
         ItemStack primary = researchBookInventory.getStackInSlot(0);
         ItemStack secondary = secondaryBookInventory.getStackInSlot(0);
@@ -469,13 +483,16 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         guiHandler.readServer(tag);
         if (tag.contains("start_research")) {
             String id = tag.getString("start_research");
-            ItemStack researchBook = researchBookInventory.getStackInSlot(0);
-            currentResearch = ItemResearchBook.getSavedCurrentRecipeFor(id, researchBook, level.registryAccess());
-            if (currentResearch == null) {
-                currentResearch = new CurrentRecipe(id);
-                currentResearch.restartForResearch();
+            ResearchRecipe recipe = ResearchRecipeManager.get(id);
+            if (recipe != null && hasRequiredAdvancements(player, recipe)) {
+                ItemStack researchBook = researchBookInventory.getStackInSlot(0);
+                currentResearch = ItemResearchBook.getSavedCurrentRecipeFor(id, researchBook, level.registryAccess());
+                if (currentResearch == null) {
+                    currentResearch = new CurrentRecipe(id);
+                    currentResearch.restartForResearch();
+                }
+                setChanged();
             }
-            setChanged();
         }
         if (tag.contains("sync_books")) syncBooks();
         if (tag.contains("guiButtonClick")) {
