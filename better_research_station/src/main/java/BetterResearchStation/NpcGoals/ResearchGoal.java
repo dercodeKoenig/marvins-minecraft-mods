@@ -295,7 +295,7 @@ public class ResearchGoal extends Goal {
                 return;
             }
             if (busyTicks == 0) {
-                npc.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.FEATHER));
+                npc.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Registry.ITEM_IRON_QUILL.get()));
                 npc.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PAPER));
                 if (Math.random() < 0.2)
                     npc.swing(InteractionHand.MAIN_HAND);
