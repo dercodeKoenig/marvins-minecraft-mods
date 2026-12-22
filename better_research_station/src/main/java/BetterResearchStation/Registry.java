@@ -36,6 +36,8 @@ public class Registry {
     public static final Supplier<Item> ITEM_RESEARCH_BOOK = ITEMS.register("research_book", () -> new ResearchBook());
     public static final Supplier<Item> ITEM_OPEN_RESEARCH_BOOK_1 = ITEMS.register("open_research_book_1", () -> new Item(new Item.Properties()));
 
+    public static final Supplier<Item> ITEM_SPAWN_RESEARCHER = ITEMS.register("spawn_researcher", () -> new ItemSpawnResearcher());
+
     public static final Supplier<EntityType<ResearcherNPC>> ENTITY_RESEARCHER = ENTITIES.register(
             "researcher",
             () -> EntityType.Builder.of(ResearcherNPC::new, MobCategory.CREATURE).build(Main.MODID+":researcher")

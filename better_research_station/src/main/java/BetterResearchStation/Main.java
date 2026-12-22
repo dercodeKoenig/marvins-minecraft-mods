@@ -63,6 +63,7 @@ public class Main {
             e.accept(RESEARCH_STATION.get());
             e.accept(ENGINEERING_STATION.get());
             e.accept(ITEM_RESEARCH_BOOK.get());
+            e.accept(ITEM_SPAWN_RESEARCHER.get());
         }
     }
 }
