@@ -280,7 +280,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         for (int y = 0; y < 2; y++) {
             for (int x = 0; x < 4; x++) {
                 int targetSlot = x + y * 2;
-                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(200 + targetSlot, inventory, targetSlot, -1, -1, guiHandler, 10 + 20 * x, 35 + 20 * y);
+                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(200 + targetSlot, inventory, targetSlot, 0, 1, guiHandler, 10 + 20 * x, 35 + 20 * y);
                 guiHandler.modules.add(slot);
                 inventorySlots.add(slot);
             }
@@ -290,7 +290,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         for (int y = 0; y < 2; y++) {
             for (int x = 0; x < 4; x++) {
                 int targetSlot = x + y * 2;
-                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(200 + targetSlot, requirementsInventory, targetSlot, -1, -1, guiHandler, 110 + 20 * x, 35 + 20 * y);
+                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(300 + targetSlot, requirementsInventory, targetSlot, -1, -1, guiHandler, 110 + 20 * x, 35 + 20 * y);
                 guiHandler.modules.add(slot);
                 requirementsInventorySlots.add(slot);
             }
@@ -299,7 +299,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         craftingQueueInventorySlots = new ArrayList<>();
         for (int x = 0; x < 9; x++) {
             int targetSlot = x;
-            guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(100 + targetSlot, craftingQueueInventory, targetSlot, -1, -1, guiHandler, 10 + 20 * x, 95) {
+            guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(400 + targetSlot, craftingQueueInventory, targetSlot, -1, -1, guiHandler, 10 + 20 * x, 95) {
                 public void client_onMouseClick(double mx, double my, int button) {
                     ItemStack current = client_getItemStackToRender();
                     if (this.isEnabled && !current.isEmpty()) {
@@ -382,9 +382,10 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
             if (customInfoTimeout > 0) infoText.setTextAndSync(customInfoString);
             else if (researchBook.isEmpty()) infoText.setTextAndSync("missing research book");
-            else if (!currentCraftingQueue.isEmpty())
-                infoText.setTextAndSync("Crafting: " + CraftingRecipeManager.get(currentCraftingQueue.getFirst().id).targetItemId);
-            else infoText.setTextAndSync("idle");
+            else if (!currentCraftingQueue.isEmpty()) {
+                ItemStack target = ItemUtils.getItemStackFromIdOrTag(CraftingRecipeManager.get(currentCraftingQueue.getFirst().id).targetItemId, 1, level.registryAccess());
+                infoText.setTextAndSync(target.getItem().toString());
+            } else infoText.setTextAndSync("idle");
         }
     }
 

@@ -1,7 +1,10 @@
 package BetterResearchStation;
 
 import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
+import BetterResearchStation.RecipeManagement.CurrentRecipe;
 import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -70,8 +73,31 @@ public class ResearchBook extends Item {
         if (stack.getItem().equals(ITEM_RESEARCH_BOOK.get())) {
             CompoundTag stackTag = getStacktagOrEmpty(stack);
             stackTag.putBoolean(id, true);
+            stackTag.remove(getCRKey(id));
             setTag(stack, stackTag);
         }
+    }
+
+    public static CurrentRecipe getSavedCurrentRecipeFor(String id, ItemStack stack, HolderLookup.Provider lookup) {
+        if (stack.getItem().equals(ITEM_RESEARCH_BOOK.get())) {
+            CompoundTag stackTag = getStacktagOrEmpty(stack);
+            if (stackTag.contains(getCRKey(id))) {
+                return CurrentRecipe.load(lookup, stackTag.getCompound(getCRKey(id)));
+            }
+        }
+        return null;
+    }
+
+    public static void saveCurrentRecipe(CurrentRecipe r, ItemStack stack, HolderLookup.Provider lookup) {
+        if (stack.getItem().equals(ITEM_RESEARCH_BOOK.get())) {
+            CompoundTag stackTag = getStacktagOrEmpty(stack);
+            stackTag.put(getCRKey(r.id), r.save(lookup));
+            setTag(stack, stackTag);
+        }
+    }
+
+    static String getCRKey(String id) {
+        return "cr_" + id;
     }
 
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {

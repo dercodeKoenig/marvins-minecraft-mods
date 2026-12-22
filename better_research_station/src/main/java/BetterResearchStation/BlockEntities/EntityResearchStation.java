@@ -8,6 +8,7 @@ import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
 import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
+import BetterResearchStation.Blocks.ResearchStation;
 import BetterResearchStation.Main;
 import BetterResearchStation.RecipeManagement.*;
 import BetterResearchStation.ResearchBook;
@@ -381,8 +382,12 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         guiHandler.readServer(tag);
         if (tag.contains("start_research")) {
             String id = tag.getString("start_research");
-            currentResearch = new CurrentRecipe(id);
-            currentResearch.restartForResearch();
+            ItemStack researchBook = researchBookInventory.getStackInSlot(0);
+            currentResearch = ResearchBook.getSavedCurrentRecipeFor(id, researchBook, level.registryAccess());
+            if (currentResearch == null) {
+                currentResearch = new CurrentRecipe(id);
+                currentResearch.restartForResearch();
+            }
             setChanged();
         }
         if (tag.contains("guiButtonClick")) {
@@ -400,20 +405,28 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         guiHandler.readClient(tag);
     }
 
+    @Override
+    public void setChanged() {
+        super.setChanged();
+        if (currentResearch != null) {
+            // save progress into research book so on abort & resume you dont need to recollect all items
+            // in save / load we only save the id and restore recipe directly from book
+            ResearchBook.saveCurrentRecipe(currentResearch, researchBookInventory.getStackInSlot(0), level.registryAccess());
+        }
+    }
+
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put("inventory", inventory.serializeNBT(registries));
-        if (currentResearch != null) {
-            tag.put("currentResearch", currentResearch.save(registries));
-        }
+        if(currentResearch != null)
+            tag.putString("currentResearch", currentResearch.id);
     }
 
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
-        if (tag.contains("currentResearch")) {
-            currentResearch = CurrentRecipe.load(registries, tag.getCompound("currentResearch"));
-        }
+        if (tag.contains("currentResearch"))
+            currentResearch = ResearchBook.getSavedCurrentRecipeFor(tag.getString("currentResearch"), researchBookInventory.getStackInSlot(0), registries);
     }
 
     public void popInventory() {
