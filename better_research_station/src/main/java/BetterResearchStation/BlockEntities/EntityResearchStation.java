@@ -1,0 +1,434 @@
+package BetterResearchStation.BlockEntities;
+
+import ARLib.gui.EmptyGuiHandler;
+import ARLib.gui.GuiHandlerBlockEntity;
+import ARLib.gui.ModularScreen;
+import ARLib.gui.modules.*;
+import ARLib.network.INetworkTagReceiver;
+import ARLib.network.PacketBlockEntity;
+import ARLib.utils.ItemUtils;
+import ARLib.utils.RecipePart;
+import BetterResearchStation.Main;
+import BetterResearchStation.RecipeManagement.*;
+import BetterResearchStation.ResearchBook;
+import BetterResearchStation.ResearcherNPC;
+import it.unimi.dsi.fastutil.ints.IntList;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.FireworkExplosion;
+import net.minecraft.world.item.component.Fireworks;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.*;
+
+///  TODO: persistent scroll container offset + search bar + large & manual station
+
+import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.*;
+import static BetterResearchStation.Registry.*;
+
+public class EntityResearchStation extends EntityStationBase implements INetworkTagReceiver {
+
+
+    public CurrentRecipe currentResearch;
+
+    public ItemStackHandler requirementsInventory;
+    public ItemStackHandler inventory;
+
+    public EmptyGuiHandler guiHandlerResearchView;
+    public GuiHandlerBlockEntity guiHandler;
+    guiModuleText infoText;
+    guiModuleItemHandlerSlot researchBookSlot;
+    guiModuleText requirementsText;
+    guiModuleText inventoryText;
+    guiModuleProgressBarHorizontal6px researchProgress;
+    List<guiModuleItemHandlerSlot> requirementsInventorySlots;
+    List<guiModuleItemHandlerSlot> inventorySlots;
+    guiModuleButton openResearchMenuButton;
+    guiModuleButton cancelResearchBtn;
+
+    public EntityResearchStation(BlockPos pos, BlockState state) {
+        super(ENTITY_RESEARCH_STATION.get(), pos, state);
+
+        requirementsInventory = new ItemStackHandler(16) {
+            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                return stack;
+            }
+
+            public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                return ItemStack.EMPTY;
+            }
+        };
+
+        inventory = new ItemStackHandler(16) {
+            @Override
+            public void onContentsChanged(int slot) {
+                setChanged();
+            }
+        };
+
+        makeGui();
+    }
+
+    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
+        ((EntityResearchStation) t).tick();
+    }
+
+    void makeResearchViewGui(ItemStack book, String selectedId) {
+        guiHandlerResearchView.modules.clear();
+        guiHandlerResearchView.modules.add(new guiModuleImage(guiHandlerResearchView, 0, 0, 380, 250, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/book_background.png"), 288, 180));
+
+        guiModuleScrollContainer researchViewContainer = new guiModuleScrollContainer(new LinkedList<>(), 0x20000000, guiHandlerResearchView, 23, 28, 145, 189);
+        guiHandlerResearchView.modules.add(researchViewContainer);
+
+        int id = 0;
+        int py = 0;
+        // add available researches
+        for (String researchId : ResearchRecipeManager.all()) {
+            if (!ResearchBook.isResearchComplete(researchId, book)) {
+                if (ResearchBook.hasDependenciesFilledForResearch(researchId, book)) {
+                    ResearchRecipe r = ResearchRecipeManager.get(researchId);
+                    guiModuleButton selectBtn = new guiModuleDefaultButton(id++, r.name, guiHandlerResearchView, 2, 5 + py * 20, 140, 14) {
+                        public void onButtonClicked() {
+                            makeResearchViewGui(book, researchId);
+                        }
+                    };
+                    researchViewContainer.modules.add(selectBtn);
+                    py++;
+                }
+            }
+        }
+        // add unavailable researches that are about to become available
+        for (String researchId : ResearchRecipeManager.all()) {
+            if (!ResearchBook.isResearchComplete(researchId, book)) {
+                if (!ResearchBook.hasDependenciesFilledForResearch(researchId, book) && ResearchBook.hasDependenciesFilledForViewing(researchId, book)) {
+                    ResearchRecipe r = ResearchRecipeManager.get(researchId);
+                    guiModuleButton selectBtn = new guiModuleDefaultButton(id++, r.name, guiHandlerResearchView, 2, 5 + py * 20, 140, 14) {
+                        public void onButtonClicked() {
+                            makeResearchViewGui(book, researchId);
+                        }
+                    };
+                    researchViewContainer.modules.add(selectBtn);
+                    py++;
+                }
+            }
+        }
+
+        guiModuleScrollContainer detailsContainer = new guiModuleScrollContainer(new LinkedList<>(), 0x20000000, guiHandlerResearchView, 212, 28, 145, 189);
+        guiHandlerResearchView.modules.add(detailsContainer);
+
+        if (selectedId != null) {
+            ResearchRecipe selected = ResearchRecipeManager.get(selectedId);
+            if (selected != null) {
+                int baseX = 5;
+                int baseY = 30;
+
+                //title
+                detailsContainer.modules.add(new guiModuleText(id++, selected.name, guiHandlerResearchView, baseX, baseY - 25, 0xFF000000, false));
+
+                //unlocked items
+                detailsContainer.modules.add(new guiModuleText(id++, "Unlocked Items:", guiHandlerResearchView, baseX, baseY - 15, 0xFF000000, false));
+
+                int itemsInRow = 5;
+                int n = 0;
+                for (String craftingId : CraftingRecipeManager.all()) {
+                    CraftingRecipe r = CraftingRecipeManager.get(craftingId);
+                    int x = n % itemsInRow * 20 + baseX;
+                    int y = n / itemsInRow * 20 + baseY;
+                    if (r.dependency != null && r.dependency.equals(selectedId)) {
+                        detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerResearchView, x, y, new ItemStack(r.getItem())));
+                        n++;
+                    }
+                }
+
+                // requirements
+                int ty = 30 + n / itemsInRow * 18 + baseY;
+                detailsContainer.modules.add(new guiModuleText(id++, "requirements:", guiHandlerResearchView, baseX, ty, 0xFF000000, false));
+                ty += 10;
+
+                n = 0;
+                for (RecipePart r : selected.requirements) {
+                    int x = n % itemsInRow * 20 + baseX;
+                    int y = n / itemsInRow * 20 + ty;
+                    detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerResearchView, x, y, ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, Minecraft.getInstance().player.level().registryAccess())));
+                    n++;
+                }
+                ty += (n / itemsInRow + 1) * 18;
+
+                for (String r : selected.dependencies) {
+                    if (!ResearchBook.isResearchComplete(r, book)) {
+                        detailsContainer.modules.add(new guiModuleText(id++, ResearchRecipeManager.get(r).name, guiHandlerResearchView, baseX, ty + 3, 0xFF000000, false));
+                        guiModuleButton btn1 = new guiModuleButton(id++, "?", guiHandlerResearchView, baseX + 120, ty, 12, 12, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/btn.png"), 10, 10) {
+                            @Override
+                            public void onButtonClicked() {
+                                makeResearchViewGui(book, r);
+                            }
+                        };
+                        btn1.color = 0xFFFFFFFF;
+                        detailsContainer.modules.add(btn1);
+                        ty += 13;
+                    }
+                }
+
+                ty += 10;
+                if (ResearchBook.hasDependenciesFilledForResearch(selectedId, book)) {
+                    guiModuleButton startResearchBtn = new guiModuleDefaultButton(id++, "research", guiHandlerResearchView, baseX, ty, 135, 16) {
+                        @Override
+                        public void onButtonClicked() {
+                            CompoundTag info = new CompoundTag();
+                            info.putString("start_research", selectedId);
+                            PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(EntityResearchStation.this, info));
+                            if (guiHandlerResearchView.screen instanceof ModularScreen m) m.onClose();
+                        }
+                    };
+                    detailsContainer.modules.add(startResearchBtn);
+                }
+            }
+        }
+
+        if (guiHandlerResearchView.screen instanceof ModularScreen m) m.calculateGuiOffsetAndNotifyModules();
+    }
+
+    public void makeGui() {
+
+        guiHandler = new GuiHandlerBlockEntity(this);
+        guiHandlerResearchView = new EmptyGuiHandler() {
+            public void onGuiClose() {
+                EntityResearchStation.this.openGui();
+            }
+        };
+
+        guiModuleText title = new guiModuleText(0, "Research Station", guiHandler, 5, 5, 0xff000000, false);
+        guiHandler.modules.add(title);
+
+        infoText = new guiModuleText(1, "", guiHandler, 10, 140, 0xff000000, false);
+        guiHandler.modules.add(infoText);
+
+        researchBookSlot = new guiModuleItemHandlerSlot(5, researchBookInventory, 0, 0, 1, guiHandler, 170, 118);
+        guiHandler.modules.add(researchBookSlot);
+        guiModuleItemPreview researchBookIcon = new guiModuleItemPreview(guiHandler, 150, 118, new ItemStack(ITEM_RESEARCH_BOOK.get(), 1));
+        guiHandler.modules.add(researchBookIcon);
+
+        researchProgress = new guiModuleProgressBarHorizontal6px(6, 0xffffffff, guiHandler, 10, 153);
+        guiHandler.modules.add(researchProgress);
+
+        inventoryText = new guiModuleText(7, "Inventory", guiHandler, 10, 20, 0xff000000, false);
+        guiHandler.modules.add(inventoryText);
+
+        requirementsText = new guiModuleText(8, "Requirements", guiHandler, 110, 20, 0xff000000, false);
+        guiHandler.modules.add(requirementsText);
+
+        openResearchMenuButton = new guiModuleButton(10, "research", guiHandler, 10, 119, 60, 16, BTN_BLACK, BTN_W, BTN_H) {
+            @Override
+            public void onButtonClicked() {
+                ItemStack book = researchBookSlot.client_getItemStackToRender();
+                if (!book.isEmpty()) {
+                    makeResearchViewGui(book, null);
+                    guiHandlerResearchView.openGui(380, 250, false);
+                }
+            }
+        };
+        openResearchMenuButton.color = 0xffffffff;
+        guiHandler.modules.add(openResearchMenuButton);
+
+        cancelResearchBtn = new guiModuleButton(11, "x", guiHandler, 171, 138, 16, 16, BTN_BLACK, BTN_W, BTN_H);
+        cancelResearchBtn.color = 0xffffffff;
+        guiHandler.modules.add(cancelResearchBtn);
+
+        inventorySlots = new ArrayList<>();
+        for (int y = 0; y < 4; y++) {
+            for (int x = 0; x < 4; x++) {
+                int targetSlot = x + y * 4;
+                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(100 + targetSlot, inventory, targetSlot, 0, 1, guiHandler, 10 + 20 * x, 35 + 20 * y);
+                guiHandler.modules.add(slot);
+                inventorySlots.add(slot);
+            }
+        }
+
+        requirementsInventorySlots = new ArrayList<>();
+        for (int y = 0; y < 4; y++) {
+            for (int x = 0; x < 4; x++) {
+                int targetSlot = x + y * 4;
+                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(200 + targetSlot, requirementsInventory, targetSlot, -1, -1, guiHandler, 110 + 20 * x, 35 + 20 * y);
+                guiHandler.modules.add(slot);
+                requirementsInventorySlots.add(slot);
+            }
+        }
+
+        guiHandler.modules.addAll(guiModulePlayerInventorySlot.makePlayerHotbarModules(17, 172, 300, 1, 0, guiHandler));
+    }
+
+    public List<ItemStack> getRequirementsItems() {
+        List<ItemStack> reqs = new LinkedList<>();
+        if (currentResearch != null) {
+            for (RecipePart p : currentResearch.inputChain)
+                reqs.add(ItemUtils.getItemStackFromIdOrTag(p.id, p.amount, level.registryAccess()));
+        }
+        List<ItemStack> fin = new LinkedList<>();
+        for (ItemStack i : reqs) {
+            boolean exists = false;
+            for (ItemStack j : fin) {
+                if (ItemStack.isSameItemSameComponents(j, i)) {
+                    j.grow(i.getCount());
+                    exists = true;
+                }
+            }
+            if (!exists) fin.add(i);
+        }
+        return fin;
+    }
+
+    public void updateGui(ItemStack researchBook) {
+        if (!guiHandler.playersTrackingGui.isEmpty()) {
+
+            List<ItemStack> requirements = getRequirementsItems();
+            for (int i = 0; i < requirementsInventory.getSlots(); i++) {
+                if (i < requirements.size()) requirementsInventory.setStackInSlot(i, requirements.get(i));
+                else requirementsInventory.setStackInSlot(i, ItemStack.EMPTY);
+            }
+
+            if (currentResearch != null) {
+                int itemsMissing = 0;
+                int itemsCollected = 0;
+                for (RecipePart r : currentResearch.inputChain)
+                    itemsMissing += r.amount;
+                for (ItemStack r : currentResearch.collectedItems)
+                    itemsCollected += r.getCount();
+                int total = itemsCollected + itemsMissing;
+                researchProgress.setProgressAndSync((double) itemsCollected / total);
+            }
+            researchProgress.setIsEnabledAndBroadcastUpdate(currentResearch != null);
+            cancelResearchBtn.setIsEnabledAndBroadcastUpdate(currentResearch != null);
+
+            if (customInfoTimeout > 0) infoText.setTextAndSync(customInfoString);
+            else if (researchBook.isEmpty()) infoText.setTextAndSync("missing research book");
+            else if (currentResearch != null)
+                infoText.setTextAndSync("Research: " + ResearchRecipeManager.get(currentResearch.id).name);
+            else infoText.setTextAndSync("idle");
+        }
+    }
+
+    public void CompleteReserch() {
+        ItemStack book = researchBookInventory.getStackInSlot(0);
+        ResearchBook.setResearchComplete(currentResearch.id, book);
+        currentResearch = null;
+        if (level instanceof ServerLevel serverLevel) {
+            double baseX = getBlockPos().getX() + 0.5;
+            double baseY = getBlockPos().getY() + 1.2; // just above the block
+            double baseZ = getBlockPos().getZ() + 0.5;
+
+            ItemStack fireworkStack = new ItemStack(Items.FIREWORK_ROCKET);
+
+            FireworkExplosion explosion = new FireworkExplosion(FireworkExplosion.Shape.SMALL_BALL, IntList.of(0x00FFFF, 0xFF00FF), IntList.of(0xFFFFFF), false, true);
+            fireworkStack.set(DataComponents.FIREWORKS, new Fireworks(1, List.of(explosion)));
+
+            double offsetX = (serverLevel.random.nextDouble() - 0.5) * 0.6;
+            double offsetZ = (serverLevel.random.nextDouble() - 0.5) * 0.6;
+
+            FireworkRocketEntity firework = new FireworkRocketEntity(serverLevel, baseX + offsetX, baseY, baseZ + offsetZ, fireworkStack);
+            serverLevel.addFreshEntity(firework);
+        }
+    }
+
+    @Override
+    public boolean hasWorkForNpc() {
+        return currentResearch != null;
+    }
+
+    public void tick() {
+        super.tick();
+        if (!level.isClientSide) {
+            guiHandler.serverTick();
+            ItemStack researchBook = researchBookInventory.getStackInSlot(0);
+            updateGui(researchBook);
+
+            if (currentResearch != null && !ResearchBook.hasDependenciesFilledForResearch(currentResearch.id, researchBook)) {
+                currentResearch = null;
+            }
+            if (currentResearch != null && ResearchBook.isResearchComplete(currentResearch.id, researchBook)) {
+                currentResearch = null;
+            }
+            if (researchBook.isEmpty()) {
+                currentResearch = null;
+            }
+        }
+    }
+
+    @Override
+    public void readServer(CompoundTag tag, ServerPlayer player) {
+        guiHandler.readServer(tag);
+        if (tag.contains("start_research")) {
+            String id = tag.getString("start_research");
+            currentResearch = new CurrentRecipe(id);
+            currentResearch.restartForResearch();
+            setChanged();
+        }
+        if (tag.contains("guiButtonClick")) {
+            int btn = tag.getInt("guiButtonClick");
+            if (btn == 11) {
+                // stop research
+                currentResearch = null;
+            }
+            setChanged();
+        }
+    }
+
+    @Override
+    public void readClient(CompoundTag tag) {
+        guiHandler.readClient(tag);
+    }
+
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("inventory", inventory.serializeNBT(registries));
+        if (currentResearch != null) {
+            tag.put("currentResearch", currentResearch.save(registries));
+        }
+    }
+
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+        if (tag.contains("currentResearch")) {
+            currentResearch = CurrentRecipe.load(registries, tag.getCompound("currentResearch"));
+        }
+    }
+
+    public void popInventory() {
+        for (int i = 0; i < inventory.getSlots(); i++) {
+            Block.popResource(level, getBlockPos(), inventory.getStackInSlot(i));
+            inventory.setStackInSlot(i, ItemStack.EMPTY);
+        }
+        Block.popResource(level, getBlockPos(), researchBookInventory.getStackInSlot(0));
+        researchBookInventory.setStackInSlot(0, ItemStack.EMPTY);
+        setChanged();
+    }
+
+    public void openGui() {
+        if (!level.isClientSide) return;
+        makeGui();
+        guiHandler.openGui(200, 200, true);
+    }
+}

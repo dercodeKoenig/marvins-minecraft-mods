@@ -1,7 +1,8 @@
 package BetterResearchStation.NpcGoals;
 
 
-import BetterResearchStation.EntityResearchStation;
+import BetterResearchStation.BlockEntities.EntityResearchStation;
+import BetterResearchStation.BlockEntities.EntityStationBase;
 import BetterResearchStation.Utils.NpcUtils;
 import BetterResearchStation.ResearcherNPC;
 import net.minecraft.core.BlockPos;
@@ -59,21 +60,21 @@ public class UseSpyglassGoal extends Goal {
 
         if (lookVec != null) {
             npc.getLookControl().setLookAt(lookVec);
-            if(!npc.isUsingItem() && npc.getItemInHand(InteractionHand.MAIN_HAND).is(Items.SPYGLASS))
+            if (!npc.isUsingItem() && npc.getItemInHand(InteractionHand.MAIN_HAND).is(Items.SPYGLASS))
                 npc.startUsingItem(InteractionHand.MAIN_HAND);
         } else {
             npc.stopUsingItem();
         }
         npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         if (busyTicks == 0) {
-            EntityResearchStation station =npc.getStation();
-            if(station == null){
+            EntityStationBase station = npc.getStation();
+            if (station == null) {
                 useDuration = 0;
                 return;
             }
             Set<BlockPos> skyVisiblePositions = station.knownSkyVisiblePositions;
             BlockPos nearestCraftingTable = null;
-            if(!station.knownCraftingTables.isEmpty())
+            if (!station.knownCraftingTables.isEmpty())
                 nearestCraftingTable = NpcUtils.sortBlockPosByDistanceToVec(station.knownCraftingTables, npc.position()).getFirst();
 
             if (!npc.getItemInHand(InteractionHand.MAIN_HAND).is(Items.SPYGLASS)) {
@@ -88,8 +89,7 @@ public class UseSpyglassGoal extends Goal {
                 chancePositionChance = 0.2f;
                 if (Math.random() < 0.5)
                     npc.playSound(SoundEvents.VILLAGER_AMBIENT, 1F, npc.getVoicePitch());
-            }
-            else if (Math.random() < 0.8 && npc.level().canSeeSky(npc.blockPosition().above())) {
+            } else if (Math.random() < 0.8 && npc.level().canSeeSky(npc.blockPosition().above())) {
                 lookVec = npc.position().add(new Vec3(
                         Math.random() - 0.5,
                         Math.random() * 10 + 2,

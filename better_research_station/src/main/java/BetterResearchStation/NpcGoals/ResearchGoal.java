@@ -4,6 +4,9 @@ package BetterResearchStation.NpcGoals;
 import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
 import BetterResearchStation.*;
+import BetterResearchStation.BlockEntities.EntityEngineeringStation;
+import BetterResearchStation.BlockEntities.EntityResearchStation;
+import BetterResearchStation.BlockEntities.EntityStationBase;
 import BetterResearchStation.RecipeManagement.CurrentRecipe;
 import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
 import BetterResearchStation.Utils.NpcUtils;
@@ -26,9 +29,6 @@ import static BetterResearchStation.Utils.NpcUtils.knockbackOnlyCalculator;
 
 public class ResearchGoal extends Goal {
 
-
-    // TODO; implement take notes action and replace finalize with it. improve animation
-
     public ResearcherNPC npc;
     int busyTicks;
     long lastAbortTime = 0;
@@ -46,6 +46,12 @@ public class ResearchGoal extends Goal {
         ACTION_WEIGHTS.put(ResearcherNPC.Action.READ_BOOK, 2);
     }
 
+    public EntityResearchStation getStation() {
+        if (npc.getStation() instanceof EntityResearchStation station)
+            return station;
+        return null;
+    }
+
     public void setAction(ResearcherNPC.Action action) {
         getCurrentResearch().currentAction = action;
         actionTickTime = 0;
@@ -53,8 +59,8 @@ public class ResearchGoal extends Goal {
     }
 
     public CurrentRecipe getCurrentResearch() {
-        if (npc.getStation() == null) return null;
-        return npc.getStation().currentResearch;
+        if (getStation() == null) return null;
+        return getStation().currentResearch;
     }
 
     public void abort() {
@@ -217,7 +223,7 @@ public class ResearchGoal extends Goal {
     }
 
     void useCraftingTable(CurrentRecipe c) {
-        EntityResearchStation station = npc.getStation();
+        EntityStationBase station = npc.getStation();
         if (station.knownCraftingTables.isEmpty()) {
             abort();
             station.setCustomInfo("Missing Crafting Table", 30 * 20);
@@ -260,15 +266,15 @@ public class ResearchGoal extends Goal {
             ItemStack offHand = npc.getItemInHand(InteractionHand.OFF_HAND);
             boolean mainHandValid = false;
             boolean offHandValid = false;
-            for (ItemStack s : craftingInputs){
-                if(ItemStack.isSameItemSameComponents(s, mainHand))
+            for (ItemStack s : craftingInputs) {
+                if (ItemStack.isSameItemSameComponents(s, mainHand))
                     mainHandValid = true;
-                if(ItemStack.isSameItemSameComponents(s, offHand))
+                if (ItemStack.isSameItemSameComponents(s, offHand))
                     offHandValid = true;
             }
-            if(!mainHandValid)
+            if (!mainHandValid)
                 npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            if(!offHandValid)
+            if (!offHandValid)
                 npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             busyTicks = 20;
         }
@@ -283,7 +289,7 @@ public class ResearchGoal extends Goal {
             npc.getLookControl().setLookAt(npc.homePosition.getCenter().add(0, 0.5, 0));
             npc.lookAt(EntityAnchorArgument.Anchor.FEET, npc.homePosition.getCenter());
             if (Math.random() < 1.0 / (20 * 10)) {
-                EntityResearchStation station = npc.getStation();
+                EntityResearchStation station = getStation();
                 station.CompleteReserch();
                 npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
@@ -302,5 +308,4 @@ public class ResearchGoal extends Goal {
             busyTicks = 20;
         }
     }
-
 }

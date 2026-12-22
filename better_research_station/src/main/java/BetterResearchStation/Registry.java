@@ -1,5 +1,9 @@
 package BetterResearchStation;
 
+import BetterResearchStation.BlockEntities.EntityEngineeringStation;
+import BetterResearchStation.BlockEntities.EntityResearchStation;
+import BetterResearchStation.Blocks.EngineeringStation;
+import BetterResearchStation.Blocks.ResearchStation;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -22,10 +26,13 @@ public class Registry {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, Main.MODID);
 
     public static final Supplier<Block> RESEARCH_STATION = BLOCKS.register("research_station", () -> new ResearchStation());
-
-    public static final Supplier<BlockEntityType<EntityResearchStation>> ENTITY_RESEARCH_STATION = BLOCK_ENTITIES.register("research_station", () -> BlockEntityType.Builder.of(EntityResearchStation::new, RESEARCH_STATION.get()).build(null));
-
+    public static final Supplier<BlockEntityType<EntityResearchStation>> ENTITY_RESEARCH_STATION = BLOCK_ENTITIES.register("research_station", () -> BlockEntityType.Builder.of(BetterResearchStation.BlockEntities.EntityResearchStation::new, RESEARCH_STATION.get()).build(null));
     public static final Supplier<Item> ITEM_RESEARCH_STATION = registerBlockItem("research_station", RESEARCH_STATION);
+
+    public static final Supplier<Block> ENGINEERING_STATION = BLOCKS.register("engineering_station", () -> new EngineeringStation());
+    public static final Supplier<BlockEntityType<EntityEngineeringStation>> ENTITY_ENGINEERING_STATION = BLOCK_ENTITIES.register("engineering_station", () -> BlockEntityType.Builder.of(EntityEngineeringStation::new, ENGINEERING_STATION.get()).build(null));
+    public static final Supplier<Item> ITEM_ENGINEERING_STATION = registerBlockItem("engineering_station", ENGINEERING_STATION);
+
     public static final Supplier<Item> ITEM_RESEARCH_BOOK = ITEMS.register("research_book", () -> new ResearchBook());
     public static final Supplier<Item> ITEM_OPEN_RESEARCH_BOOK_1 = ITEMS.register("open_research_book_1", () -> new Item(new Item.Properties()));
 

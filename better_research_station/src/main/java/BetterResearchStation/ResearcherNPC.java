@@ -1,9 +1,13 @@
 package BetterResearchStation;
 
+import BetterResearchStation.BlockEntities.EntityResearchStation;
+import BetterResearchStation.BlockEntities.EntityStationBase;
 import BetterResearchStation.NpcGoals.*;
+import BetterResearchStation.Utils.NpcUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -22,7 +26,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class ResearcherNPC extends PathfinderMob {
 
@@ -116,14 +122,45 @@ public class ResearcherNPC extends PathfinderMob {
 
             if (super.isDeadOrDying()) return;
 
-            // delete home pos when block was deleted or has a different researcher for whatever reason
-            if (homePosition != null && level().isLoaded(homePosition)) {
-                if ((level().getBlockEntity(homePosition) instanceof EntityResearchStation researchStation)) {
-                    if (!getUUID().equals(researchStation.researcherUUID)) {
+            // keep assigned to station so it doesnt run away and return home goal works
+            if (homePosition != null) {
+                if ((level().getBlockEntity(homePosition) instanceof EntityStationBase stationBase)) {
+                    if (stationBase.currentWorkerUUID != null && !stationBase.currentWorkerUUID.equals(getUUID()))
                         homePosition = null;
+                    else
+                        stationBase.setCurrentWorker(getUUID());
+                }
+            }
+
+            // when no work at current station, try find one with work and assign self there
+            if (homePosition != null && level().getBlockEntity(homePosition) instanceof EntityStationBase stationBase && !stationBase.hasWorkForNpc() && Math.random() < 0.001) {
+                Set<BlockPos> stations = EntityStationBase.knownStations.getOrDefault(level(), new HashSet<>());
+                for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(stations, position())) {
+                    if (getOnPos().distManhattan(p) > 128)
+                        break;
+                    if ((level().getBlockEntity(p) instanceof EntityStationBase otherStation)) {
+                        if (stationBase.currentWorkerUUID == null && otherStation.hasWorkForNpc()) {
+                            stationBase.setCurrentWorker(getUUID());
+                            homePosition = p;
+                            break;
+                        }
                     }
-                } else {
-                    homePosition = null;
+                }
+            }
+
+            // when no home station, search for one and assign self
+            if (homePosition == null && Math.random() < 0.001) {
+                Set<BlockPos> stations = EntityStationBase.knownStations.getOrDefault(level(), new HashSet<>());
+                for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(stations, position())) {
+                    if (getOnPos().distManhattan(p) > 128)
+                        break;
+                    if ((level().getBlockEntity(p) instanceof EntityStationBase stationBase)) {
+                        if (stationBase.currentWorkerUUID == null) {
+                            stationBase.setCurrentWorker(getUUID());
+                            homePosition = p;
+                            break;
+                        }
+                    }
                 }
             }
 
@@ -199,20 +236,12 @@ public class ResearcherNPC extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
-        if (homePosition != null) {
-            compound.putInt("homePositionX", homePosition.getX());
-            compound.putInt("homePositionY", homePosition.getY());
-            compound.putInt("homePositionZ", homePosition.getZ());
-        }
         compound.putDouble("hunger", hunger);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        if (compound.contains("homePositionX") && compound.contains("homePositionY") && compound.contains("homePositionZ")) {
-            homePosition = new BlockPos(compound.getInt("homePositionX"), compound.getInt("homePositionY"), compound.getInt("homePositionZ"));
-        }
         if (compound.contains("hunger")) {
             hunger = compound.getDouble("hunger");
         }
@@ -239,11 +268,11 @@ public class ResearcherNPC extends PathfinderMob {
         return getNavigation().isDone();
     }
 
-    public EntityResearchStation getStation() {
+    public EntityStationBase getStation() {
         if (homePosition == null) return null;
-        if (!(level().getBlockEntity(homePosition) instanceof EntityResearchStation researchStation))
+        if (!(level().getBlockEntity(homePosition) instanceof EntityStationBase station))
             return null;
-        return researchStation;
+        return station;
     }
 
     public enum Action {

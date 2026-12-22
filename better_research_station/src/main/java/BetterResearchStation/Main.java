@@ -61,6 +61,7 @@ public class Main {
     public static void addCreative(BuildCreativeModeTabContentsEvent e) {
         if (e.getTabKey().equals(CreativeModeTabs.FUNCTIONAL_BLOCKS)) {
             e.accept(RESEARCH_STATION.get());
+            e.accept(ENGINEERING_STATION.get());
             e.accept(ITEM_RESEARCH_BOOK.get());
         }
     }

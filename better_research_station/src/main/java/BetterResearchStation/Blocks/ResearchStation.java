@@ -1,6 +1,7 @@
-package BetterResearchStation;
+package BetterResearchStation.Blocks;
 
 
+import BetterResearchStation.BlockEntities.EntityResearchStation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -31,8 +32,8 @@ public class ResearchStation extends Block implements EntityBlock {
     }
 
     @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return this.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
+    public @Nullable BlockEntity newBlockEntity(BlockPos blockPos, BlockState blockState) {
+        return ENTITY_RESEARCH_STATION.get().create(blockPos, blockState);
     }
 
     @Override
@@ -42,8 +43,8 @@ public class ResearchStation extends Block implements EntityBlock {
     }
 
     @Override
-    public @Nullable BlockEntity newBlockEntity(BlockPos blockPos, BlockState blockState) {
-        return ENTITY_RESEARCH_STATION.get().create(blockPos, blockState);
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return this.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
     }
 
     @Override

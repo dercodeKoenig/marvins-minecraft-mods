@@ -4,6 +4,9 @@ package BetterResearchStation.NpcGoals;
 import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
 import BetterResearchStation.*;
+import BetterResearchStation.BlockEntities.EntityEngineeringStation;
+import BetterResearchStation.BlockEntities.EntityResearchStation;
+import BetterResearchStation.BlockEntities.EntityStationBase;
 import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
 import BetterResearchStation.RecipeManagement.CurrentRecipe;
 import BetterResearchStation.Utils.NpcUtils;
@@ -33,6 +36,12 @@ public class CraftingGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
+    public EntityEngineeringStation getStation(){
+        if(npc.getStation() instanceof EntityEngineeringStation station)
+            return station;
+        return null;
+    }
+
     public void setAction(ResearcherNPC.Action action) {
         getCurrentRecipe().currentAction = action;
         actionTickTime = 0;
@@ -40,15 +49,16 @@ public class CraftingGoal extends Goal {
     }
 
     public CurrentRecipe getCurrentRecipe() {
-        if (npc.getStation() == null) return null;
-        List<CurrentRecipe> craftingRecipes = npc.getStation().currentCraftingQueue;
+        if (getStation() == null) return null;
+        List<CurrentRecipe> craftingRecipes = getStation().currentCraftingQueue;
         if (craftingRecipes.isEmpty()) return null;
         return craftingRecipes.getFirst();
     }
 
     public void setFinishedCurrentRecipe() {
-        if (npc.getStation() == null) return;
-        List<CurrentRecipe> craftingRecipes = npc.getStation().currentCraftingQueue;
+        // remove recipe from stations crafting queue
+        if (getStation() == null) return;
+        List<CurrentRecipe> craftingRecipes = getStation().currentCraftingQueue;
         if (craftingRecipes.isEmpty()) return;
         craftingRecipes.removeFirst();
         lastAbortTime = npc.level().getGameTime() - abortTimeout + 20 * 2; // make it pause for a short time before starting next recipe
@@ -161,7 +171,7 @@ public class CraftingGoal extends Goal {
     }
 
     void useCraftingTable(CurrentRecipe c) {
-        EntityResearchStation station = npc.getStation();
+        EntityEngineeringStation station = getStation();
         if (station.knownCraftingTables.isEmpty()) {
             abort();
             station.setCustomInfo("Missing Crafting Table", 30 * 20);
@@ -248,7 +258,7 @@ public class CraftingGoal extends Goal {
     }
 
     public BlockPos getNearestInventoryWithSpaceFor(ItemStack stack) {
-        EntityResearchStation station = npc.getStation();
+        EntityStationBase station = getStation();
         if (station == null) return null;
         for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(station.knownInventories, station.getBlockPos().getCenter())) {
             if (tryInsertOutput(p, true, stack)) {
@@ -257,5 +267,4 @@ public class CraftingGoal extends Goal {
         }
         return null;
     }
-
 }

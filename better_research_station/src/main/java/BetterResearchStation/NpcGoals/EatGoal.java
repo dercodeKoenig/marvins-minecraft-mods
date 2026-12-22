@@ -2,6 +2,8 @@ package BetterResearchStation.NpcGoals;
 
 
 import BetterResearchStation.*;
+import BetterResearchStation.BlockEntities.EntityResearchStation;
+import BetterResearchStation.BlockEntities.EntityStationBase;
 import BetterResearchStation.Utils.NpcUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -65,7 +67,7 @@ public class EatGoal extends Goal {
     }
 
     public BlockPos getNearestInventoryWithFood() {
-        EntityResearchStation station = npc.getStation();
+        EntityStationBase station = npc.getStation();
         if (station == null) return null;
         for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(station.knownInventories, npc.position())) {
             if (tryTakeFood(p, true) != null) {
