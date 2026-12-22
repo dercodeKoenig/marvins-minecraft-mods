@@ -133,12 +133,12 @@ public abstract class EntityStationBase extends BlockEntity {
         if (!level.isClientSide) {
             if (currentWorkerTimeout > 0)
                 currentWorkerTimeout--;
-            if (currentWorkerTimeout == 0)
+            if (currentWorkerTimeout <= 0)
                 currentWorkerUUID = null;
 
             if (customInfoTimeout > 0)
                 customInfoTimeout--;
-            if (customInfoTimeout == 0)
+            if (customInfoTimeout <= 0)
                 customInfoString = null;
 
 
