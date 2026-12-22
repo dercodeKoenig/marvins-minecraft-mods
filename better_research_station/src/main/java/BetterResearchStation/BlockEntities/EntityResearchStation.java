@@ -50,6 +50,17 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
 
     public ItemStackHandler requirementsInventory;
     public ItemStackHandler inventory;
+    public ItemStackHandler secondaryBookInventory = new ItemStackHandler(1) {
+        @Override
+        public void onContentsChanged(int slot) {
+            setChanged();
+        }
+
+        @Override
+        protected int getStackLimit(int slot, ItemStack stack) {
+            return 1;
+        }
+    };
 
     public EmptyGuiHandler guiHandlerResearchView;
     public GuiHandlerBlockEntity guiHandler;
@@ -171,6 +182,12 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                 }
                 ty += (n / itemsInRow + 1) * 18;
 
+                // only shown when the recipe gates on a researcher being present
+                if (selected.requiresResearcher) {
+                    detailsContainer.modules.add(new guiModuleText(id++, "researcher required", guiHandlerResearchView, baseX, ty, 0xFF000000, false));
+                    ty += 13;
+                }
+
                 for (String r : selected.dependencies) {
                     if (!ItemResearchBook.isResearchComplete(r, book)) {
                         detailsContainer.modules.add(new guiModuleText(id++, ResearchRecipeManager.get(r).name, guiHandlerResearchView, baseX, ty + 3, 0xFF000000, false));
@@ -222,7 +239,9 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
 
         researchBookSlot = new guiModuleItemHandlerSlot(5, researchBookInventory, 0, 0, 1, guiHandler, 170, 118);
         guiHandler.modules.add(researchBookSlot);
-        guiModuleItemPreview researchBookIcon = new guiModuleItemPreview(guiHandler, 150, 118, new ItemStack(ITEM_RESEARCH_BOOK.get(), 1));
+        guiModuleItemHandlerSlot secondaryBookSlot = new guiModuleItemHandlerSlot(12, secondaryBookInventory, 0, 0, 1, guiHandler, 152, 118);
+        guiHandler.modules.add(secondaryBookSlot);
+        guiModuleItemPreview researchBookIcon = new guiModuleItemPreview(guiHandler, 132, 118, new ItemStack(ITEM_RESEARCH_BOOK.get(), 1));
         guiHandler.modules.add(researchBookIcon);
 
         researchProgress = new guiModuleProgressBarHorizontal6px(6, 0xffffffff, guiHandler, 10, 153);
@@ -246,6 +265,17 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         };
         openResearchMenuButton.color = 0xffffffff;
         guiHandler.modules.add(openResearchMenuButton);
+
+        guiModuleButton syncBooksBtn = new guiModuleButton(13, "sync books", guiHandler, 72, 119, 60, 16, BTN_BLACK, BTN_W, BTN_H) {
+            @Override
+            public void onButtonClicked() {
+                CompoundTag info = new CompoundTag();
+                info.putString("sync_books", "");
+                PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(EntityResearchStation.this, info));
+            }
+        };
+        syncBooksBtn.color = 0xffffffff;
+        guiHandler.modules.add(syncBooksBtn);
 
         cancelResearchBtn = new guiModuleButton(11, "x", guiHandler, 171, 138, 16, 16, BTN_BLACK, BTN_W, BTN_H);
         cancelResearchBtn.color = 0xffffffff;
@@ -358,6 +388,20 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         return false;
     }
 
+    public void syncBooks() {
+        ItemStack primary = researchBookInventory.getStackInSlot(0);
+        ItemStack secondary = secondaryBookInventory.getStackInSlot(0);
+        Set<String> union = new HashSet<>();
+        for (String id : ResearchRecipeManager.all()) {
+            if (ItemResearchBook.isResearchComplete(id, primary) || ItemResearchBook.isResearchComplete(id, secondary)) union.add(id);
+        }
+        for (String id : union) {
+            ItemResearchBook.setResearchComplete(id, primary);
+            ItemResearchBook.setResearchComplete(id, secondary);
+        }
+        setChanged();
+    }
+
     public void CompleteReserch() {
         ItemStack book = researchBookInventory.getStackInSlot(0);
         ItemResearchBook.setResearchComplete(currentResearch.id, book);
@@ -401,6 +445,14 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
             if (researchBook.isEmpty()) {
                 currentResearch = null;
             }
+
+            // transfer book to main slot always
+            if(researchBookInventory.getStackInSlot(0).isEmpty() && !secondaryBookInventory.getStackInSlot(0).isEmpty()) {
+                ItemStack book = secondaryBookInventory.getStackInSlot(0);
+                researchBookInventory.setStackInSlot(0, book);
+                secondaryBookInventory.setStackInSlot(0, ItemStack.EMPTY);
+                setChanged();
+            }
         }
     }
 
@@ -417,6 +469,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
             }
             setChanged();
         }
+        if (tag.contains("sync_books")) syncBooks();
         if (tag.contains("guiButtonClick")) {
             int btn = tag.getInt("guiButtonClick");
             if (btn == 11) {
@@ -445,6 +498,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put("inventory", inventory.serializeNBT(registries));
+        tag.put("secondaryBookInventory", secondaryBookInventory.serializeNBT(registries));
         if(currentResearch != null)
             tag.putString("currentResearch", currentResearch.id);
     }
@@ -452,6 +506,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+        secondaryBookInventory.deserializeNBT(registries, tag.getCompound("secondaryBookInventory"));
         if (tag.contains("currentResearch"))
             currentResearch = ItemResearchBook.getSavedCurrentRecipeFor(tag.getString("currentResearch"), researchBookInventory.getStackInSlot(0), registries);
     }
@@ -463,6 +518,8 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         }
         Block.popResource(level, getBlockPos(), researchBookInventory.getStackInSlot(0));
         researchBookInventory.setStackInSlot(0, ItemStack.EMPTY);
+        Block.popResource(level, getBlockPos(), secondaryBookInventory.getStackInSlot(0));
+        secondaryBookInventory.setStackInSlot(0, ItemStack.EMPTY);
         setChanged();
     }
 

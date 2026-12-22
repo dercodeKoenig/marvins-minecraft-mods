@@ -7,6 +7,7 @@ import BetterResearchStation.Blocks.ResearchStation;
 import BetterResearchStation.Items.ItemResearchBook;
 import BetterResearchStation.Items.ItemSpawnResearcher;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
@@ -43,6 +44,10 @@ public class Registry {
     public static final Supplier<Item> ITEM_SPAWN_RESEARCHER = ITEMS.register("spawn_researcher", () -> new ItemSpawnResearcher());
 
     public static final Supplier<Item> ITEM_IRON_QUILL = ITEMS.register("iron_quill", () -> new Item(new Item.Properties()));
+
+    public static final ResourceLocation AOS_WOODEN_HAMMER = ResourceLocation.parse("age_of_steam:wooden_hammer");
+    public static final ResourceLocation IE_HAMMER = ResourceLocation.parse("immersiveengineering:hammer");
+    public static final ResourceLocation IRON_QUILL = ResourceLocation.parse("better_research_station:iron_quill");
 
     public static final Supplier<CreativeModeTab> MY_CREATIVETAB = CREATIVE_TAB.register("research_station", () -> new CustomCreativeTab());
 

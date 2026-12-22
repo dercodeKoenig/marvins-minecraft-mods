@@ -2,10 +2,13 @@ package BetterResearchStation.Blocks;
 
 
 import BetterResearchStation.BlockEntities.EntityResearchStation;
+import BetterResearchStation.Utils.ItemUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -17,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
@@ -48,7 +52,20 @@ public class ResearchStation extends Block implements EntityBlock {
     }
 
     @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide && placer instanceof Player player)
+            player.sendSystemMessage(Component.literal("Use the Quill to advance Research, or hire a Researcher NPC."));
+    }
+
+    @Override
     public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        // quill right-click advances research instead of opening the GUI
+        if (ItemUtils.isQuill(player.getMainHandItem()) || ItemUtils.isQuill(player.getOffhandItem())) {
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof EntityResearchStation station)
+                return station.quillAdvance(player) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+            return InteractionResult.SUCCESS;
+        }
         if (level.getBlockEntity(pos) instanceof EntityResearchStation researchStation) researchStation.openGui();
         return InteractionResult.SUCCESS_NO_ITEM_USED;
     }

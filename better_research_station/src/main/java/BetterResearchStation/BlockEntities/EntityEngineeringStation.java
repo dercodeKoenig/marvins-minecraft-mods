@@ -186,6 +186,12 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                 }
                 ty += (n / itemsInRow + 1) * 18;
 
+                // only shown when the recipe gates on a researcher being present
+                if (selected.requiresResearcher) {
+                    detailsContainer.modules.add(new guiModuleText(id++, "researcher required", guiHandlerCraftingView, baseX, ty, 0xFF000000, false));
+                    ty += 13;
+                }
+
                 ty += 10;
                 guiModuleButton craftBtn = new guiModuleButton(id++, "+", guiHandlerCraftingView, baseX, ty, 50, 16, BTN_BLACK, BTN_W, BTN_H) {
                     @Override
