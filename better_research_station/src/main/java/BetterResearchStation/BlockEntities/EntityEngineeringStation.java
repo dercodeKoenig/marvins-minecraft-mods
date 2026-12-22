@@ -68,7 +68,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     List<guiModuleItemHandlerSlot> inventorySlots;
     guiModuleButton openCraftingMenuButton;
 
-    public long lastHammerTick = Long.MIN_VALUE;
+    public long lastHammerTick = 0;
 
     guiModuleText pendingOrdersText;
     String selectedForCraftingId;

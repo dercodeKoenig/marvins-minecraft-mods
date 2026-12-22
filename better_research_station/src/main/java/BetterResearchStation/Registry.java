@@ -40,7 +40,7 @@ public class Registry {
 
     public static final Supplier<Item> ITEM_SPAWN_RESEARCHER = ITEMS.register("spawn_researcher", () -> new ItemSpawnResearcher());
 
-    public static final Supplier<Item> ITEM_IRON_QUILL = ITEMS.register("iron_quill", () -> new Item(new Item.Properties()));
+    public static final Supplier<Item> ITEM_IRON_QUILL = ITEMS.register("iron_quill", () -> new ItemQuill());
 
     public static final Supplier<CreativeModeTab> MY_CREATIVETAB = CREATIVE_TAB.register("research_station", () -> new CustomCreativeTab());
 

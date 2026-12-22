@@ -55,6 +55,8 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
 
     public CurrentRecipe currentResearch;
 
+    public long lastQuillTick = 0;
+
     public ItemStackHandler requirementsInventory;
     public ItemStackHandler inventory;
 
@@ -329,6 +331,37 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                 infoText.setTextAndSync("Research: " + ResearchRecipeManager.get(currentResearch.id).name);
             else infoText.setTextAndSync("idle");
         }
+    }
+
+    // using the quill on the station advances research for recipes that don't require a researcher:
+    // each use consumes one requirement item from the station inventory; once the input chain
+    // empties, the next use completes the research. 20 tick cooldown between uses.
+    public boolean quillAdvance() {
+        if (level.isClientSide) return false;
+        long now = level.getGameTime();
+        if (now - lastQuillTick < 20) return false;
+        lastQuillTick = now;
+        if (currentResearch == null) return false;
+        ResearchRecipe recipe = ResearchRecipeManager.get(currentResearch.id);
+        if (recipe == null || recipe.requiresResearcher) return false;
+        CurrentRecipe c = currentResearch;
+        if (c.inputChain.isEmpty()) {
+            CompleteReserch();
+            return true;
+        }
+        RecipePart required = c.inputChain.getFirst();
+        for (int i = 0; i < inventory.getSlots(); i++) {
+            ItemStack stack = inventory.getStackInSlot(i);
+            if (!stack.isEmpty() && ItemUtils.matches(required.id, stack)) {
+                inventory.extractItem(i, 1, false);
+                required.amount--;
+                if (required.amount <= 0) c.inputChain.removeFirst();
+                c.addCollectedItem(stack.copyWithCount(1));
+                setChanged();
+                return true;
+            }
+        }
+        return false;
     }
 
     public void CompleteReserch() {
