@@ -6,11 +6,11 @@ import ARLib.gui.ModularScreen;
 import ARLib.gui.modules.*;
 import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
-import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
 import BetterResearchStation.Main;
 import BetterResearchStation.RecipeManagement.*;
 import BetterResearchStation.Items.ItemResearchBook;
+import BetterResearchStation.Utils.ItemUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -36,6 +36,7 @@ import java.util.*;
 
 import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.*;
 import static BetterResearchStation.Registry.*;
+import static BetterResearchStation.Utils.ItemUtils.toDisplayStacks;
 
 public class EntityEngineeringStation extends EntityStationBase implements INetworkTagReceiver {
     public static int HAMMER_TICK_SPEED = 10;
@@ -179,7 +180,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                 for (RecipePart r : selected.requirements) {
                     int x = n % itemsInRow * 20 + baseX;
                     int y = n / itemsInRow * 20 + ty;
-                    detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerCraftingView, x, y, ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, Minecraft.getInstance().player.level().registryAccess())));
+                    detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerCraftingView, x, y, ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, level.registryAccess(), level.getGameTime())));
                     n++;
                 }
                 ty += (n / itemsInRow + 1) * 18;
@@ -329,23 +330,10 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     }
 
     public List<ItemStack> getRequirementsItems() {
-        List<ItemStack> reqs = new LinkedList<>();
-        for (CurrentRecipe c : currentCraftingQueue) {
-            for (RecipePart p : c.inputChain)
-                reqs.add(ItemUtils.getItemStackFromIdOrTag(p.id, p.amount, level.registryAccess()));
-        }
-        List<ItemStack> fin = new LinkedList<>();
-        for (ItemStack i : reqs) {
-            boolean exists = false;
-            for (ItemStack j : fin) {
-                if (ItemStack.isSameItemSameComponents(j, i)) {
-                    j.grow(i.getCount());
-                    exists = true;
-                }
-            }
-            if (!exists) fin.add(i);
-        }
-        return fin;
+        List<RecipePart> parts = new ArrayList<>();
+        for (CurrentRecipe c : currentCraftingQueue)
+            parts.addAll(c.inputChain);
+        return ItemUtils.toDisplayStacks(parts,level.getGameTime(), level.registryAccess());
     }
 
     public void updateGui(ItemStack researchBook) {
@@ -379,7 +367,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
             if (customInfoTimeout > 0) infoText.setTextAndSync(customInfoString);
             else if (researchBook.isEmpty()) infoText.setTextAndSync("missing research book");
             else if (!currentCraftingQueue.isEmpty()) {
-                ItemStack target = ItemUtils.getItemStackFromIdOrTag(CraftingRecipeManager.get(currentCraftingQueue.getFirst().id).targetItemId, 1, level.registryAccess());
+                ItemStack target = ARLib.utils.ItemUtils.getItemStackFromIdOrTag(CraftingRecipeManager.get(currentCraftingQueue.getFirst().id).targetItemId, 1, level.registryAccess());
                 infoText.setTextAndSync(target.getItem().toString());
             } else infoText.setTextAndSync("idle");
         }
@@ -482,7 +470,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         RecipePart required = c.inputChain.getFirst();
         for (int i = 0; i < inventory.getSlots(); i++) {
             ItemStack stack = inventory.getStackInSlot(i);
-            if (!stack.isEmpty() && ItemUtils.matches(required.id, stack)) {
+            if (!stack.isEmpty() && ARLib.utils.ItemUtils.matches(required.id, stack)) {
                 inventory.extractItem(i, 1, false);
                 required.amount--;
                 if (required.amount <= 0) c.inputChain.removeFirst();

@@ -7,11 +7,11 @@ import ARLib.gui.modules.*;
 import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
 import ARLib.network.SimpleNetworkPacket;
-import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
 import BetterResearchStation.Main;
 import BetterResearchStation.RecipeManagement.*;
 import BetterResearchStation.Items.ItemResearchBook;
+import BetterResearchStation.Utils.ItemUtils;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.advancements.AdvancementHolder;
@@ -38,7 +38,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.*;
 
-///  TODO: persistent scroll container offset + search bar + large & manual station
+///  TODO: persistent scroll container offset + search
 
 import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.*;
 import static BetterResearchStation.Registry.*;
@@ -209,7 +209,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                 for (RecipePart r : selected.requirements) {
                     int x = n % itemsInRow * 20 + baseX;
                     int y = n / itemsInRow * 20 + ty;
-                    detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerResearchView, x, y, ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, Minecraft.getInstance().player.level().registryAccess())));
+                    detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerResearchView, x, y, ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, level.registryAccess(), level.getGameTime())));
                     n++;
                 }
                 ty += (n / itemsInRow + 1) * 18;
@@ -352,23 +352,8 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
     }
 
     public List<ItemStack> getRequirementsItems() {
-        List<ItemStack> reqs = new LinkedList<>();
-        if (currentResearch != null) {
-            for (RecipePart p : currentResearch.inputChain)
-                reqs.add(ItemUtils.getItemStackFromIdOrTag(p.id, p.amount, level.registryAccess()));
-        }
-        List<ItemStack> fin = new LinkedList<>();
-        for (ItemStack i : reqs) {
-            boolean exists = false;
-            for (ItemStack j : fin) {
-                if (ItemStack.isSameItemSameComponents(j, i)) {
-                    j.grow(i.getCount());
-                    exists = true;
-                }
-            }
-            if (!exists) fin.add(i);
-        }
-        return fin;
+        if (currentResearch == null) return new LinkedList<>();
+        return ItemUtils.toDisplayStacks(currentResearch.inputChain, level.getGameTime(), level.registryAccess());
     }
 
     public void updateGui(ItemStack researchBook) {
@@ -419,7 +404,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         RecipePart required = c.inputChain.getFirst();
         for (int i = 0; i < inventory.getSlots(); i++) {
             ItemStack stack = inventory.getStackInSlot(i);
-            if (!stack.isEmpty() && ItemUtils.matches(required.id, stack)) {
+            if (!stack.isEmpty() && ARLib.utils.ItemUtils.matches(required.id, stack)) {
                 inventory.extractItem(i, 1, false);
                 required.amount--;
                 if (required.amount <= 0) c.inputChain.removeFirst();
