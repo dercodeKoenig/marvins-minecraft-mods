@@ -3,7 +3,11 @@
   "dependency": "rocket_assembler",
   "requirements": [
     "minecraft:iron_block:1",
-    "c:ingots/gold:1"
+    "c:ingots/gold:1",
+    "c:ingots/iron:1",
+    "c:ingots/copper:1",
+    "minecraft:stick:1",
+    "minecraft:wool:5"
   ],
   "speed_factor": 0.8,
   "requires_researcher": true
