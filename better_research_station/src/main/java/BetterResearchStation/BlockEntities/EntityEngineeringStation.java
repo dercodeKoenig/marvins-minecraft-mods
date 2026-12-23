@@ -275,7 +275,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         inventorySlots = new ArrayList<>();
         for (int y = 0; y < 2; y++) {
             for (int x = 0; x < 4; x++) {
-                int targetSlot = x + y * 2;
+                int targetSlot = x + y * 4;
                 guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(200 + targetSlot, inventory, targetSlot, 0, 1, guiHandler, 10 + 20 * x, 35 + 20 * y);
                 guiHandler.modules.add(slot);
                 inventorySlots.add(slot);
@@ -285,7 +285,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         requirementsInventorySlots = new ArrayList<>();
         for (int y = 0; y < 2; y++) {
             for (int x = 0; x < 4; x++) {
-                int targetSlot = x + y * 2;
+                int targetSlot = x + y * 4;
                 guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(300 + targetSlot, requirementsInventory, targetSlot, -1, -1, guiHandler, 110 + 20 * x, 35 + 20 * y);
                 guiHandler.modules.add(slot);
                 requirementsInventorySlots.add(slot);
