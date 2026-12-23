@@ -38,7 +38,7 @@ import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.*;
 import static BetterResearchStation.Registry.*;
 
 public class EntityEngineeringStation extends EntityStationBase implements INetworkTagReceiver {
-
+    public static int HAMMER_TICK_SPEED = 10;
 
     public List<CurrentRecipe> currentCraftingQueue;
     public ItemStackHandler requirementsInventory;
@@ -463,7 +463,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     public boolean hammer(Player player) {
         if (level.isClientSide) return false;
         long now = level.getGameTime();
-        if (now - lastHammerTick < 20) return false;
+        if (now - lastHammerTick < HAMMER_TICK_SPEED) return false;
         lastHammerTick = now;
         if (currentCraftingQueue.isEmpty()) return false;
         CurrentRecipe c = currentCraftingQueue.getFirst();

@@ -45,9 +45,9 @@ import static BetterResearchStation.Registry.*;
 
 public class EntityResearchStation extends EntityStationBase implements INetworkTagReceiver {
 
-
     public static final String ADVANCEMENT_SYNC_PACKET_ID = Main.MODID + "_AdvancementStatus";
     public static final Set<String> EARNED_ADVANCEMENTS = new HashSet<>();
+    public static int QUILL_TICK_SPEED = 10;
     public static SimpleNetworkPacket.SimpleNetworkDataReceiver ADVANCEMENT_RECEIVER = new SimpleNetworkPacket.SimpleNetworkDataReceiver() {
         @Override
         public void readClient(String data) {
@@ -402,13 +402,10 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         }
     }
 
-    // using the quill on the station advances research for recipes that don't require a researcher:
-    // each use consumes one requirement item from the station inventory; once the input chain
-    // empties, the next use completes the research. 20 tick cooldown between uses.
     public boolean quillAdvance(Player player) {
         if (level.isClientSide) return false;
         long now = level.getGameTime();
-        if (now - lastQuillTick < 20) return false;
+        if (now - lastQuillTick < QUILL_TICK_SPEED) return false;
         lastQuillTick = now;
         if (currentResearch == null) return false;
         ResearchRecipe recipe = ResearchRecipeManager.get(currentResearch.id);
