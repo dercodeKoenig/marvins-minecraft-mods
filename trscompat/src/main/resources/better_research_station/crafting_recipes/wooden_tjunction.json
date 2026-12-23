@@ -1,0 +1,9 @@
+{
+  "target": "age_of_steam:wooden_tjunction",
+  "dependency": "the_wheel",
+  "requirements": [
+    "age_of_steam:wooden_gear:2",
+    "age_of_steam:wooden_axle:2",
+    "age_of_steam:casing:1"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "target": "aw_generators:windmill_generator",
+  "dependency": "the_wheel",
+  "requirements": [
+    "minecraft:planks:5",
+    "age_of_steam:wooden_gear:2",
+    "age_of_steam:wooden_axle:1",
+    "age_of_steam:casing_slab:1"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "target": "aos_workshop_expansion:sieve_hopper_upgrade",
+  "dependency": "construction",
+  "requirements": [
+    "age_of_steam:wooden_gear:2",
+    "minecraft:hopper:1",
+    "minecraft:planks:2"
+  ]
+}

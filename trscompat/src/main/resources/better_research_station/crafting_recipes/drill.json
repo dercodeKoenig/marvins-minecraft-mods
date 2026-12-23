@@ -1,0 +1,10 @@
+{
+  "target": "aos_workshop_expansion:drill",
+  "dependency": "construction",
+  "requirements": [
+    "c:ingots/iron:3",
+    "immersiveengineering:drillhead_iron:1",
+    "age_of_steam:casing:1",
+    "age_of_steam:iron_gear:2"
+  ]
+}

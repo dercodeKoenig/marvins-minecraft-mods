@@ -1,0 +1,9 @@
+{
+  "target": "aos_workshop_expansion:woodmill",
+  "dependency": "construction",
+  "requirements": [
+    "c:ingots/iron:4",
+    "minecraft:iron_axe:1",
+    "age_of_steam:casing:3"
+  ]
+}

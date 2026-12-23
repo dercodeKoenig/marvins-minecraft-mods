@@ -1,0 +1,13 @@
+{
+  "id": "construction",
+  "name": "Construction",
+  "dependencies": ["the_wheel"],
+  "requirements": [
+    "minecraft:iron_pickaxe:1",
+    "c:strings:4",
+    "c:ingots/iron:4",
+    "c:rods/wooden:12"
+  ],
+  "exclude_from_crafting_animation": [],
+  "speed_factor": 0.3
+}

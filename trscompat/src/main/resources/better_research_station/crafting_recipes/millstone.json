@@ -1,0 +1,9 @@
+{
+  "target": "aos_workshop_expansion:millstone",
+  "dependency": "construction",
+  "requirements": [
+    "c:fences:4",
+    "age_of_steam:wooden_axle:1",
+    "age_of_steam:casing:1"
+  ]
+}

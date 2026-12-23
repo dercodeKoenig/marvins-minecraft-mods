@@ -1,0 +1,9 @@
+{
+  "target": "age_of_steam:wooden_gearbox",
+  "dependency": "the_wheel",
+  "requirements": [
+    "age_of_steam:wooden_gear:6",
+    "age_of_steam:wooden_axle:2",
+    "age_of_steam:casing:1"
+  ]
+}

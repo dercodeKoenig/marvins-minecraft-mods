@@ -1,0 +1,8 @@
+{
+  "target": "age_of_steam:wooden_flywheel",
+  "dependency": "the_wheel",
+  "requirements": [
+    "minecraft:planks:4",
+    "age_of_steam:wooden_axle:1"
+  ]
+}

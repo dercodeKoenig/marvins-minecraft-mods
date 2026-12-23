@@ -1,0 +1,9 @@
+{
+  "target": "age_of_steam:wooden_crankshaft_big",
+  "dependency": "construction",
+  "requirements": [
+    "age_of_steam:wooden_axle:1",
+    "c:rods/wooden:2",
+    "age_of_steam:casing_slab:1"
+  ]
+}

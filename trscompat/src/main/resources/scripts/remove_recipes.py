@@ -67,7 +67,6 @@ RECIPES = [
     "aos_workshop_expansion:conveyor_belt",
     "aos_workshop_expansion:conveyor_engine",
     "aos_workshop_expansion:drill",
-    "aos_workshop_expansion:iron_mesh",
     "aos_workshop_expansion:millstone",
     "aos_workshop_expansion:piston",
     "aos_workshop_expansion:piston_extension",
@@ -75,7 +74,6 @@ RECIPES = [
     "aos_workshop_expansion:sieve",
     "aos_workshop_expansion:sieve_hopper_upgrade",
     "aos_workshop_expansion:spinning_wheel",
-    "aos_workshop_expansion:string_mesh",
     "aos_workshop_expansion:woodmill",
     # AW Generators
     "aw_generators:stirling_generator",

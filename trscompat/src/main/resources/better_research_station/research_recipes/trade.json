@@ -1,0 +1,14 @@
+{
+  "id": "trade",
+  "name": "Trade",
+  "dependencies": ["invention"],
+  "required_advancements": ["minecolonies:minecolonies/build_town_hall"],
+  "requirements": [
+    "c:ingots/gold:8",
+    "c:gems/diamond:3",
+    "minecraft:book:4",
+    "c:gems/emerald:1"
+  ],
+  "exclude_from_crafting_animation": [],
+  "speed_factor": 0.2
+}

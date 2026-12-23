@@ -1,0 +1,7 @@
+{
+  "target": "age_of_steam:wooden_axle",
+  "dependency": "the_wheel",
+  "requirements": [
+    "minecraft:wooden_slabs:3"
+  ]
+}

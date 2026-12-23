@@ -1,7 +1,7 @@
 {
   "id": "the_wheel",
   "name": "The Wheel",
-  "dependencies": [],
+  "dependencies": ["invention"],
   "requirements": [
     "minecraft:planks:4",
     "minecraft:stone:4",

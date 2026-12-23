@@ -1,0 +1,8 @@
+{
+  "target": "minecraft:saddle",
+  "dependency": "trade",
+  "requirements": [
+    "c:leathers:3",
+    "c:ingots/iron:2"
+  ]
+}

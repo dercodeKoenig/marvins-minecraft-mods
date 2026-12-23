@@ -1,0 +1,8 @@
+{
+  "target": "better_research_station:spawn_researcher",
+  "dependency": "trade",
+  "requirements": [
+    "c:ingots/gold:2",
+    "c:foods/bread:1"
+  ]
+}
