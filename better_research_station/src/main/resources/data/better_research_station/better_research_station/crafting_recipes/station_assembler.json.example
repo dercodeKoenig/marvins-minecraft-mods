@@ -8,5 +8,5 @@
   "exclude_from_crafting_animation": [
     "c:ingots/gold"
   ],
-  "speedfactor": 0.8
+  "speed_factor": 0.8
 }

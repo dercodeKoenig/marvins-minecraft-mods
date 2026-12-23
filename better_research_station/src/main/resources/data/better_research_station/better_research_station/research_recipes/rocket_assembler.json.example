@@ -6,5 +6,10 @@
     "c:dusts/redstone:32",
     "minecraft:diamond:4"
   ],
-  "speedfactor": 0.3
+  "required_advancements": [
+    "minecraft:story/mine_diamond",
+    "minecolonies:minecolonies/build_town_hall"
+  ],
+  "speed_factor": 0.3,
+  "requires_researcher": true
 }
