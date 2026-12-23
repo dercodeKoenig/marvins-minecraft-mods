@@ -221,8 +221,10 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                 }
 
                 // missing advancement requirements for the viewing player
+                boolean hasMissingAdv = false;
                 for (String advId : selected.requiredAdvancements) {
                     if (!EARNED_ADVANCEMENTS.contains(advId)) {
+                        hasMissingAdv = true;
                         // advancements might not be sent to client so client can not translate. but once send it should work
                         String label = "???";
                         AdvancementHolder holder = Minecraft.getInstance().getConnection().getAdvancements().get(ResourceLocation.parse(advId));
@@ -249,7 +251,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                 }
 
                 ty += 10;
-                if (ItemResearchBook.hasDependenciesFilledForResearch(selectedId, book)) {
+                if (ItemResearchBook.hasDependenciesFilledForResearch(selectedId, book) && !hasMissingAdv) {
                     guiModuleButton startResearchBtn = new guiModuleDefaultButton(id++, "research", guiHandlerResearchView, baseX, ty, 135, 16) {
                         @Override
                         public void onButtonClicked() {
@@ -438,9 +440,6 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         for (String advId : recipe.requiredAdvancements) {
             AdvancementHolder holder = player.server.getAdvancements().get(ResourceLocation.parse(advId));
             if (holder == null || !player.getAdvancements().getOrStartProgress(holder).isDone()) {
-                String error = "Missing advancement: \n" + advId;
-                player.displayClientMessage(Component.literal(error), true);
-                setCustomInfo(error, 200);
                 return false;
             }
         }
