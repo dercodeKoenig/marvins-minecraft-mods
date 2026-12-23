@@ -80,7 +80,6 @@ RECIPES = [
     # AW Generators
     "aw_generators:stirling_generator",
     "aw_generators:waterwheel_generator",
-    "aw_generators:windmill_blade",
     "aw_generators:windmill_generator"
 ]
 
