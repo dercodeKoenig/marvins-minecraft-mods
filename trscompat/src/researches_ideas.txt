@@ -1,0 +1,43 @@
+Invention (the start)
+
+the Wheel (axles, Hand Generator, gearboxes, windmill Controller / blades)
+
+construction ( AOS workshop expansion machines & crankshafts )
+
+trade (researcher NPC, saddle)
+
+theory of gravity (waterwheel, flywheels) 
+
+refining (coke & basic smeltery stuff (melter))
+
+metallurgy (blast oven bricks / smeltery)
+
+navigation (postbox / stash)
+
+mining (quarry)
+
+mathematics (landmarks for quarry / quarry upgrades)
+
+mass production (plate press blueprints)
+
+machinery (improved axles / gearboxes / flywheel, steam engine / boiler parts)
+
+leadership (townhall / building tool / supply camps)
+
+Transport (railcraft Trains)
+
+Mechanics (conveyor, multipiston, conveyor engine, mechanical fluid pump, automatic pipe pump upgrade)
+
+Engineering (blueprint for Crafting components & Engineering components (for automatic conveyors, pipe, fluid/item Routers), Electric motor)
+
+flight (immersive aircraft)
+
+combustion (stirling generator)
+
+gunpowder (immersive Engineering weapons/ammo)
+
+chemistry (Maybe smth plastic / oil related, tho all multiblocks are made with Engineering components/blocks...)
+
+Technology (refined storage parts)
+
+Rocket Science (starting Adv Rocketry branch)
