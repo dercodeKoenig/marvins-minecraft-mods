@@ -220,7 +220,7 @@ public class CraftingGoal extends Goal {
             return;
         }
 
-        ItemStack output = new ItemStack(CraftingRecipeManager.get(getCurrentRecipe().id).getItem());
+        ItemStack output = CraftingRecipeManager.get(getCurrentRecipe().id).getItem();
         BlockPos outputInventoryPos = getNearestInventoryWithSpaceFor(output);
         if (outputInventoryPos == null) {
             abort();

@@ -195,7 +195,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                     int x = n % itemsInRow * 20 + baseX;
                     int y = n / itemsInRow * 20 + baseY;
                     if (r.dependency != null && r.dependency.equals(selectedId)) {
-                        detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerResearchView, x, y, new ItemStack(r.getItem())));
+                        detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerResearchView, x, y, r.getItem().copyWithCount(1)));
                         n++;
                     }
                 }

@@ -1,10 +1,9 @@
 {
-  "info": "target can not be a tag! must be item id!",
-  "target": "minecraft:iron_ingot",
+  "target": "minecraft:iron_ingot:32",
   "dependency": "invention",
   "requirements": [
     "minecraft:planks:8"
   ],
   "speed_factor": 0.8,
-  "requires_researcher": true
+  "requires_researcher": false
 }

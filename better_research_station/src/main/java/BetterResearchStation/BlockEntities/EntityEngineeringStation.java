@@ -140,7 +140,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                 int y = yBase + n / numXSlots * 18;
                 n++;
                 CraftingRecipe r = CraftingRecipeManager.get(recipeId);
-                guiModuleItemPreview slot1 = new guiModuleItemPreview(guiHandlerCraftingView, x, y, new ItemStack(r.getItem()));
+                guiModuleItemPreview slot1 = new guiModuleItemPreview(guiHandlerCraftingView, x, y, r.getItem().copyWithCount(1));
                 guiModuleImage slot2 = new guiModuleImage(guiHandlerCraftingView, x, y, 18, 18, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/slot.png"), 18, 18) {
                     public void client_onMouseClick(double mx, double my, int button) {
                         if (this.isEnabled) {
@@ -168,7 +168,8 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                 int baseY = 30;
 
                 //title
-                detailsContainer.modules.add(new guiModuleText(id++, selected.getItem().getName(new ItemStack(selected.getItem())).getString(), guiHandlerCraftingView, baseX, baseY - 25, 0xFF000000, false));
+                ItemStack selectedItem = selected.getItem();
+                detailsContainer.modules.add(new guiModuleText(id++, selectedItem.getItem().getName(selectedItem).getString() + (selectedItem.getCount() > 1 ? (" x" + selectedItem.getCount()) : ""), guiHandlerCraftingView, baseX, baseY - 25, 0xFF000000, false));
 
                 // requirements
                 int ty = baseY;
@@ -316,9 +317,9 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     }
 
     public List<ItemStack> getStackedCraftingOrders() {
-        HashMap<Item, Integer> stacks = new HashMap<>();
+        HashMap<Item, Integer> stacks = new LinkedHashMap<>();
         for (CurrentRecipe r : currentCraftingQueue) {
-            Item target = CraftingRecipeManager.get(r.id).getItem();
+            Item target = CraftingRecipeManager.get(r.id).getItem().getItem();
             stacks.putIfAbsent(target, 0);
             stacks.put(target, stacks.get(target) + 1);
         }
@@ -333,7 +334,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         List<RecipePart> parts = new ArrayList<>();
         for (CurrentRecipe c : currentCraftingQueue)
             parts.addAll(c.inputChain);
-        return ItemUtils.toDisplayStacks(parts,level.getGameTime(), level.registryAccess());
+        return ItemUtils.toDisplayStacks(parts, level.getGameTime(), level.registryAccess());
     }
 
     public void updateGui(ItemStack researchBook) {
@@ -367,7 +368,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
             if (customInfoTimeout > 0) infoText.setTextAndSync(customInfoString);
             else if (researchBook.isEmpty()) infoText.setTextAndSync("missing research book");
             else if (!currentCraftingQueue.isEmpty()) {
-                ItemStack target = ARLib.utils.ItemUtils.getItemStackFromIdOrTag(CraftingRecipeManager.get(currentCraftingQueue.getFirst().id).targetItemId, 1, level.registryAccess());
+                ItemStack target = CraftingRecipeManager.get(currentCraftingQueue.getFirst().id).getItem().copyWithCount(1);
                 infoText.setTextAndSync(target.getItem().toString());
             } else infoText.setTextAndSync("idle");
         }
@@ -458,7 +459,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         CraftingRecipe recipe = CraftingRecipeManager.get(c.id);
         if (recipe == null || recipe.requiresResearcher) return false;
         if (c.inputChain.isEmpty()) {
-            ItemStack result = new ItemStack(recipe.getItem());
+            ItemStack result = recipe.getItem();
             for (int i = 0; i < inventory.getSlots() && !result.isEmpty(); i++)
                 result = inventory.insertItem(i, result, false);
             if (!result.isEmpty()) Block.popResource(level, getBlockPos(), result);

@@ -22,10 +22,10 @@ public class RecipePart {
     // or parse with probability namespace:path:count:p
     public static RecipePart loadFromString(String s) {
         String[] parts = s.split(":");
-        if (parts.length == 3) {
+        if (parts.length == 3 || parts.length == 2) {
             RecipePart r = new RecipePart();
             r.id = parts[0] + ":" + parts[1];
-            r.amount = Integer.parseInt(parts[2]);
+            r.amount = parts.length == 3 ? Integer.parseInt(parts[2]) : 1;
             return r;
         }
         if (parts.length == 4) {

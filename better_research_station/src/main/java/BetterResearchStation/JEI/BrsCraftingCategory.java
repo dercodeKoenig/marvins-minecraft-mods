@@ -114,7 +114,7 @@ public class BrsCraftingCategory implements IRecipeCategory<CraftingRecipe> {
         }
 
         // output
-        ItemStack output = new ItemStack(recipe.getItem());
+        ItemStack output = recipe.getItem();
         if (!output.isEmpty()) {
             int rows = (n + 4) / 5;
             IRecipeSlotBuilder slot = builder.addSlot(RecipeIngredientRole.OUTPUT, 120, 32 + Math.max(0, (rows - 1) * 9));

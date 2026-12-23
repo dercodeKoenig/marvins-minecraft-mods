@@ -6,6 +6,7 @@ import BetterResearchStation.Main;
 import com.google.gson.*;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -38,7 +39,7 @@ public class CraftingRecipeManager extends SimpleJsonResourceReloadListener impl
 
     public static String getIdFor(Item item) {
         for (CraftingRecipe i : INSTANCE.crafting_recipes.values()) {
-            if (i.getItem().equals(item)) {
+            if (i.getItem().getItem().equals(item)) {
                 return i.id;
             }
         }
@@ -47,7 +48,7 @@ public class CraftingRecipeManager extends SimpleJsonResourceReloadListener impl
 
     private static CraftingRecipe parse(JsonObject json) {
         CraftingRecipe goal = new CraftingRecipe();
-        goal.targetItemId = GsonHelper.getAsString(json, "target");
+        goal.targetItem = RecipePart.loadFromString(GsonHelper.getAsString(json, "target"));
         if (json.has("dependency")) {
             goal.dependency = GsonHelper.getAsString(json, "dependency");
         }
@@ -72,7 +73,7 @@ public class CraftingRecipeManager extends SimpleJsonResourceReloadListener impl
                 System.out.println("loading crafting recipe " + id);
                 CraftingRecipe r = parse(GsonHelper.convertToJsonObject(element, id.toString()));
                 r.id = id.toString();
-                if (getIdFor(r.getItem()) != null)
+                if (getIdFor(r.getItem().getItem()) != null)
                     throw new RuntimeException("target item for " + r.id + "is already defined in another recipe");
                 crafting_recipes.put(r.id, r);
             } catch (Exception e) {

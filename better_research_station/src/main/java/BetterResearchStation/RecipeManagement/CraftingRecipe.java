@@ -11,19 +11,19 @@ import java.util.List;
 
 public class CraftingRecipe {
     public String id;
-    public String targetItemId;
+    public RecipePart targetItem;
     public String dependency = null;
     public List<RecipePart> requirements = new ArrayList<>();
     public float speedFactor = 0.3f;
     public boolean requiresResearcher = false;
     public List<String> excludeFromCraftingAnimation = new ArrayList<>();
 
-    private transient Item cachedItem;
+    private transient ItemStack cachedItem;
 
-    public Item getItem() {
+    public ItemStack getItem() {
         // lazy fetch for item to simplify recipe sync when item is just a String
         if (cachedItem == null)
-            cachedItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse(targetItemId));
-        return cachedItem;
+            cachedItem = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(targetItem.id)), targetItem.amount);
+        return cachedItem.copy();
     }
 }
