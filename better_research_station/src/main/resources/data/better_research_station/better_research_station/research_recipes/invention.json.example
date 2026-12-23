@@ -5,7 +5,8 @@
   "requirements": [
     "minecraft:string:4",
     "minecraft:paper:4",
-    "minecraft:torch:16"
+    "minecraft:torch:16",
+    "minecraft:coals:4"
   ],
   "exclude_from_crafting_animation": [
     "minecraft:torch"

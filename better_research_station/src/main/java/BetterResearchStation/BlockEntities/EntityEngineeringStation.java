@@ -180,7 +180,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                 for (RecipePart r : selected.requirements) {
                     int x = n % itemsInRow * 20 + baseX;
                     int y = n / itemsInRow * 20 + ty;
-                    detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerCraftingView, x, y, ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, level.registryAccess(), level.getGameTime())));
+                    detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerCraftingView, x, y, ARLib.utils.ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, level.registryAccess())));
                     n++;
                 }
                 ty += (n / itemsInRow + 1) * 18;
