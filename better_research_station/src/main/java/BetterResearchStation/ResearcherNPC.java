@@ -82,6 +82,7 @@ public class ResearcherNPC extends PathfinderMob {
     @Override
     public void onAddedToLevel() {
         super.onAddedToLevel();
+        updateHomePosition();
     }
 
     @Override
@@ -114,6 +115,36 @@ public class ResearcherNPC extends PathfinderMob {
         goalSelector.addGoal(priority++, new RandomLookAroundGoal(this));
     }
 
+    public boolean assignToFreeStation(boolean requiresWork) {
+        Set<BlockPos> stations = EntityStationBase.knownStations.getOrDefault(level(), new HashSet<>());
+        for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(stations, position())) {
+            if (getOnPos().distManhattan(p) > 128)
+                break;
+            if ((level().getBlockEntity(p) instanceof EntityStationBase otherStation)) {
+                if (requiresWork && !otherStation.hasWorkForNpc())
+                    continue;
+                if (otherStation.currentWorkerUUID != null)
+                    continue;
+                otherStation.setCurrentWorker(getUUID());
+                homePosition = p;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void updateHomePosition() {
+        // when no work at current station, try find one with work and assign self there
+        if (homePosition == null || (level().getBlockEntity(homePosition) instanceof EntityStationBase stationBase && !stationBase.hasWorkForNpc())) {
+            assignToFreeStation(true);
+        }
+
+        // when no home station still, search for one and assign self to use as home position
+        if (homePosition == null) {
+            assignToFreeStation(false);
+        }
+    }
+
     @Override
     public void tick() {
 
@@ -123,7 +154,7 @@ public class ResearcherNPC extends PathfinderMob {
             if (super.isDeadOrDying()) return;
 
             // keep assigned to station so it doesnt run away and return home goal works
-            if (homePosition != null) {
+            if (homePosition != null && level().getGameTime() % 23 == 0) {
                 if ((level().getBlockEntity(homePosition) instanceof EntityStationBase stationBase)) {
                     if (stationBase.currentWorkerUUID != null && !stationBase.currentWorkerUUID.equals(getUUID()))
                         homePosition = null;
@@ -131,37 +162,9 @@ public class ResearcherNPC extends PathfinderMob {
                         stationBase.setCurrentWorker(getUUID());
                 }
             }
-
-            // when no work at current station, try find one with work and assign self there
-            if (homePosition != null && level().getBlockEntity(homePosition) instanceof EntityStationBase stationBase && !stationBase.hasWorkForNpc() && Math.random() < 0.001) {
-                Set<BlockPos> stations = EntityStationBase.knownStations.getOrDefault(level(), new HashSet<>());
-                for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(stations, position())) {
-                    if (getOnPos().distManhattan(p) > 128)
-                        break;
-                    if ((level().getBlockEntity(p) instanceof EntityStationBase otherStation)) {
-                        if (otherStation.currentWorkerUUID == null && otherStation.hasWorkForNpc()) {
-                            otherStation.setCurrentWorker(getUUID());
-                            homePosition = p;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            // when no home station, search for one and assign self
-            if (homePosition == null && Math.random() < 0.001) {
-                Set<BlockPos> stations = EntityStationBase.knownStations.getOrDefault(level(), new HashSet<>());
-                for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(stations, position())) {
-                    if (getOnPos().distManhattan(p) > 128)
-                        break;
-                    if ((level().getBlockEntity(p) instanceof EntityStationBase stationBase)) {
-                        if (stationBase.currentWorkerUUID == null) {
-                            stationBase.setCurrentWorker(getUUID());
-                            homePosition = p;
-                            break;
-                        }
-                    }
-                }
+            // find new home position (runs rarely to not make lag)
+            if(Math.random() < 0.001){
+                updateHomePosition();
             }
 
             // regen health & consume hunger
