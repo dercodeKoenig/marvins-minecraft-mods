@@ -226,9 +226,8 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                         // advancements might not be sent to client so client can not translate. but once send it should work
                         String label = "???";
                         AdvancementHolder holder = Minecraft.getInstance().getConnection().getAdvancements().get(ResourceLocation.parse(advId));
-                        if (holder != null) {
+                        if (holder != null)
                             label = holder.value().display().map(d -> d.getTitle().getString()).orElse(advId);
-                        }
                         detailsContainer.modules.add(new guiModuleText(id++, "Adv: " + label, guiHandlerResearchView, baseX, ty, 0xFF000000, false));
                         ty += 10;
                     }
