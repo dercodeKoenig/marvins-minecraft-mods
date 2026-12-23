@@ -35,8 +35,6 @@ RECIPES = [
     "railcraft:rolling/bushing_gear_brass",
 
     # Age of Steam: crafting recipes replaced by research recipes.
-    "age_of_steam:casing",
-    "age_of_steam:casing_slab",
     "age_of_steam:clutch",
     "age_of_steam:hand_generator",
     "age_of_steam:motor",
@@ -53,7 +51,6 @@ RECIPES = [
     "age_of_steam:wooden_distributor_gearbox",
     "age_of_steam:wooden_flywheel",
     "age_of_steam:wooden_flywheel_large",
-    "age_of_steam:wooden_gear",
     "age_of_steam:wooden_gearbox",
     "age_of_steam:wooden_hammer",
     "age_of_steam:wooden_tjunction",
