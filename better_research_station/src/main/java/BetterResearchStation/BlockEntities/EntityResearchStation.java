@@ -14,7 +14,6 @@ import BetterResearchStation.RecipeManagement.*;
 import BetterResearchStation.Items.ItemResearchBook;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.client.Minecraft;
-import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -224,10 +223,13 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                 // missing advancement requirements for the viewing player
                 for (String advId : selected.requiredAdvancements) {
                     if (!EARNED_ADVANCEMENTS.contains(advId)) {
-                        String label = advId;
+                        // advancements might not be sent to client so client can not translate. but once send it should work
+                        String label = "???";
                         AdvancementHolder holder = Minecraft.getInstance().getConnection().getAdvancements().get(ResourceLocation.parse(advId));
-                        if (holder != null) label = Advancement.name(holder).getString();
-                        detailsContainer.modules.add(new guiModuleText(id++, label, guiHandlerResearchView, baseX, ty, 0xFF000000, false));
+                        if (holder != null) {
+                            label = holder.value().display().map(d -> d.getTitle().getString()).orElse(advId);
+                        }
+                        detailsContainer.modules.add(new guiModuleText(id++, "Adv: " + label, guiHandlerResearchView, baseX, ty, 0xFF000000, false));
                         ty += 10;
                     }
                 }
