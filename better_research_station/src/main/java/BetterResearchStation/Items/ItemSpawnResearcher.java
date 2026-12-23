@@ -15,6 +15,7 @@ public class ItemSpawnResearcher extends Item {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (context.getLevel() instanceof ServerLevel l) {
+            context.getItemInHand().shrink(1);
             Registry.ENTITY_RESEARCHER.get().spawn(l, context.getClickedPos().above(), MobSpawnType.SPAWN_EGG);
         }
         return InteractionResult.SUCCESS;
