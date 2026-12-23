@@ -78,7 +78,11 @@ RECIPES = [
     # AW Generators
     "aw_generators:stirling_generator",
     "aw_generators:waterwheel_generator",
-    "aw_generators:windmill_generator"
+    "aw_generators:windmill_generator",
+    # Tinkers Classic Complement (unlocked by the refining research instead)
+    "tinkersclassiccomplement:melter",
+    "tinkersclassiccomplement:heater",
+    "tinkersclassiccomplement:alloy_tank"
 ]
 
 for entry in RECIPES:
