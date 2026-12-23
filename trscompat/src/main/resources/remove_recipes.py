@@ -1,6 +1,4 @@
-import os
-
-OUT = "datapack/data"
+from gen_recipes import disable_recipe
 
 # Recipes to disable, as "modid:recipe_id".
 # Each entry writes an override that makes the recipe never load (neoforge:false),
@@ -37,12 +35,6 @@ RECIPES = [
     "railcraft:rolling/bushing_gear_brass",
 ]
 
-OVERRIDE = '{\n  "neoforge:conditions": [\n    { "type": "neoforge:false" }\n  ]\n}\n'
-
 for entry in RECIPES:
-    modid, recipe_id = entry.split(":", 1)
-    path = f"{OUT}/{modid}/recipe/{recipe_id}.json"
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w") as f:
-        f.write(OVERRIDE)
+    disable_recipe(entry)
     print(f"disabled {entry}")
