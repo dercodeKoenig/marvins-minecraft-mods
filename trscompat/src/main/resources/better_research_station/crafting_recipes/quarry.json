@@ -1,0 +1,12 @@
+{
+  "target": "aos_quarry:quarry",
+  "dependency": "mining",
+  "requirements": [
+    "minecraft:piston:2",
+    "age_of_steam:iron_gear:2",
+    "aos_workshop_expansion:drill:1",
+    "minecraft:chest:1",
+    "age_of_steam:casing:1",
+    "age_of_steam:reinforced_gearbox:1"
+  ]
+}

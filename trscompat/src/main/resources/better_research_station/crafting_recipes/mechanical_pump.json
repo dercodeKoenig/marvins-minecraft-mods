@@ -1,0 +1,12 @@
+{
+  "target": "aos_fluid_pump:pump",
+  "dependency": "mechanics",
+  "requirements": [
+    "c:axles:1",
+    "betterpipes:iron_pipe:2",
+    "c:fences:1",
+    "betterpipes:tank:1",
+    "c:barrels:1",
+    "age_of_steam:iron_gear:1"
+  ]
+}

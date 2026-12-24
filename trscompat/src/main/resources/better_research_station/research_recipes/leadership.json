@@ -1,0 +1,14 @@
+{
+  "id": "leadership",
+  "name": "Leadership",
+  "dependencies": [],
+  "requirements": [
+    "c:paper:10",
+    "c:rods/wooden:24",
+    "minecraft:torch:4",
+    "c:strings:3",
+    "c:ingots/gold:1"
+  ],
+  "exclude_from_crafting_animation": [],
+  "speed_factor": 0.3
+}

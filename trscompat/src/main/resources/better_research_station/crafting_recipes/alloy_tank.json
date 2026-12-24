@@ -1,0 +1,8 @@
+{
+  "target": "tinkersclassiccomplement:alloy_tank",
+  "dependency": "refining",
+  "requirements": [
+    "tinkersclassic:faucet:2",
+    "tinkersclassic:seared_tank:1"
+  ]
+}

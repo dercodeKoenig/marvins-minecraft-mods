@@ -1,0 +1,11 @@
+{
+  "target": "aos_workshop_expansion:piston",
+  "dependency": "mechanics",
+  "requirements": [
+    "c:ingots/iron:4",
+    "minecraft:redstone:1",
+    "minecraft:piston:1",
+    "age_of_steam:wooden_gear:2",
+    "age_of_steam:casing:1"
+  ]
+}

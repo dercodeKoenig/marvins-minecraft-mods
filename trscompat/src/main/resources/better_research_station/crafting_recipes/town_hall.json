@@ -1,0 +1,8 @@
+{
+  "target": "minecolonies:blockhuttownhall",
+  "dependency": "leadership",
+  "requirements": [
+    "minecraft:planks:7",
+    "structurize:sceptergold:2"
+  ]
+}

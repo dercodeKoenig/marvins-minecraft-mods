@@ -1,0 +1,7 @@
+{
+  "target": "minecolonies:supplychestdeployer",
+  "dependency": "leadership",
+  "requirements": [
+    "minecraft:boats:5"
+  ]
+}

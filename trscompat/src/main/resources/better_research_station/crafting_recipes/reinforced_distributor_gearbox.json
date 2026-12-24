@@ -1,0 +1,9 @@
+{
+  "target": "age_of_steam:reinforced_distributor_gearbox",
+  "dependency": "mechanics",
+  "requirements": [
+    "age_of_steam:iron_gear:4",
+    "age_of_steam:reinforced_axle:4",
+    "age_of_steam:casing:1"
+  ]
+}

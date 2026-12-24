@@ -1,0 +1,7 @@
+{
+  "target": "tinkersclassic:smeltery_controller",
+  "dependency": "metallurgy",
+  "requirements": [
+    "tinkersclassic:seared_brick:8"
+  ]
+}

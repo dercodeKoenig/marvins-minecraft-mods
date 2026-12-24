@@ -1,0 +1,15 @@
+{
+  "id": "mechanics",
+  "name": "Mechanics",
+  "dependencies": ["refining", "the_wheel"],
+  "requirements": [
+    "c:plates/iron:4",
+    "c:gears/iron:4",
+    "c:leathers:4",
+    "c:strings:4",
+    "age_of_steam:casing:4",
+    "minecraft:piston:2"
+  ],
+  "exclude_from_crafting_animation": [],
+  "speed_factor": 0.3
+}

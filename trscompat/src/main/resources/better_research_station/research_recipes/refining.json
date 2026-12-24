@@ -1,0 +1,13 @@
+{
+  "id": "refining",
+  "name": "Refining",
+  "dependencies": ["invention"],
+  "requirements": [
+    "c:ingots/iron:12",
+    "c:paper:10",
+    "minecraft:coals:12",
+    "c:ingots/gold:2"
+  ],
+  "exclude_from_crafting_animation": [],
+  "speed_factor": 0.3
+}

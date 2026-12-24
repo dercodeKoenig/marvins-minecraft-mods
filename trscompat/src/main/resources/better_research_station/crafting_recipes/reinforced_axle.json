@@ -1,0 +1,8 @@
+{
+  "target": "age_of_steam:reinforced_axle",
+  "dependency": "mechanics",
+  "requirements": [
+    "c:ingots/iron:2",
+    "age_of_steam:wooden_axle:1"
+  ]
+}

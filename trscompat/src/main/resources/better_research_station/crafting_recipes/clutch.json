@@ -1,0 +1,10 @@
+{
+  "target": "age_of_steam:clutch",
+  "dependency": "mechanics",
+  "requirements": [
+    "age_of_steam:reinforced_axle:4",
+    "c:ingots/bronze:2",
+    "minecraft:piston:2",
+    "age_of_steam:casing:1"
+  ]
+}

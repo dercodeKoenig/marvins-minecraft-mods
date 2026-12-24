@@ -1,7 +1,7 @@
 {
   "id": "trade",
   "name": "Trade",
-  "dependencies": ["invention"],
+  "dependencies": ["leadership"],
   "required_advancements": ["minecolonies:minecolonies/build_town_hall"],
   "requirements": [
     "c:ingots/gold:8",

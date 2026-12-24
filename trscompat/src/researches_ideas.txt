@@ -20,13 +20,13 @@ mathematics (landmarks for quarry / quarry upgrades)
 
 mass production (plate press blueprints)
 
-machinery (improved axles / gearboxes / flywheel, steam engine / boiler parts)
+machinery (conveyor, conveyor engine, flywheel, steam engine / boiler parts)
+
+Mechanics (improved axles / gearboxes, multipiston, mechanical fluid pump, automatic pipe pump upgrade)
 
 leadership (townhall / building tool / supply camps)
 
 Transport (railcraft Trains)
-
-Mechanics (conveyor, multipiston, conveyor engine, mechanical fluid pump, automatic pipe pump upgrade)
 
 Engineering (blueprint for Crafting components & Engineering components (for automatic conveyors, pipe, fluid/item Routers), Electric motor)
 

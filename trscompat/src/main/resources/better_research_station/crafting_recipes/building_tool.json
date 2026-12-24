@@ -1,0 +1,8 @@
+{
+  "target": "structurize:sceptergold",
+  "dependency": "leadership",
+  "requirements": [
+    "minecraft:stone_crafting_materials:1",
+    "c:rods/wooden:2"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "target": "immersiveengineering:blastbrick",
+  "dependency": "metallurgy",
+  "requirements": [
+    "c:bricks/nether:4",
+    "c:bricks:2",
+    "minecraft:magma_block:1"
+  ]
+}
