@@ -51,12 +51,12 @@ RECIPES = [
     "age_of_steam:wooden_flywheel_large",
     "age_of_steam:wooden_gearbox",
     "age_of_steam:wooden_tjunction",
+
     # AOS Fluid Pump
     "aos_fluid_pump:pump",
     # Better Pipes (BRS-gated via machinery)
     "betterpipes:auto_pump_upgrade",
-    # ChickenChunks (BRS-gated via mathematics)
-    "chickenchunks:chunk_loader",
+
     # Better Quarry (aos_quarry)
     "aos_quarry:capacity_upgrade",
     "aos_quarry:depth_upgrade",
@@ -148,6 +148,9 @@ RECIPES = [
     "immersiveengineering:crafting/plate_uranium_hammering",
     "immersive_mechanical:plate_chrome",
     "immersive_mechanical:plate_nichrome",
+
+    # ChickenChunks (BRS-gated via mathematics)
+    "chickenchunks:chunk_loader",
 ]
 
 for entry in RECIPES:
