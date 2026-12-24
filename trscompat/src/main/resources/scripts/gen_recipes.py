@@ -6,6 +6,7 @@ Run the consumer scripts from src/main/resources/, e.g.:
 Provides:
     addshapeless(name, ingredients, output, count, ...)
     addshaped(name, pattern, key, output, count, ...)
+    add_to_tag(tag, value)
     disable_recipe(entry)
 
 Ingredient convention: '#tag:id' means a tag, anything else is an item id.
@@ -81,3 +82,22 @@ def disable_recipe(entry):
     """entry: 'modid:recipe_id' -> neoforge:false override that hides the recipe."""
     namespace, name = entry.split(":", 1)
     _write(namespace, name, {"neoforge:conditions": [{"type": "neoforge:false"}]})
+
+
+def add_to_tag(tag, value):
+    """Add `value` to item tag `tag` ('ns:path'). Reads the existing tag file if
+    present, appends the value when missing, writes it back — idempotent, and
+    preserves any other keys (e.g. "remove") the file already has."""
+    namespace, path = tag.split(":", 1)
+    file_path = f"{OUT}/{namespace}/tags/item/{path}.json"
+    os.makedirs(os.path.dirname(file_path), exist_ok=True)
+    data = {"values": []}
+    if os.path.exists(file_path):
+        with open(file_path) as f:
+            data = json.load(f)
+    values = data.setdefault("values", [])
+    if value not in values:
+        values.append(value)
+        with open(file_path, "w") as f:
+            json.dump(data, f, indent=2)
+            f.write("\n")
