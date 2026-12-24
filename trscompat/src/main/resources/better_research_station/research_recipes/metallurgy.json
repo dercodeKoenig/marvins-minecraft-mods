@@ -1,7 +1,7 @@
 {
   "id": "metallurgy",
   "name": "Metallurgy",
-  "dependencies": ["refining", "mining"],
+  "dependencies": ["refining"],
   "requirements": [
     "minecraft:charcoal:8",
     "c:clay:8",
