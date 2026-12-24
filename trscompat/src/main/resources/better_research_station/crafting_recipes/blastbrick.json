@@ -5,5 +5,6 @@
     "c:bricks/nether:4",
     "c:bricks:4",
     "minecraft:magma_block:1"
-  ]
+  ],
+  "group_id": 2
 }

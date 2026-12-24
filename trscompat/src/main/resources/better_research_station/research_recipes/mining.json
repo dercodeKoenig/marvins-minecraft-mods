@@ -1,13 +1,14 @@
 {
   "id": "mining",
   "name": "Mining",
-  "dependencies": ["mechanics", "construction"],
+  "dependencies": [
+    "mechanics",
+    "construction"
+  ],
   "requirements": [
     "minecraft:iron_pickaxe:1",
     "minecraft:furnace_minecart:1",
     "c:buckets/empty:1",
     "minecraft:powered_rail:6"
-  ],
-  "exclude_from_crafting_animation": [],
-  "speed_factor": 0.3
+  ]
 }

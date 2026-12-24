@@ -1,0 +1,10 @@
+{
+  "target": "aw_generators:waterwheel_generator",
+  "dependency": "theory_of_gravity",
+  "requirements": [
+    "minecraft:planks:4",
+    "minecraft:stick:4",
+    "age_of_steam:reinforced_axle_encased:1"
+  ],
+  "group_id": 0
+}

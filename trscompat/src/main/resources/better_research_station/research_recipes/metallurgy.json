@@ -1,7 +1,9 @@
 {
   "id": "metallurgy",
   "name": "Metallurgy",
-  "dependencies": ["refining"],
+  "dependencies": [
+    "refining"
+  ],
   "requirements": [
     "minecraft:charcoal:8",
     "c:clay:8",
@@ -9,7 +11,5 @@
     "c:raw_materials/copper:6",
     "c:buckets/lava:1",
     "c:ingots/gold:4"
-  ],
-  "exclude_from_crafting_animation": [],
-  "speed_factor": 0.3
+  ]
 }

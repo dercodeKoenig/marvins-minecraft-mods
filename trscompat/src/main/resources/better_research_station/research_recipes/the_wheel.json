@@ -1,13 +1,13 @@
 {
   "id": "the_wheel",
   "name": "The Wheel",
-  "dependencies": ["invention"],
+  "dependencies": [
+    "invention"
+  ],
   "requirements": [
     "minecraft:planks:4",
     "minecraft:stone:4",
     "minecraft:dropper:1",
     "minecraft:hopper:1"
-  ],
-  "exclude_from_crafting_animation": [],
-  "speed_factor": 0.3
+  ]
 }

@@ -4,5 +4,6 @@
   "requirements": [
     "c:ingots/gold:2",
     "c:foods/bread:1"
-  ]
+  ],
+  "group_id": 1
 }

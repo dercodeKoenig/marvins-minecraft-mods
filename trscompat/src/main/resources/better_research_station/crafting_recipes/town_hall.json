@@ -4,5 +4,6 @@
   "requirements": [
     "minecraft:planks:7",
     "structurize:sceptergold:2"
-  ]
+  ],
+  "group_id": 1
 }

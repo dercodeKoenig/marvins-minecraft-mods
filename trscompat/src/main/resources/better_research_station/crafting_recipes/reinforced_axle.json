@@ -4,5 +4,6 @@
   "requirements": [
     "c:ingots/iron:2",
     "age_of_steam:wooden_axle:1"
-  ]
+  ],
+  "group_id": 0
 }

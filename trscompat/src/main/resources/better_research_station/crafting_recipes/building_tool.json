@@ -4,5 +4,6 @@
   "requirements": [
     "minecraft:stone_crafting_materials:1",
     "c:rods/wooden:2"
-  ]
+  ],
+  "group_id": 1
 }

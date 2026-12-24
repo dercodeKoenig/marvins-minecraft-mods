@@ -6,5 +6,6 @@
     "c:ingots/bronze:2",
     "minecraft:piston:2",
     "age_of_steam:casing:1"
-  ]
+  ],
+  "group_id": 0
 }

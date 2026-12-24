@@ -1,0 +1,13 @@
+{
+  "id": "theory_of_gravity",
+  "name": "Theory of Gravity",
+  "dependencies": [
+    "the_wheel"
+  ],
+  "requirements": [
+    "c:ingots/iron:8",
+    "minecraft:apple:1",
+    "minecraft:book:1",
+    "minecraft:string:8"
+  ]
+}

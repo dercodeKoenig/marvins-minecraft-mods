@@ -4,5 +4,6 @@
   "requirements": [
     "c:ingots/iron:2",
     "minecraft:planks:1"
-  ]
+  ],
+  "group_id": 0
 }

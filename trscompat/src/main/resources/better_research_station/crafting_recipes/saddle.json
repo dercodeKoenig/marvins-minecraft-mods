@@ -4,5 +4,6 @@
   "requirements": [
     "c:leathers:3",
     "c:ingots/iron:2"
-  ]
+  ],
+  "group_id": 1
 }

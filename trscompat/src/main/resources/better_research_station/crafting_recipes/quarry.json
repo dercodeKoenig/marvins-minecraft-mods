@@ -8,5 +8,6 @@
     "minecraft:chest:1",
     "age_of_steam:casing:1",
     "age_of_steam:reinforced_gearbox:1"
-  ]
+  ],
+  "group_id": 0
 }

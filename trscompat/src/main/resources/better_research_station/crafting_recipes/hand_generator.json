@@ -6,5 +6,6 @@
     "age_of_steam:wooden_gear:2",
     "age_of_steam:wooden_axle:1",
     "minecraft:planks:3"
-  ]
+  ],
+  "group_id": 0
 }

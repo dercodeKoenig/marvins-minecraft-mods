@@ -3,5 +3,6 @@
   "dependency": "the_wheel",
   "requirements": [
     "minecraft:wooden_slabs:3"
-  ]
+  ],
+  "group_id": 0
 }
