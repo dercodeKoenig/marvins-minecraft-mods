@@ -1,0 +1,10 @@
+{
+  "target": "immersiveengineering:conveyor_basic:3",
+  "dependency": "engineering",
+  "requirements": [
+    "railcraft:iron_gear:2",
+    "minecraft:redstone:1",
+    "c:leathers:3"
+  ],
+  "group_id": 0
+}
