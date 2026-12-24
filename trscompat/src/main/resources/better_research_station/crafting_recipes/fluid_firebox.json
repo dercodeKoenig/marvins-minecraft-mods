@@ -1,0 +1,13 @@
+{
+  "target": "aos_steam_engine:fluid_firebox",
+  "dependency": "machinery",
+  "requirements": [
+    "minecraft:bucket:2",
+    "minecraft:iron_bars:2",
+    "minecraft:fire_charge:1",
+    "minecraft:furnace:1",
+    "minecraft:nether_brick:5",
+    "c:plates/iron:2"
+  ],
+  "group_id": 0
+}
