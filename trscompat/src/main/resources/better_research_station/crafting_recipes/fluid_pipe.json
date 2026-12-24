@@ -1,0 +1,8 @@
+{
+  "target": "immersiveengineering:fluid_pipe",
+  "dependency": "engineering",
+  "requirements": [
+    "c:plates/iron:2"
+  ],
+  "group_id": 0
+}
