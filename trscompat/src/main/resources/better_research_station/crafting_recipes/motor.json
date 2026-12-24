@@ -1,0 +1,10 @@
+{
+  "target": "age_of_steam:motor",
+  "dependency": "engineering",
+  "requirements": [
+    "age_of_steam:casing:2",
+    "immersiveengineering:wirecoil_copper:2",
+    "c:ingots/iron:4"
+  ],
+  "group_id": 0
+}
