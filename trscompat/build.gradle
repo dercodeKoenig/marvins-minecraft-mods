@@ -78,7 +78,8 @@ configurations {
 }
 
 dependencies {
-    implementation fileTree(dir: 'C:\\Users\\Dr-Hc\\curseforge\\minecraft\\Instances\\Marvins Better Minecraft\\mods', include: ['*.jar'])
+    // implementation fileTree(dir: 'C:\\Users\\Dr-Hc\\curseforge\\minecraft\\Instances\\Marvins Better Minecraft\\mods', include: ['*.jar'])
+    compileOnly fileTree(dir: 'mods', include: ['*.jar'])
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
