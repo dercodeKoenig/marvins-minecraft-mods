@@ -55,7 +55,7 @@ public class CurrentRecipe {
 
     public void restartForCrafting() {
         copyInputChain(CraftingRecipeManager.get(id).requirements);
-        currentAction = ResearcherNPC.Action.READ_BOOK;
+        currentAction = CraftingRecipeManager.get(id).speedFactor < 0.8 ? ResearcherNPC.Action.READ_BOOK : ResearcherNPC.Action.COLLECT_MATERIALS;
     }
 
     public void addCollectedItem(ItemStack collected) {
