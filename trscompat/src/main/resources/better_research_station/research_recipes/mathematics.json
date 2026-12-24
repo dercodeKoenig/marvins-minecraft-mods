@@ -1,12 +1,16 @@
 {
   "id": "mathematics",
   "name": "Mathematics",
-  "dependencies": ["theory_of_gravity", "mechanics"],
+  "dependencies": ["theory_of_gravity", "mechanics", "trade"],
+  "requires_researcher": true,
   "requirements": [
     "c:dusts/redstone:7",
     "minecraft:book:3",
     "minecraft:note_block:1",
     "minecraft:coal:4",
     "age_of_steam:wooden_gear:4"
+  ],
+  "exclude_from_crafting_animation": [
+    "minecraft:book"
   ]
 }
