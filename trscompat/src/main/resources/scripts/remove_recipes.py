@@ -39,20 +39,17 @@ RECIPES = [
     "age_of_steam:hand_generator",
     "age_of_steam:motor",
     "age_of_steam:reinforced_axle",
-    "age_of_steam:reinforced_axle_encased",
     "age_of_steam:reinforced_distributor_gearbox",
     "age_of_steam:reinforced_flywheel_large",
     "age_of_steam:reinforced_gearbox",
     "age_of_steam:reinforced_tjunction",
     "age_of_steam:wooden_axle",
-    "age_of_steam:wooden_axle_encased",
     "age_of_steam:wooden_crankshaft_big",
     "age_of_steam:wooden_crankshaft_small",
     "age_of_steam:wooden_distributor_gearbox",
     "age_of_steam:wooden_flywheel",
     "age_of_steam:wooden_flywheel_large",
     "age_of_steam:wooden_gearbox",
-    "age_of_steam:wooden_hammer",
     "age_of_steam:wooden_tjunction",
     # AOS Fluid Pump
     "aos_fluid_pump:pump",
@@ -82,7 +79,48 @@ RECIPES = [
     # Tinkers Classic Complement (unlocked by the refining research instead)
     "tinkersclassiccomplement:melter",
     "tinkersclassiccomplement:heater",
-    "tinkersclassiccomplement:alloy_tank"
+    "tinkersclassiccomplement:alloy_tank",
+    # MineColonies / Structurize (unlocked by the leadership research)
+    "minecolonies:blockhuttownhall",
+    "minecolonies:supplycampdeployer",
+    "minecolonies:supplychestdeployer",
+    "structurize:sceptergold",
+    # Railcraft bronze/brass ingots (removed on request)
+    "railcraft:bronze_ingot",
+    "railcraft:bronze_ingot_crafted_with_ingots",
+    "railcraft:bronze_ingot_from_bronze_nugget",
+    "railcraft:brass_ingot",
+    "railcraft:brass_ingot_crafted_with_ingots",
+    "railcraft:brass_ingot_from_brass_nugget",
+    # IE alloy kiln processing (alloying only via Tinkers smeltery / IE arc furnace later)
+    "immersiveengineering:alloysmelter/brass",
+    "immersiveengineering:alloysmelter/bronze",
+    "immersiveengineering:alloysmelter/constantan",
+    "immersiveengineering:alloysmelter/electrum",
+    "immersiveengineering:alloysmelter/invar",
+    "immersiveengineering:alloysmelter/manyullyn",
+    "immersiveengineering:alloysmelter/rose_gold",
+    "immersiveengineering:alloysmelter/insulating_glass",
+    # Railcraft steam turbine + firebox/boiler (removed on request)
+    "railcraft:rolling/nickel_turbine_blade",
+    "railcraft:rolling/steel_turbine_blade",
+    "railcraft:turbine_disk",
+    "railcraft:steam_turbine",
+    "railcraft:fluid_fueled_firebox",
+    "railcraft:solid_fueled_firebox",
+    "railcraft:high_pressure_steam_boiler_tank",
+    "railcraft:low_pressure_steam_boiler_tank",
+    # Railcraft steam engines / bricks / tank siding / feed station (removed on request)
+    "railcraft:commercial_steam_engine",
+    "railcraft:hobbyist_steam_engine",
+    "railcraft:industrial_steam_engine",
+    "railcraft:coke_oven_bricks",
+    "railcraft:blast_furnace_bricks",
+    "railcraft:water_tank_siding",
+    "railcraft:feed_station",
+    # Metallurgy unlocks (original recipes removed)
+    "tinkersclassic:smeltery_controller",
+    "immersiveengineering:crafting/blastbrick"
 ]
 
 for entry in RECIPES:
