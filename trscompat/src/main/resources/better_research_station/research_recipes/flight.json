@@ -2,7 +2,6 @@
   "id": "flight",
   "name": "Flight",
   "dependencies": ["navigation", "theory_of_gravity"],
-  "requires_researcher": true,
   "requirements": [
     "minecraft:wool:16",
     "minecraft:planks:20",

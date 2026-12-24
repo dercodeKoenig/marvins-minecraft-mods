@@ -52,8 +52,11 @@ def load(paths):
             if not isinstance(data, dict):
                 continue
             if "target" in data and "dependency" in data:
+                target = parse_stack(data["target"])
                 recipes.append({
-                    "target": data["target"],
+                    "target": target["id"],
+                    "count": target["count"],
+                    "researcher": bool(data.get("requires_researcher")),
                     "dependency": data["dependency"],
                     "requirements": [parse_stack(r) for r in data.get("requirements", [])],
                 })
@@ -68,6 +71,7 @@ def load(paths):
                     "dependencies": data.get("dependencies") or [],
                     "requirements": [parse_stack(r) for r in data.get("requirements", [])],
                     "speed": data.get("speed_factor"),
+                    "researcher": bool(data.get("requires_researcher")),
                     "unlocks": [],
                     "missing": False,
                 }
@@ -89,7 +93,7 @@ def link(researches, recipes, warnings):
             return matches[0]
         warnings.append(f"{source} depends on unknown research '{ref}'")
         researches[ref] = {"id": ref, "name": pretty(ref), "dependencies": [],
-                           "requirements": [], "speed": None, "unlocks": [],
+                           "requirements": [], "speed": None, "researcher": False, "unlocks": [],
                            "missing": True}
         by_short.setdefault(short(ref), []).append(ref)
         return ref
@@ -146,6 +150,11 @@ path.down{stroke:var(--next);stroke-width:3}
 .node{position:absolute;width:200px;height:62px;padding:10px 12px;background:var(--card);border:2px solid var(--line);border-radius:10px;cursor:pointer;user-select:none}
 .node b,.node span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .node span{font-size:12px;color:var(--dim)}
+.node.researcher{padding-right:32px}
+.node.researcher::after{content:"R";position:absolute;top:-9px;right:-9px}
+.node.researcher::after,.badge{width:20px;height:20px;border-radius:50%;background:#8db4ff;color:#10151f;font:700 12px/20px system-ui,sans-serif;text-align:center}
+.badge{display:inline-block;margin-right:6px;vertical-align:middle}
+.need{margin-top:6px;color:#8db4ff}
 .node.missing{border-style:dashed;border-color:var(--bad)}
 .node.up{border-color:var(--accent)}
 .node.down{border-color:var(--next)}
@@ -165,6 +174,7 @@ path.down{stroke:var(--next);stroke-width:3}
   <input id="search" type="search" placeholder="Search research or item">
   <button id="fit">Fit to screen</button>
   <span class="dim" id="stats"></span>
+  <span class="dim"><span class="badge">R</span>requires researcher</span>
   <span class="dim">Hover for unlocks, click to pin. Drag to pan, scroll to zoom.</span>
 </header>
 <div id="view"><div id="world"><svg></svg></div></div>
@@ -211,10 +221,11 @@ nodes.forEach(n => n.dependencies.forEach(d => {
   edges.push({from: d, to: n.id, path});
 }));
 nodes.forEach(n => {
-  const box = el("div", null, "node" + (n.missing ? " missing" : ""));
+  const box = el("div", null, "node" + (n.missing ? " missing" : "") + (n.researcher ? " researcher" : ""));
   box.style.left = n.x + "px"; box.style.top = n.y + "px";
   const count = n.unlocks.length;
-  box.append(el("b", n.name), el("span", n.missing ? "missing definition" : `${count} unlock${count === 1 ? "" : "s"}`));
+  const staffed = n.unlocks.filter(u => u.researcher).length;
+  box.append(el("b", n.name), el("span", n.missing ? "missing definition" : `${count} unlock${count === 1 ? "" : "s"}` + (staffed ? ` · ${staffed} need R` : "")));
   box.addEventListener("pointerenter", e => { if (!pinned && e.pointerType === "mouse") show(n, box); });
   box.addEventListener("pointerleave", e => { if (!pinned && e.pointerType === "mouse") clear(); });
   box.addEventListener("click", e => { e.stopPropagation(); pinned = n.id; show(n, box); });
@@ -231,6 +242,11 @@ function stacks(list) {
   const ul = el("ul");
   list.forEach(s => { const li = el("li", `${s.count}× ${pretty(s.id)}`); li.title = s.id; ul.append(li); });
   return ul;
+}
+function need(text) {
+  const div = el("div", null, "need");
+  div.append(el("span", "R", "badge"), text);
+  return div;
 }
 function show(n, box) {
   const up = walk(n.id, "dependencies"), down = walk(n.id, "children");
@@ -249,12 +265,15 @@ function show(n, box) {
     if (isUp || isDown) svg.append(e.path);
   });
   tip.replaceChildren(el("h2", n.name), el("div", n.id + (n.speed != null ? ` · speed factor ${n.speed}` : ""), "dim"));
+  if (n.researcher) tip.append(need("Research requires a researcher"));
   if (n.requirements.length) tip.append(el("h3", "Research cost"), stacks(n.requirements));
   tip.append(el("h3", `Unlocks (${n.unlocks.length})`));
   if (!n.unlocks.length) tip.append(el("div", "No crafting recipes", "dim"));
   n.unlocks.forEach(u => {
-    const title = el("div", pretty(u.target), "item"); title.title = u.target;
-    tip.append(title, stacks(u.requirements));
+    const title = el("div", (u.count > 1 ? `${u.count}× ` : "") + pretty(u.target), "item"); title.title = u.target;
+    tip.append(title);
+    if (u.researcher) tip.append(need("Crafting requires a researcher"));
+    tip.append(stacks(u.requirements));
   });
   tip.hidden = false;
   const r = box.getBoundingClientRect();
