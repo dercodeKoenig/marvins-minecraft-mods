@@ -1,0 +1,9 @@
+{
+  "target": "aos_steam_engine:steam_engine_heavy_bearing",
+  "dependency": "machinery",
+  "requirements": [
+    "railcraft:bushing_gear:2",
+    "railcraft:steel_block:1"
+  ],
+  "group_id": 0
+}

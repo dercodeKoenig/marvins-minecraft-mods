@@ -22,8 +22,7 @@ TAG_REMOVALS = [
     ("c:gears/zinc", "railcraft:zinc_gear"),
 
     # Railcraft plates leave c:plates/* -> Immersive Engineering plates remain.
-    ("c:plates/brass", "railcraft:brass_plate"),
-    ("c:plates/bronze", "railcraft:bronze_plate"),
+    # (brass, bronze and tin plate tags are enabled: the smeltery makes them and there is no IE version)
     ("c:plates/copper", "railcraft:copper_plate"),
     ("c:plates/gold", "railcraft:gold_plate"),
     ("c:plates/invar", "railcraft:invar_plate"),
@@ -32,7 +31,6 @@ TAG_REMOVALS = [
     ("c:plates/nickel", "railcraft:nickel_plate"),
     ("c:plates/silver", "railcraft:silver_plate"),
     ("c:plates/steel", "railcraft:steel_plate"),
-    ("c:plates/tin", "railcraft:tin_plate"),
     ("c:plates/zinc", "railcraft:zinc_plate"),
 ]
 

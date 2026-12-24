@@ -1,0 +1,9 @@
+{
+  "target": "age_of_steam:reinforced_flywheel_large",
+  "dependency": "machinery",
+  "requirements": [
+    "age_of_steam:wooden_flywheel_large:1",
+    "c:ingots/iron:8"
+  ],
+  "group_id": 0
+}

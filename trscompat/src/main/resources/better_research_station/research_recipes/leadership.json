@@ -8,5 +8,9 @@
     "minecraft:torch:4",
     "c:strings:3",
     "c:ingots/gold:1"
+  ],
+  "exclude_from_crafting_animation": [
+    "minecraft:torch",
+    "c:ingots/gold"
   ]
 }

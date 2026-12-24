@@ -1,0 +1,9 @@
+{
+  "target": "aos_steam_engine:steam_engine_crankshaft",
+  "dependency": "machinery",
+  "requirements": [
+    "c:ingots/steel:4",
+    "railcraft:bushing_gear:1"
+  ],
+  "group_id": 0
+}

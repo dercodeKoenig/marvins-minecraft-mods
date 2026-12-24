@@ -12,5 +12,11 @@
     "c:gems/diamond:3",
     "minecraft:book:4",
     "c:gems/emerald:1"
+  ],
+  "exclude_from_crafting_animation": [
+    "c:ingots/gold",
+    "c:gems/diamond",
+    "minecraft:book",
+    "c:gems/emerald"
   ]
 }

@@ -1,0 +1,8 @@
+{
+  "target": "aos_steam_engine:boiler_tank",
+  "dependency": "machinery",
+  "requirements": [
+    "c:plates/iron:2"
+  ],
+  "group_id": 0
+}

@@ -53,6 +53,8 @@ RECIPES = [
     "age_of_steam:wooden_tjunction",
     # AOS Fluid Pump
     "aos_fluid_pump:pump",
+    # Better Pipes (BRS-gated via machinery)
+    "betterpipes:auto_pump_upgrade",
     # Better Quarry (aos_quarry)
     "aos_quarry:capacity_upgrade",
     "aos_quarry:depth_upgrade",
