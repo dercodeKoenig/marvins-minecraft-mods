@@ -3,7 +3,7 @@
   "dependency": "refining",
   "requirements": [
     "c:clay:4",
-    "c:bricks:2",
+    "c:bricks:4",
     "c:sandstone/blocks:1"
   ]
 }

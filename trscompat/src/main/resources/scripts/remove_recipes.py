@@ -83,8 +83,8 @@ RECIPES = [
     "tinkersclassiccomplement:alloy_tank",
 
     # Coke oven bricks gated behind the refining research
-    "immersiveengineering:crafting/cokebrick"
-    
+    "immersiveengineering:crafting/cokebrick",
+
     # MineColonies / Structurize (unlocked by the leadership research)
     "minecolonies:blockhuttownhall",
     "minecolonies:supplycampdeployer",
