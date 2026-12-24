@@ -39,14 +39,14 @@ neoForge {
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-            gameDirectory = file('C:/Users/Dr-Hc/curseforge/minecraft/Instances/Marvins Better Minecraft')
+            //gameDirectory = file('C:/Users/Dr-Hc/curseforge/minecraft/Instances/Marvins Better Minecraft')
         }
 
         server {
             server()
             programArgument '--nogui'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-            gameDirectory = file('C:/Users/Dr-Hc/curseforge/minecraft/Instances/Marvins Better Minecraft')
+            //gameDirectory = file('C:/Users/Dr-Hc/curseforge/minecraft/Instances/Marvins Better Minecraft')
         }
 
         gameTestServer {
@@ -79,7 +79,8 @@ configurations {
 
 dependencies {
     // implementation fileTree(dir: 'C:\\Users\\Dr-Hc\\curseforge\\minecraft\\Instances\\Marvins Better Minecraft\\mods', include: ['*.jar'])
-    compileOnly fileTree(dir: 'mods', include: ['*.jar'])
+    // compileOnly fileTree(dir: 'mods', include: ['*.jar'])
+    implementation fileTree(dir: 'mods', include: ['*.jar'])
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
