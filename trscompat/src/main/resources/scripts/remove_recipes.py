@@ -76,6 +76,7 @@ RECIPES = [
     "aw_generators:stirling_generator",
     "aw_generators:waterwheel_generator",
     "aw_generators:windmill_generator",
+
     # Tinkers Classic Complement (unlocked by the refining research instead)
     "tinkersclassiccomplement:melter",
     "tinkersclassiccomplement:heater",
@@ -120,7 +121,23 @@ RECIPES = [
     "railcraft:feed_station",
     # Metallurgy unlocks (original recipes removed)
     "tinkersclassic:smeltery_controller",
-    "immersiveengineering:crafting/blastbrick"
+    "immersiveengineering:crafting/blastbrick",
+    # Hammered plates removed: plates only via clay plate + Tinkers casting
+    "immersiveengineering:crafting/plate_aluminum_hammering",
+    "immersiveengineering:crafting/plate_constantan_hammering",
+    "immersiveengineering:crafting/plate_copper_hammering",
+    "immersiveengineering:crafting/plate_electrum_hammering",
+    "immersiveengineering:crafting/plate_gold_hammering",
+    "immersiveengineering:crafting/plate_iron_hammering",
+    "immersiveengineering:crafting/plate_lead_hammering",
+    "immersiveengineering:crafting/plate_nickel_hammering",
+    "immersiveengineering:crafting/plate_silver_hammering",
+    "immersiveengineering:crafting/plate_steel_hammering",
+    "immersiveengineering:crafting/plate_uranium_hammering",
+    "immersive_mechanical:plate_chrome",
+    "immersive_mechanical:plate_nichrome",
+    # Coke oven bricks gated behind the refining research
+    "immersiveengineering:crafting/cokebrick"
 ]
 
 for entry in RECIPES:
