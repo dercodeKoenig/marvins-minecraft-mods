@@ -1,0 +1,13 @@
+{
+  "id": "engineering",
+  "name": "Engineering",
+  "dependencies": ["machinery"],
+  "requirements": [
+    "c:dusts/redstone:12",
+    "railcraft:iron_gear:4",
+    "immersiveengineering:wire_copper:12",
+    "minecraft:piston:6",
+    "c:leathers:2",
+    "immersiveengineering:basic_engineering:10"
+  ]
+}
