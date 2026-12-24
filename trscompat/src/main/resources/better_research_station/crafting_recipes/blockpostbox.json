@@ -1,0 +1,10 @@
+{
+  "target": "minecolonies:blockpostbox",
+  "dependency": "navigation",
+  "requirements": [
+    "minecraft:planks:5",
+    "c:chests:3",
+    "structurize:sceptergold:1"
+  ],
+  "group_id": 1
+}

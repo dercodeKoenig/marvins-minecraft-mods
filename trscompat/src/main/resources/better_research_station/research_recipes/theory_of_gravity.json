@@ -8,7 +8,7 @@
     "c:ingots/iron:8",
     "minecraft:apple:1",
     "minecraft:book:1",
-    "minecraft:string:8"
+    "c:strings:8"
   ],
   "exclude_from_crafting_animation": [
     "minecraft:book"

@@ -91,6 +91,8 @@ RECIPES = [
 
     # MineColonies / Structurize (unlocked by the leadership research)
     "minecolonies:blockhuttownhall",
+    "minecolonies:blockpostbox",
+    "minecolonies:blockstash",
     "minecolonies:supplycampdeployer",
     "minecolonies:supplychestdeployer",
     "structurize:sceptergold",

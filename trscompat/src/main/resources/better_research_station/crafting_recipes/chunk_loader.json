@@ -3,7 +3,7 @@
   "dependency": "mathematics",
   "requirements": [
     "c:ingots/gold:5",
-    "minecraft:ender_pearl:1",
+    "c:ender_pearls:1",
     "minecraft:enchanting_table:1"
   ],
   "group_id": 0
