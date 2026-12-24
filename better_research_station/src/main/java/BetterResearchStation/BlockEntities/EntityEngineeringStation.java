@@ -148,7 +148,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
         // place slots
         final int slotSize = 18;
-        final int groupGap = 10;
+        final int groupGap = 8;
         {
             final int numXSlots = 8;
             int xBase = 0;
@@ -195,11 +195,11 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                 requestOrderAmountForCraftingGui(selectedId);
 
                 int baseX = 5;
-                int baseY = 30;
+                int baseY = 25;
 
                 //title
                 ItemStack selectedItem = selected.getItem();
-                detailsContainer.modules.add(new guiModuleText(id++, selectedItem.getItem().getName(selectedItem).getString() + (selectedItem.getCount() > 1 ? (" x" + selectedItem.getCount()) : ""), guiHandlerCraftingView, baseX, baseY - 25, 0xFF000000, false));
+                detailsContainer.modules.add(new guiModuleText(id++, selectedItem.getItem().getName(selectedItem).getString() + (selectedItem.getCount() > 1 ? (" x" + selectedItem.getCount()) : ""), guiHandlerCraftingView, baseX, baseY - 20, 0xFF000000, false));
 
                 // requirements
                 int ty = baseY;
