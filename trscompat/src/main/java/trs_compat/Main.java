@@ -4,19 +4,33 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 @Mod(Main.MODID)
 public class Main {
     public static final String MODID = "trscompat";
 
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(net.minecraft.core.registries.Registries.ITEM, MODID);
+    public static final DeferredHolder<Item, Item> CLAY_PLATE = ITEMS.register("clay_plate", () -> new Item(new Item.Properties()));
+
     public Main(IEventBus modEventBus, ModContainer modContainer) {
         AxeShapelessCraftingRecipe.SERIALIZERS.register(modEventBus);
-        
+        ITEMS.register(modEventBus);
+
         modEventBus.addListener(this::onAddPackFinders);
+        modEventBus.addListener(this::onBuildCreativeTab);
+
+        NeoForge.EVENT_BUS.addListener(BrsCommands::onRegisterCommands);
     }
 
     private void onAddPackFinders(AddPackFindersEvent event) {
@@ -31,5 +45,11 @@ public class Main {
                 PackSource.DEFAULT,
                 true,
                 Pack.Position.TOP);
+    }
+
+    private void onBuildCreativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTab().equals(AgeOfSteam.Registry.AOS_CREATIVETAB.get())) {
+            event.accept(new ItemStack(CLAY_PLATE.get()), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+        }
     }
 }
