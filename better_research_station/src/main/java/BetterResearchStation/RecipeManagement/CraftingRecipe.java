@@ -10,13 +10,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class CraftingRecipe {
-    public String id;
-    public RecipePart targetItem;
-    public String dependency = null;
-    public List<RecipePart> requirements = new ArrayList<>();
-    public float speedFactor = 0.3f;
-    public boolean requiresResearcher = false;
-    public List<String> excludeFromCraftingAnimation = new ArrayList<>();
+    public String id;                                           // unique id
+    public RecipePart targetItem;                               // what to produce (must be unique too)
+    public String dependency = null;                            // research id dependency
+    public List<RecipePart> requirements = new ArrayList<>();   // crafting requirements
+    public float speedFactor = 1f;                              // how fast the researcher crafts (0 - 1), smaller values will make it read & craft more before completing
+    public boolean requiresResearcher = false;                  // if true, hammering wont work and npc can craft only
+    public List<String> excludeFromCraftingAnimation = new ArrayList<>(); // items from requirements to exclude in npc crafting animation
+    public int groupId = 0;                                     // for sorting / grouping in crafting view gui
 
     private transient ItemStack cachedItem;
 

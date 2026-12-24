@@ -11,7 +11,6 @@ import BetterResearchStation.Main;
 import BetterResearchStation.RecipeManagement.*;
 import BetterResearchStation.Items.ItemResearchBook;
 import BetterResearchStation.Utils.ItemUtils;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -36,7 +35,6 @@ import java.util.*;
 
 import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.*;
 import static BetterResearchStation.Registry.*;
-import static BetterResearchStation.Utils.ItemUtils.toDisplayStacks;
 
 public class EntityEngineeringStation extends EntityStationBase implements INetworkTagReceiver {
     public static int HAMMER_TICK_SPEED = 10;
@@ -61,6 +59,8 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     guiModuleButton openCraftingMenuButton;
     guiModuleText pendingOrdersText;
     String selectedForCraftingId;
+
+    private List<ItemStack> creativeTabItems = null;
 
     public EntityEngineeringStation(BlockPos pos, BlockState state) {
         super(ENTITY_ENGINEERING_STATION.get(), pos, state);
@@ -107,6 +107,14 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(EntityEngineeringStation.this, info));
     }
 
+    public List<ItemStack> getCreativeTabItems() {
+        if (creativeTabItems != null)
+            return creativeTabItems;
+        CreativeModeTabs.tryRebuildTabContents(FeatureFlags.DEFAULT_FLAGS, false, level.registryAccess());
+        creativeTabItems = new ArrayList<>(CreativeModeTabs.searchTab().getDisplayItems());
+        return creativeTabItems;
+    }
+
     void makeCraftingViewGui(ItemStack book, String selectedId) {
         selectedForCraftingId = selectedId;
 
@@ -118,43 +126,65 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
         int id = 0;
 
-        CreativeModeTabs.tryRebuildTabContents(FeatureFlags.DEFAULT_FLAGS, false, level.registryAccess());
-        List<ItemStack> allItems = new ArrayList<>(CreativeModeTabs.searchTab().getDisplayItems());
-        List<String> sortedRecipeIds = new ArrayList<>(CraftingRecipeManager.all());
-        sortedRecipeIds.sort(Comparator.comparingInt((recipeId) -> {
-            for (int i = 0; i < allItems.size(); i++) {
-                if (allItems.get(i).getItem().equals(CraftingRecipeManager.get(recipeId).getItem().getItem())) {
-                    return i;
-                }
-            }
-            return 0;
-        }));
+        // item -> position in creative tab
+        List<ItemStack> creativeTabItems = getCreativeTabItems();
+        Map<Item, Integer> creativeOrder = new HashMap<>();
+        for (int i = 0; i < creativeTabItems.size(); i++) {
+            creativeOrder.putIfAbsent(creativeTabItems.get(i).getItem(), i);
+        }
 
-        int yBase = 5;
-        int xBase = 0;
-        int numXSlots = 8;
-        int n = 0;
-        for (String recipeId : sortedRecipeIds) {
+        // collect unlocked recipes
+        List<CraftingRecipe> recipes = new ArrayList<>();
+        for (String recipeId : CraftingRecipeManager.all()) {
             if (ItemResearchBook.isUnlockedForCrafting(recipeId, book)) {
-                int x = xBase + n % numXSlots * 18;
-                int y = yBase + n / numXSlots * 18;
-                n++;
-                CraftingRecipe r = CraftingRecipeManager.get(recipeId);
-                guiModuleItemPreview slot1 = new guiModuleItemPreview(guiHandlerCraftingView, x, y, r.getItem().copyWithCount(1));
-                guiModuleImage slot2 = new guiModuleImage(guiHandlerCraftingView, x, y, 18, 18, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/slot.png"), 18, 18) {
-                    public void client_onMouseClick(double mx, double my, int button) {
-                        if (this.isEnabled) {
-                            if (this.isMouseOver(mx, my, this.onGuiX, this.onGuiY, this.w, this.h)) {
-                                makeCraftingViewGui(book, r.id);
-                            }
-                        }
-                    }
-                };
-                itemSlotContainer.modules.add(slot2);
-                itemSlotContainer.modules.add(slot1);
+                recipes.add(CraftingRecipeManager.get(recipeId));
             }
         }
 
+        // sort by group id, then creative tab order
+        recipes.sort(Comparator
+                .<CraftingRecipe>comparingInt(r -> r.groupId)
+                .thenComparingInt(r -> creativeOrder.getOrDefault(r.getItem().getItem(), Integer.MAX_VALUE)));
+
+        // place slots
+        final int slotSize = 18;
+        final int groupGap = 10;
+        {
+            final int numXSlots = 8;
+            int xBase = 0;
+            int y = 5;
+            int column = 0;
+            CraftingRecipe previous = null;
+
+            for (CraftingRecipe r : recipes) {
+                if (previous != null && r.groupId != previous.groupId) {
+                    // new group: new line plus gap
+                    column = 0;
+                    y += slotSize + groupGap;
+                } else if (column == numXSlots) {
+                    // same group: normal line wrap
+                    column = 0;
+                    y += slotSize;
+                }
+
+                int x = xBase + column * slotSize;
+
+                guiModuleItemPreview preview = new guiModuleItemPreview(guiHandlerCraftingView, x, y, r.getItem().copyWithCount(1));
+                guiModuleImage slot = new guiModuleImage(guiHandlerCraftingView, x, y, slotSize, slotSize, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/slot.png"), slotSize, slotSize) {
+                    @Override
+                    public void client_onMouseClick(double mx, double my, int button) {
+                        if (this.isEnabled && this.isMouseOver(mx, my, this.onGuiX, this.onGuiY, this.w, this.h)) {
+                            makeCraftingViewGui(book, r.id);
+                        }
+                    }
+                };
+                itemSlotContainer.modules.add(slot);
+                itemSlotContainer.modules.add(preview);
+
+                column++;
+                previous = r;
+            }
+        }
 
         guiModuleScrollContainer detailsContainer = new guiModuleScrollContainer(new LinkedList<>(), 0x20000000, guiHandlerCraftingView, 212, 28, 145, 189);
         guiHandlerCraftingView.modules.add(detailsContainer);
@@ -176,11 +206,12 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                 detailsContainer.modules.add(new guiModuleText(id++, "requirements:", guiHandlerCraftingView, baseX, ty, 0xFF000000, false));
                 ty += 10;
 
-                n = 0;
+                int n = 0;
                 int itemsInRow = 5;
                 for (RecipePart r : selected.requirements) {
-                    int x = n % itemsInRow * 20 + baseX;
-                    int y = n / itemsInRow * 20 + ty;
+                    int x = n % itemsInRow * 22 + baseX;
+                    int y = n / itemsInRow * 22 + ty;
+                    detailsContainer.modules.add(new guiModuleImage(guiHandlerCraftingView, x - 1, y - 1, slotSize + 2, slotSize + 2, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/slot.png"), slotSize, slotSize));
                     detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerCraftingView, x, y, ARLib.utils.ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, level.registryAccess())));
                     n++;
                 }
@@ -313,7 +344,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
             craftingQueueInventorySlots.add(slot);
         }
 
-        guiHandler.modules.addAll(guiModulePlayerInventorySlot.makePlayerHotbarModules(17, 172, 300, 1, 0, guiHandler));
+        guiHandler.modules.addAll(guiModulePlayerInventorySlot.makePlayerHotbarModules(17, 172, 1000, 1, 0, guiHandler));
     }
 
     public List<ItemStack> getStackedCraftingOrders() {

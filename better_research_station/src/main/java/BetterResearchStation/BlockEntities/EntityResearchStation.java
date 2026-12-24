@@ -348,7 +348,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
             }
         }
 
-        guiHandler.modules.addAll(guiModulePlayerInventorySlot.makePlayerHotbarModules(17, 172, 300, 1, 0, guiHandler));
+        guiHandler.modules.addAll(guiModulePlayerInventorySlot.makePlayerHotbarModules(17, 172, 1000, 1, 0, guiHandler));
     }
 
     public List<ItemStack> getRequirementsItems() {
