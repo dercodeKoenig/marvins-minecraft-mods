@@ -1,7 +1,7 @@
 {
   "id": "engineering",
   "name": "Engineering",
-  "dependencies": ["machinery"],
+  "dependencies": ["machinery", "mathematics"],
   "requirements": [
     "c:dusts/redstone:12",
     "railcraft:iron_gear:4",

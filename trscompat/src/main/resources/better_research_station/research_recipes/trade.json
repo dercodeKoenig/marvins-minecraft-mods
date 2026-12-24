@@ -2,7 +2,7 @@
   "id": "trade",
   "name": "Trade",
   "dependencies": [
-    "leadership"
+    "navigation"
   ],
   "required_advancements": [
     "minecolonies:minecolonies/build_town_hall"

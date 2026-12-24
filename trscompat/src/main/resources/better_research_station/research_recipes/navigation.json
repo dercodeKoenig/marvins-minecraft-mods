@@ -1,7 +1,7 @@
 {
   "id": "navigation",
   "name": "Navigation",
-  "dependencies": ["trade"],
+  "dependencies": ["leadership"],
   "requirements": [
     "minecraft:compass:1",
     "minecraft:coal:5",
