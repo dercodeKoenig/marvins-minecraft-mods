@@ -1,0 +1,9 @@
+{
+  "target": "aos_quarry:depth_upgrade",
+  "dependency": "mathematics",
+  "requirements": [
+    "immersiveengineering:wirecoil_structure_rope:2",
+    "age_of_steam:wooden_gear:2"
+  ],
+  "group_id": 0
+}

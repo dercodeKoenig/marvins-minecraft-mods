@@ -1,0 +1,11 @@
+{
+  "target": "aos_quarry:iron_tools",
+  "dependency": "mining",
+  "requirements": [
+    "minecraft:iron_pickaxe:1",
+    "minecraft:iron_shovel:1",
+    "minecraft:iron_axe:1",
+    "minecraft:string:1"
+  ],
+  "group_id": 0
+}

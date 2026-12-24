@@ -55,6 +55,8 @@ RECIPES = [
     "aos_fluid_pump:pump",
     # Better Pipes (BRS-gated via machinery)
     "betterpipes:auto_pump_upgrade",
+    # ChickenChunks (BRS-gated via mathematics)
+    "chickenchunks:chunk_loader",
     # Better Quarry (aos_quarry)
     "aos_quarry:capacity_upgrade",
     "aos_quarry:depth_upgrade",

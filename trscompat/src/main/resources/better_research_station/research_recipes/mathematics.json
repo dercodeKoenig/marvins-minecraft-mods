@@ -1,0 +1,12 @@
+{
+  "id": "mathematics",
+  "name": "Mathematics",
+  "dependencies": ["theory_of_gravity", "mechanics"],
+  "requirements": [
+    "minecraft:redstone:7",
+    "minecraft:book:3",
+    "minecraft:note_block:1",
+    "minecraft:coal:4",
+    "age_of_steam:wooden_gear:4"
+  ]
+}
