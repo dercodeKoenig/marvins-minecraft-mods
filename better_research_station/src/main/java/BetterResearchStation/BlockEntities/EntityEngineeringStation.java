@@ -123,7 +123,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         List<String> sortedRecipeIds = new ArrayList<>(CraftingRecipeManager.all());
         sortedRecipeIds.sort(Comparator.comparingInt((recipeId) -> {
             for (int i = 0; i < allItems.size(); i++) {
-                if (allItems.get(i).getItem().equals(CraftingRecipeManager.get(recipeId).getItem())) {
+                if (allItems.get(i).getItem().equals(CraftingRecipeManager.get(recipeId).getItem().getItem())) {
                     return i;
                 }
             }
