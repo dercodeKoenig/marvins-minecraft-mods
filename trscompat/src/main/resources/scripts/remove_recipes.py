@@ -54,6 +54,7 @@ RECIPES = [
 
     # AOS Fluid Pump
     "aos_fluid_pump:pump",
+
     # Better Pipes (BRS-gated via machinery)
     "betterpipes:auto_pump_upgrade",
 
@@ -64,6 +65,7 @@ RECIPES = [
     "aos_quarry:iron_tools",
     "aos_quarry:landmark",
     "aos_quarry:quarry",
+
     # AOS Workshop Expansion
     "aos_workshop_expansion:conveyor_belt",
     "aos_workshop_expansion:conveyor_engine",
@@ -76,6 +78,7 @@ RECIPES = [
     "aos_workshop_expansion:sieve_hopper_upgrade",
     "aos_workshop_expansion:spinning_wheel",
     "aos_workshop_expansion:woodmill",
+
     # AW Generators
     "aw_generators:stirling_generator",
     "aw_generators:waterwheel_generator",
@@ -88,6 +91,11 @@ RECIPES = [
 
     # Coke oven bricks gated behind the refining research
     "immersiveengineering:crafting/cokebrick",
+
+    # IE items gated behind the engineering research (BRS crafting recipes)
+    "immersiveengineering:crafting/conveyor_basic",
+    "immersiveengineering:crafting/fluid_pipe",
+    "immersiveengineering:crafting/blueprint_components",
 
     # MineColonies / Structurize (unlocked by the leadership research)
     "minecolonies:blockhuttownhall",
