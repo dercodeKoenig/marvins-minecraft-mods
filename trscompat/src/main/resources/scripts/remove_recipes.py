@@ -81,18 +81,24 @@ RECIPES = [
     "tinkersclassiccomplement:melter",
     "tinkersclassiccomplement:heater",
     "tinkersclassiccomplement:alloy_tank",
+
+    # Coke oven bricks gated behind the refining research
+    "immersiveengineering:crafting/cokebrick"
+    
     # MineColonies / Structurize (unlocked by the leadership research)
     "minecolonies:blockhuttownhall",
     "minecolonies:supplycampdeployer",
     "minecolonies:supplychestdeployer",
     "structurize:sceptergold",
-    # Railcraft bronze/brass ingots (removed on request)
+
+    # Railcraft bronze/brass ingots (to be made in smeltery)
     "railcraft:bronze_ingot",
     "railcraft:bronze_ingot_crafted_with_ingots",
     "railcraft:bronze_ingot_from_bronze_nugget",
     "railcraft:brass_ingot",
     "railcraft:brass_ingot_crafted_with_ingots",
     "railcraft:brass_ingot_from_brass_nugget",
+
     # IE alloy kiln processing (alloying only via Tinkers smeltery / IE arc furnace later)
     "immersiveengineering:alloysmelter/brass",
     "immersiveengineering:alloysmelter/bronze",
@@ -102,7 +108,8 @@ RECIPES = [
     "immersiveengineering:alloysmelter/manyullyn",
     "immersiveengineering:alloysmelter/rose_gold",
     "immersiveengineering:alloysmelter/insulating_glass",
-    # Railcraft steam turbine + firebox/boiler (removed on request)
+
+    # Extra Railcraft items to be removed
     "railcraft:rolling/nickel_turbine_blade",
     "railcraft:rolling/steel_turbine_blade",
     "railcraft:turbine_disk",
@@ -111,7 +118,6 @@ RECIPES = [
     "railcraft:solid_fueled_firebox",
     "railcraft:high_pressure_steam_boiler_tank",
     "railcraft:low_pressure_steam_boiler_tank",
-    # Railcraft steam engines / bricks / tank siding / feed station (removed on request)
     "railcraft:commercial_steam_engine",
     "railcraft:hobbyist_steam_engine",
     "railcraft:industrial_steam_engine",
@@ -119,9 +125,11 @@ RECIPES = [
     "railcraft:blast_furnace_bricks",
     "railcraft:water_tank_siding",
     "railcraft:feed_station",
+
     # Metallurgy unlocks (original recipes removed)
     "tinkersclassic:smeltery_controller",
     "immersiveengineering:crafting/blastbrick",
+    
     # Hammered plates removed: plates only via clay plate + Tinkers casting
     "immersiveengineering:crafting/plate_aluminum_hammering",
     "immersiveengineering:crafting/plate_constantan_hammering",
@@ -136,8 +144,6 @@ RECIPES = [
     "immersiveengineering:crafting/plate_uranium_hammering",
     "immersive_mechanical:plate_chrome",
     "immersive_mechanical:plate_nichrome",
-    # Coke oven bricks gated behind the refining research
-    "immersiveengineering:crafting/cokebrick"
 ]
 
 for entry in RECIPES:
