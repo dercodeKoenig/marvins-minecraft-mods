@@ -4,14 +4,15 @@ Re-shapes three IE recipes so the AOS (Age of Steam) power components gate
 IE kinetic power:
   - windmill: centre slot is the AOS windmill generator
   - watermill: the steel slots are the AOS waterwheel generator
-  - dynamo:   requires an AOS motor (bottom row, all IE ingredients kept)
+  - dynamo:   the IE coil slot is replaced by an AOS electric motor
 """
 from gen_recipes import addshaped
 
-# IE Kinetic Dynamo: original ingredients kept, AOS motor added as bottom row.
-addshaped("crafting/dynamo", ["rcr", "ili", " m "],
+# IE Kinetic Dynamo: AOS electric motor replaces the IE coil as the core;
+# remaining ingredients are the dynamo's own (redstone, iron components, iron).
+addshaped("crafting/dynamo", ["rcr", "imi"],
           {"r": "#c:dusts/redstone", "c": "immersiveengineering:component_iron",
-           "i": "#c:ingots/iron", "l": "immersiveengineering:coil_lv",
+           "i": "#c:ingots/iron",
            "m": "age_of_steam:motor"},
           "immersiveengineering:dynamo", namespace="immersiveengineering")
 
