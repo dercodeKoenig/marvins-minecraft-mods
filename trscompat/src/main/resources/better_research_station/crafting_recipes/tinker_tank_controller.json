@@ -1,0 +1,9 @@
+{
+  "target": "tinkersclassic:tinker_tank_controller",
+  "dependency": "metallurgy",
+  "requirements": [
+    "tinkersclassic:seared_brick:8",
+    "minecraft:bucket:1"
+  ],
+  "group_id": 2
+}

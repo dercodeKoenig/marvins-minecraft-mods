@@ -170,6 +170,8 @@ RECIPES = [
 
     # Metallurgy unlocks (original recipes removed)
     "tinkersclassic:smeltery_controller",
+    "tinkersclassic:seared_furnace_controller",
+    "tinkersclassic:tinker_tank_controller",
     "immersiveengineering:crafting/blastbrick",
     
     # Hammered plates removed: plates only via clay plate + Tinkers casting
