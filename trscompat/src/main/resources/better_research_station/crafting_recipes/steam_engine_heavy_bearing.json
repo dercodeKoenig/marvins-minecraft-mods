@@ -3,7 +3,7 @@
   "dependency": "machinery",
   "requirements": [
     "railcraft:bushing_gear:2",
-    "railcraft:steel_block:1"
+    "c:blocks/steel:1"
   ],
   "group_id": 0
 }
