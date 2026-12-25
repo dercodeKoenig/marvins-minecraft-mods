@@ -8,5 +8,7 @@
     "immersive_aircraft:industrial_gears:1",
     "immersive_aircraft:cargo_airship:1"
   ],
-  "group_id": 5
+  "group_id": 5,
+  "requires_researcher": true,
+  "speed_factor": 0.5
 }
