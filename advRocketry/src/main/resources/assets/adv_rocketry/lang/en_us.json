@@ -10,6 +10,8 @@
   "item.adv_rocketry.satellite_optical_telescope": "Optical Sensor",
   "item.adv_rocketry.satellite_mass_scanner": "Mass Scanner",
   "item.adv_rocketry.satellite_composition_scanner": "Composition Scanner",
+  "item.adv_rocketry.satellite_biome_scanner": "Biome Changer",
+  "item.adv_rocketry.biome_scanner_remote": "Biome Changer Remote",
   "item.adv_rocketry.satellite": "Satellite",
   "item.adv_rocketry.asteroid_id_chip": "Asteroid ID chip",
   "item.adv_rocketry.atm_analyzer": "Atmosphere Analyzer",
