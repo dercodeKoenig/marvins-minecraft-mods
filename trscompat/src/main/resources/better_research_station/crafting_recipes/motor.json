@@ -4,7 +4,8 @@
   "requirements": [
     "age_of_steam:casing:2",
     "immersiveengineering:wirecoil_copper:2",
-    "c:ingots/iron:4"
+    "c:ingots/iron:4",
+    "railcraft:bushing_gear:1"
   ],
   "group_id": 0
 }
