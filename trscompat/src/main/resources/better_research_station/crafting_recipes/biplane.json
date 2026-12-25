@@ -6,5 +6,7 @@
     "immersive_aircraft:engine:1",
     "immersive_aircraft:propeller:1"
   ],
-  "group_id": 5
+  "group_id": 5,
+  "requires_researcher": true,
+  "speed_factor": 0.5
 }

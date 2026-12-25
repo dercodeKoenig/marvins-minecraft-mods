@@ -6,5 +6,7 @@
     "immersive_aircraft:airship:1",
     "immersive_aircraft:hull:1"
   ],
-  "group_id": 5
+  "group_id": 5,
+  "requires_researcher": true,
+  "speed_factor": 0.5
 }
