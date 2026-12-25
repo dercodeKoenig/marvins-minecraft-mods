@@ -224,7 +224,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                     detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerCraftingView, x, y, ARLib.utils.ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, level.registryAccess())));
                     n++;
                 }
-                ty += (n / itemsInRow + 1) * 18;
+                ty += (n / itemsInRow + 1) * 22;
 
                 // only shown when the recipe gates on a researcher being present
                 if (selected.requiresResearcher) {
