@@ -1,0 +1,12 @@
+{
+  "target": "immersive_aircraft:warship",
+  "dependency": "advanced_flight",
+  "requirements": [
+    "immersive_aircraft:sail:2",
+    "immersive_aircraft:hull:3",
+    "immersive_aircraft:engine:2",
+    "immersive_aircraft:industrial_gears:1",
+    "immersive_aircraft:cargo_airship:1"
+  ],
+  "group_id": 5
+}

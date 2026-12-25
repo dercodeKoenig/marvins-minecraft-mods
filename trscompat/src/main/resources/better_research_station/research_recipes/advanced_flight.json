@@ -1,0 +1,12 @@
+{
+  "id": "advanced_flight",
+  "name": "Advanced Flight",
+  "dependencies": ["flight", "engineering"],
+  "requirements": [
+    "c:ingots/steel:16",
+    "c:leathers:8",
+    "c:dusts/redstone:12",
+    "minecraft:glass:8",
+    "minecraft:feather:16"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "target": "immersive_aircraft:bamboo_hopper",
+  "dependency": "advanced_flight",
+  "requirements": [
+    "immersive_aircraft:biplane:2",
+    "immersive_aircraft:hull:1",
+    "minecraft:bamboo_block:5",
+    "immersive_aircraft:engine:1"
+  ],
+  "group_id": 5
+}

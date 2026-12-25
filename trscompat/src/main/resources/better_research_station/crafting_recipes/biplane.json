@@ -1,0 +1,10 @@
+{
+  "target": "immersive_aircraft:biplane",
+  "dependency": "advanced_flight",
+  "requirements": [
+    "immersive_aircraft:hull:2",
+    "immersive_aircraft:engine:1",
+    "immersive_aircraft:propeller:1"
+  ],
+  "group_id": 5
+}

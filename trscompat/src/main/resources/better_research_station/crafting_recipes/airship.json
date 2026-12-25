@@ -1,0 +1,10 @@
+{
+  "target": "immersive_aircraft:airship",
+  "dependency": "advanced_flight",
+  "requirements": [
+    "immersive_aircraft:sail:6",
+    "immersive_aircraft:hull:2",
+    "immersive_aircraft:engine:1"
+  ],
+  "group_id": 5
+}

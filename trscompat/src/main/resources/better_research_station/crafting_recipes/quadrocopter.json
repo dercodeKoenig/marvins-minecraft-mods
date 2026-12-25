@@ -1,0 +1,10 @@
+{
+  "target": "immersive_aircraft:quadrocopter",
+  "dependency": "advanced_flight",
+  "requirements": [
+    "immersive_aircraft:propeller:4",
+    "minecraft:bamboo:4",
+    "immersive_aircraft:engine:1"
+  ],
+  "group_id": 5
+}
