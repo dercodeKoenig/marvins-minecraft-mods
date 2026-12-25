@@ -1,0 +1,12 @@
+{
+  "target": "immersiveengineering:light_engineering",
+  "dependency": "engineering",
+  "requirements": [
+    "immersiveengineering:component_iron:2",
+    "railcraft:iron_gear:2",
+    "immersiveengineering:basic_engineering:1",
+    "c:plates/brass:2",
+    "c:ingots/copper:2"
+  ],
+  "group_id": 3
+}

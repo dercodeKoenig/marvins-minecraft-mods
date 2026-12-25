@@ -1,0 +1,11 @@
+{
+  "target": "immersiveengineering:rs_engineering",
+  "dependency": "engineering",
+  "requirements": [
+    "immersiveengineering:basic_engineering:1",
+    "c:dusts/redstone:4",
+    "c:plates/iron:4",
+    "c:ingots/copper:2"
+  ],
+  "group_id": 3
+}

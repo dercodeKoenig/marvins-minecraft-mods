@@ -1,0 +1,12 @@
+{
+  "target": "immersiveengineering:heavy_engineering",
+  "dependency": "engineering",
+  "requirements": [
+    "immersiveengineering:component_steel:2",
+    "railcraft:steel_gear:2",
+    "immersiveengineering:basic_engineering:1",
+    "c:ingots/electrum:2",
+    "minecraft:piston:2"
+  ],
+  "group_id": 3
+}
