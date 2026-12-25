@@ -21,9 +21,12 @@ public abstract class CraftingRecipeMixin {
         CraftingRecipe self = (CraftingRecipe) (Object) this;
         if (self.cachedItem != null)
             return;
-        ResourceLocation rl = ResourceLocation.parse(self.targetItem.id);
-        if (rl.getNamespace().equals(TRS_BLUEPRINTS)) {
-            String component = rl.getPath();
+        // Split manually instead of ResourceLocation.parse: RL rejects uppercase
+        // paths, but IE blueprint categories can be camelCase (e.g. "specialBullet").
+        String id = self.targetItem.id;
+        int sep = id.indexOf(':');
+        if (sep >= 0 && id.substring(0, sep).equals(TRS_BLUEPRINTS)) {
+            String component = id.substring(sep + 1);
             ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(BLUEPRINT_ITEM), self.targetItem.amount);
             stack.set(IEApiDataComponents.BLUEPRINT_TYPE, component);
             self.cachedItem = stack;
