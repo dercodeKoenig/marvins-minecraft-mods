@@ -1,0 +1,8 @@
+{
+  "id": "mass_production",
+  "name": "Mass Production",
+  "dependencies": [
+    "engineering"
+  ],
+  "requirements": []
+}

@@ -1,0 +1,6 @@
+{
+  "target": "trs_blueprints:molds",
+  "dependency": "mass_production",
+  "requirements": [],
+  "group_id": 3
+}
