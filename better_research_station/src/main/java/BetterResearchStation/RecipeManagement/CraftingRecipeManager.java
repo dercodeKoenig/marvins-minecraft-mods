@@ -84,18 +84,19 @@ public class CraftingRecipeManager extends SimpleJsonResourceReloadListener impl
     }
 
     public void readClient(String data) {
-        TypeToken<List<CraftingRecipe>> t = new TypeToken<>() {
-        };
-        Map<String, CraftingRecipe> new_recipes = new HashMap<>();
-        for (CraftingRecipe r : new Gson().fromJson(data, t)) {
-            new_recipes.put(r.id, r);
+        if (data.equals("reset")) {
+            crafting_recipes.clear();
+            return;
         }
-        crafting_recipes = new_recipes;
-        System.out.println("client synced " + crafting_recipes.size() + " crafting recipes");
+        CraftingRecipe r = new Gson().fromJson(data, CraftingRecipe.class);
+        crafting_recipes.put(r.id, r);
+        System.out.println("client synced crafting recipe:" + r.id + "  (" + crafting_recipes.size() + ") total recipes");
     }
 
     public void syncRecipesToPlayer(ServerPlayer p) {
-        String data = new Gson().toJson(crafting_recipes.values());
-        PacketDistributor.sendToPlayer(p, new SimpleNetworkPacket(PACKET_ID, data));
+        PacketDistributor.sendToPlayer(p, new SimpleNetworkPacket(PACKET_ID, "reset"));
+        for (CraftingRecipe r : new ArrayList<>(crafting_recipes.values())) {
+            PacketDistributor.sendToPlayer(p, new SimpleNetworkPacket(PACKET_ID, new Gson().toJson(r)));
+        }
     }
 }

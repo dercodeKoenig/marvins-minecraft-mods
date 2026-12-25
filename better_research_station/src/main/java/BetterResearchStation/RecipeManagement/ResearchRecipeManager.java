@@ -77,17 +77,19 @@ public class ResearchRecipeManager extends SimpleJsonResourceReloadListener impl
     }
 
     public void readClient(String data) {
-        TypeToken<List<ResearchRecipe>> t = new TypeToken<>() {};
-        Map<String, ResearchRecipe> new_recipes = new HashMap<>();
-        for (ResearchRecipe r : new Gson().fromJson(data, t)) {
-            new_recipes.put(r.id, r);
+        if (data.equals("reset")) {
+            research_recipes.clear();
+            return;
         }
-        research_recipes = new_recipes;
-        System.out.println("client synced " + research_recipes.size() + " research recipes");
+        ResearchRecipe r = new Gson().fromJson(data, ResearchRecipe.class);
+        research_recipes.put(r.id, r);
+        System.out.println("client synced research recipe:" + r.id + "  (" + research_recipes.size() + ") total recipes");
     }
 
     public void syncRecipesToPlayer(ServerPlayer p) {
-        String data = new Gson().toJson(research_recipes.values());
-        PacketDistributor.sendToPlayer(p, new SimpleNetworkPacket(PACKET_ID, data));
+        PacketDistributor.sendToPlayer(p, new SimpleNetworkPacket(PACKET_ID, "reset"));
+        for (ResearchRecipe r : new ArrayList<>(research_recipes.values())) {
+            PacketDistributor.sendToPlayer(p, new SimpleNetworkPacket(PACKET_ID, new Gson().toJson(r)));
+        }
     }
 }
