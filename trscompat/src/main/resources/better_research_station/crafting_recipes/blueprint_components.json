@@ -1,5 +1,5 @@
 {
-  "target": "immersiveengineering:blueprint",
+  "target": "trs_blueprints:components",
   "dependency": "engineering",
   "requirements": [
     "c:ingots/copper:1",
@@ -8,5 +8,5 @@
     "c:dyes/blue:3",
     "c:paper:3"
   ],
-  "group_id": 0
+  "group_id": 3
 }
