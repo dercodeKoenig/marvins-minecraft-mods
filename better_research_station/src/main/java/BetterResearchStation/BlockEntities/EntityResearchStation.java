@@ -216,7 +216,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                     detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerResearchView, x, y, ARLib.utils.ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, level.registryAccess())));
                     n++;
                 }
-                ty += (n / itemsInRow + 1) * 18;
+                ty += (n / itemsInRow + 1) * 22;
 
                 // only shown when the recipe gates on a researcher being present
                 if (selected.requiresResearcher) {
