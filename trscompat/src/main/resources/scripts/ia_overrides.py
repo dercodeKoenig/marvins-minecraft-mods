@@ -15,7 +15,7 @@ Also:
 from gen_recipes import addshaped, disable_recipe
 
 # Vehicles: vanilla recipes disabled, obtainable via the research station only.
-VEHICLES = [
+delete = [
     # Immersive Aircraft
     "immersive_aircraft:gyrodyne",
     "immersive_aircraft:biplane",
@@ -28,12 +28,10 @@ VEHICLES = [
     "immersiveengineering:crafting/glider",
 ]
 
-for entry in VEHICLES:
+for entry in delete:
     disable_recipe(entry)
-    print(f"disabled {entry}")
 
 # IA boiler: copper plates instead of copper ingots.
 addshaped("boiler", ["CCC", "C C", "CFC"],
           {"C": "#c:plates/copper", "F": "minecraft:furnace"},
           "immersive_aircraft:boiler", namespace="immersive_aircraft")
-print("overrode immersive_aircraft:boiler (copper plates)")
