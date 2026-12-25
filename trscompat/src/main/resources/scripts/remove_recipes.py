@@ -96,9 +96,14 @@ RECIPES = [
     "immersiveengineering:crafting/conveyor_basic",
     "immersiveengineering:crafting/fluid_pipe",
     "immersiveengineering:crafting/blueprint_components",
+    "immersiveengineering:crafting/blueprint_bullets",
     "immersiveengineering:crafting/item_batcher",
     "immersiveengineering:crafting/sorter",
     "immersiveengineering:crafting/fluid_sorter",
+    "immersiveengineering:crafting/drill",
+
+    # IE molds blueprint gated behind the mass_production research (BRS crafting recipe)
+    "immersiveengineering:crafting/blueprint_molds",
 
     # IE weapons gated behind the armaments research (BRS crafting recipes)
     "immersiveengineering:crafting/revolver",
