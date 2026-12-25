@@ -2,5 +2,10 @@
   "id": "geology",
   "name": "Geology",
   "dependencies": ["engineering", "mining"],
-  "requirements": []
+  "requirements": [
+    "minecraft:spyglass:1",
+    "minecraft:deepslate:8",
+    "c:raw_materials/copper:6",
+    "minecraft:calcite:4"
+  ]
 }
