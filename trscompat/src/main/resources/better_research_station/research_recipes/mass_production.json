@@ -4,5 +4,11 @@
   "dependencies": [
     "engineering"
   ],
-  "requirements": []
+  "requirements": [
+    "c:ingots/iron:32",
+    "c:plates/iron:32",
+    "c:rods/iron:32",
+    "railcraft:iron_gear:16",
+    "immersiveengineering:component_steel:16"
+  ]
 }
