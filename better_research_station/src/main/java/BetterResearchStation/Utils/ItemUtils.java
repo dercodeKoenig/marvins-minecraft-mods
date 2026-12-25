@@ -1,6 +1,7 @@
 package BetterResearchStation.Utils;
 
 import ARLib.utils.RecipePart;
+import AgeOfSteam.Items.ItemHammer;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -14,7 +15,6 @@ import java.util.Map;
 
 import static ARLib.utils.ItemUtils.getItemStackFromid;
 import static ARLib.utils.ItemUtils.getItemsFromTag;
-import static BetterResearchStation.Registry.AOS_WOODEN_HAMMER;
 import static BetterResearchStation.Registry.IE_HAMMER;
 import static BetterResearchStation.Registry.IRON_QUILL;
 
@@ -30,7 +30,7 @@ public class ItemUtils {
     }
 
     public static boolean isHammer(ItemStack stack) {
-        return isItem(stack, AOS_WOODEN_HAMMER) || isItem(stack, IE_HAMMER);
+        return stack.getItem() instanceof ItemHammer || isItem(stack, IE_HAMMER);
     }
 
     public static boolean isQuill(ItemStack stack) {

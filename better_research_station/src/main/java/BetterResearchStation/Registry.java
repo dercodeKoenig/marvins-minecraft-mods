@@ -45,7 +45,6 @@ public class Registry {
 
     public static final Supplier<Item> ITEM_IRON_QUILL = ITEMS.register("iron_quill", () -> new Item(new Item.Properties()));
 
-    public static final ResourceLocation AOS_WOODEN_HAMMER = ResourceLocation.parse("age_of_steam:wooden_hammer");
     public static final ResourceLocation IE_HAMMER = ResourceLocation.parse("immersiveengineering:hammer");
     public static final ResourceLocation IRON_QUILL = ResourceLocation.parse("better_research_station:iron_quill");
 
