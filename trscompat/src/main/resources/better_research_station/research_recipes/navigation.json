@@ -4,7 +4,7 @@
   "dependencies": ["leadership"],
   "requirements": [
     "minecraft:compass:1",
-    "minecraft:coal:5",
+    "minecraft:coals:5",
     "c:paper:12",
     "minecraft:map:1"
   ]
