@@ -9,5 +9,6 @@
     "immersiveengineering:turntable:1",
     "immersiveengineering:rs_engineering:1"
   ],
-  "group_id": 4
+  "group_id": 4,
+  "requires_researcher": true
 }
