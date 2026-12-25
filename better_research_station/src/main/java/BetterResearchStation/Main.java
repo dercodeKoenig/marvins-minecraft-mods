@@ -3,12 +3,14 @@ package BetterResearchStation;
 import ARLib.network.SimpleNetworkPacket;
 import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
 import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
+import BetterResearchStation.Render.NPCRenderer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLLoader;
 import BetterResearchStation.BlockEntities.EntityResearchStation;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -32,10 +34,10 @@ public class Main {
         NeoForge.EVENT_BUS.addListener(Main::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(Main::onAdvancementEarn);
         NeoForge.EVENT_BUS.addListener(Main::onPlayerLoggedIn);
-        SimpleNetworkPacket.registerReceiver(EntityResearchStation.ADVANCEMENT_SYNC_PACKET_ID, EntityResearchStation.ADVANCEMENT_RECEIVER);
+        NeoForge.EVENT_BUS.addListener(BrsCommands::onRegisterCommands);
 
         if (FMLLoader.getDist().isClient()) {
-            modEventBus.addListener(ClientSetup::registerEntityRenderers);
+            modEventBus.addListener(Main::registerEntityRenderers);
         }
         modEventBus.addListener(Main::addCreative);
         modEventBus.addListener(Main::entityAttributeCreation);
@@ -49,10 +51,15 @@ public class Main {
 
         SimpleNetworkPacket.registerReceiver(ResearchRecipeManager.PACKET_ID, ResearchRecipeManager.INSTANCE);
         SimpleNetworkPacket.registerReceiver(CraftingRecipeManager.PACKET_ID, CraftingRecipeManager.INSTANCE);
+        SimpleNetworkPacket.registerReceiver(EntityResearchStation.ADVANCEMENT_SYNC_PACKET_ID, EntityResearchStation.ADVANCEMENT_RECEIVER);
     }
 
     public static void entityAttributeCreation(EntityAttributeCreationEvent event) {
         event.put(ENTITY_RESEARCHER.get(), ResearcherNPC.createAttributes().build());
+    }
+
+    public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ENTITY_RESEARCHER.get(), NPCRenderer::new);
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {

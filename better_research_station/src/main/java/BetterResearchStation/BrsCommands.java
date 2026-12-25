@@ -1,4 +1,5 @@
-package trs_compat;
+package BetterResearchStation;
+
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.ChatFormatting;
@@ -15,14 +16,10 @@ import java.util.Locale;
  * research book. Kept in its own class so every reference to BRS internals lives here.
  */
 public final class BrsCommands {
-    private BrsCommands() {
-    }
 
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(
                 Commands.literal("brs")
-                        // Permission level 2 = OP-equivalent (opped players get op-permission-level,
-                        // default 4; plain players are 0 and get blocked).
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("research", StringArgumentType.word())
                                 .executes(ctx -> unlockResearch(ctx.getSource(), StringArgumentType.getString(ctx, "research")))));

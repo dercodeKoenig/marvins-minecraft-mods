@@ -29,8 +29,6 @@ public class Main {
 
         modEventBus.addListener(this::onAddPackFinders);
         modEventBus.addListener(this::onBuildCreativeTab);
-
-        NeoForge.EVENT_BUS.addListener(BrsCommands::onRegisterCommands);
     }
 
     private void onAddPackFinders(AddPackFindersEvent event) {
