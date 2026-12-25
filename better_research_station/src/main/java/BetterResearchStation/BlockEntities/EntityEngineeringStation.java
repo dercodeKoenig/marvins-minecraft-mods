@@ -61,6 +61,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     String selectedForCraftingId;
 
     private List<ItemStack> creativeTabItems = null;
+    private double guiScrollOffset = 0;
 
     public EntityEngineeringStation(BlockPos pos, BlockState state) {
         super(ENTITY_ENGINEERING_STATION.get(), pos, state);
@@ -121,7 +122,13 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         guiHandlerCraftingView.modules.clear();
         guiHandlerCraftingView.modules.add(new guiModuleImage(guiHandlerCraftingView, 0, 0, 380, 250, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/book_background.png"), 288, 180));
 
-        guiModuleScrollContainer itemSlotContainer = new guiModuleScrollContainer(new LinkedList<>(), 0x20000000, guiHandlerCraftingView, 23, 28, 145, 189);
+        guiModuleScrollContainer itemSlotContainer = new guiModuleScrollContainer(new LinkedList<>(), 0x20000000, guiHandlerCraftingView, 23, 28, 145, 189) {
+            @Override
+            public void client_onMouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+                super.client_onMouseScrolled(mouseX, mouseY, scrollX, scrollY);
+                guiScrollOffset = this.scrollOffset;
+            }
+        };
         guiHandlerCraftingView.modules.add(itemSlotContainer);
 
         int id = 0;
@@ -250,6 +257,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                 detailsContainer.modules.add(pendingOrdersText);
             }
         }
+        itemSlotContainer.updateScrollOffset(guiScrollOffset);
 
         if (guiHandlerCraftingView.screen instanceof ModularScreen m) m.calculateGuiOffsetAndNotifyModules();
     }
@@ -351,13 +359,13 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         List<ItemStack> stacks = new LinkedList<>();
         for (CurrentRecipe r : currentCraftingQueue) {
             ItemStack target = CraftingRecipeManager.get(r.id).getItem();
-            for(ItemStack existing : stacks){
-                if(ItemStack.isSameItemSameComponents(existing, target)){
+            for (ItemStack existing : stacks) {
+                if (ItemStack.isSameItemSameComponents(existing, target)) {
                     existing.grow(target.getCount());
                     target = ItemStack.EMPTY;
                 }
             }
-            if(!target.isEmpty()) {
+            if (!target.isEmpty()) {
                 stacks.add(target);
             }
         }
