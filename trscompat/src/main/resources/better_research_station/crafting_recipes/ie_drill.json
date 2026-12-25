@@ -1,0 +1,10 @@
+{
+  "target": "immersiveengineering:drill",
+  "dependency": "engineering",
+  "requirements": [
+    "immersiveengineering:component_iron:1",
+    "immersiveengineering:wooden_grip:2",
+    "immersiveengineering:heavy_engineering:1"
+  ],
+  "group_id": 3
+}
