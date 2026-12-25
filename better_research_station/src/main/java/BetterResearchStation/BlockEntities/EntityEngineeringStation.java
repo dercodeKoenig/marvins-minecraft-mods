@@ -39,7 +39,7 @@ import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.*;
 import static BetterResearchStation.Registry.*;
 
 public class EntityEngineeringStation extends EntityStationBase implements INetworkTagReceiver {
-    public static int HAMMER_TICK_SPEED = 10;
+    public static int HAMMER_TICK_SPEED = 5;
 
     public List<CurrentRecipe> currentCraftingQueue;
     public ItemStackHandler requirementsInventory;
