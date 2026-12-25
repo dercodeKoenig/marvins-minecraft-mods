@@ -100,7 +100,9 @@ RECIPES = [
     "immersiveengineering:crafting/item_batcher",
     "immersiveengineering:crafting/sorter",
     "immersiveengineering:crafting/fluid_sorter",
-    "immersiveengineering:crafting/drill",
+    "immersiveengineering:crafting/rs_engineering",
+    "immersiveengineering:crafting/light_engineering",
+    "immersiveengineering:crafting/heavy_engineering",
 
     # IE molds blueprint gated behind the mass_production research (BRS crafting recipe)
     "immersiveengineering:crafting/blueprint_molds",
