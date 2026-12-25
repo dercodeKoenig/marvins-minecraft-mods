@@ -8,6 +8,7 @@ import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
 import ARLib.network.SimpleNetworkPacket;
 import ARLib.utils.RecipePart;
+import BetterResearchStation.JEI.JeiHooks;
 import BetterResearchStation.Main;
 import BetterResearchStation.RecipeManagement.*;
 import BetterResearchStation.Items.ItemResearchBook;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -232,7 +234,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                         AdvancementHolder holder = Minecraft.getInstance().getConnection().getAdvancements().get(ResourceLocation.parse(advId));
                         if (holder != null)
                             label = holder.value().display().map(d -> d.getTitle().getString()).orElse(advId);
-                        detailsContainer.modules.add(new guiModuleText(id++, "Adv: " + label, guiHandlerResearchView, baseX, ty, 0xFF000000, false));
+                        detailsContainer.modules.add(new guiModuleText(id++, "Adv: " + label, guiHandlerResearchView, baseX, ty + 3, 0xFF000000, false));
                         ty += 10;
                     }
                 }
@@ -344,7 +346,15 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         for (int y = 0; y < 4; y++) {
             for (int x = 0; x < 4; x++) {
                 int targetSlot = x + y * 4;
-                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(200 + targetSlot, requirementsInventory, targetSlot, -1, -1, guiHandler, 110 + 20 * x, 35 + 20 * y);
+                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(200 + targetSlot, requirementsInventory, targetSlot, -1, -1, guiHandler, 110 + 20 * x, 35 + 20 * y){
+                    @Override
+                    public void client_onMouseClick(double mx, double my, int button) {
+                        ItemStack current = client_getItemStackToRender();
+                        if (this.isEnabled && !current.isEmpty() && this.isMouseOver(mx, my, this.onGuiX, this.onGuiY, this.w, this.h) && ModList.get().isLoaded("jei")) {
+                            JeiHooks.openHowToObtain(current);
+                        }
+                    }
+                };
                 guiHandler.modules.add(slot);
                 requirementsInventorySlots.add(slot);
             }

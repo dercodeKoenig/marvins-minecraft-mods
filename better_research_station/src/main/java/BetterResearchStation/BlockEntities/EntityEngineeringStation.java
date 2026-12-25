@@ -7,6 +7,7 @@ import ARLib.gui.modules.*;
 import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
 import ARLib.utils.RecipePart;
+import BetterResearchStation.JEI.JeiHooks;
 import BetterResearchStation.Main;
 import BetterResearchStation.RecipeManagement.*;
 import BetterResearchStation.Items.ItemResearchBook;
@@ -28,6 +29,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -327,7 +329,15 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         for (int y = 0; y < 2; y++) {
             for (int x = 0; x < 4; x++) {
                 int targetSlot = x + y * 4;
-                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(300 + targetSlot, requirementsInventory, targetSlot, -1, -1, guiHandler, 110 + 20 * x, 35 + 20 * y);
+                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(300 + targetSlot, requirementsInventory, targetSlot, -1, -1, guiHandler, 110 + 20 * x, 35 + 20 * y) {
+                    @Override
+                    public void client_onMouseClick(double mx, double my, int button) {
+                        ItemStack current = client_getItemStackToRender();
+                        if (this.isEnabled && !current.isEmpty() && this.isMouseOver(mx, my, this.onGuiX, this.onGuiY, this.w, this.h) && ModList.get().isLoaded("jei")) {
+                            JeiHooks.openHowToObtain(current);
+                        }
+                    }
+                };
                 guiHandler.modules.add(slot);
                 requirementsInventorySlots.add(slot);
             }
