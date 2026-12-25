@@ -97,6 +97,10 @@ RECIPES = [
     "immersiveengineering:crafting/fluid_pipe",
     "immersiveengineering:crafting/blueprint_components",
 
+    # IE iron/steel components: crafting-table recipes removed, workbench (blueprint) only
+    "immersiveengineering:crafting/component_iron",
+    "immersiveengineering:crafting/component_steel",
+
     # MineColonies / Structurize (unlocked by the leadership research)
     "minecolonies:blockhuttownhall",
     "minecolonies:blockpostbox",
