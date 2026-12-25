@@ -6,7 +6,8 @@
     "c:plates/iron:2",
     "c:rods/iron:2",
     "minecraft:furnace:1",
-    "railcraft:bushing_gear:3"
+    "railcraft:bushing_gear:3",
+    "c:gears/iron:1"
   ],
   "group_id": 0
 }
