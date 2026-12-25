@@ -37,9 +37,9 @@ public class CraftingRecipeManager extends SimpleJsonResourceReloadListener impl
         return INSTANCE.crafting_recipes.get(id);
     }
 
-    public static String getIdFor(Item item) {
+    public static String getIdFor(ItemStack stack) {
         for (CraftingRecipe i : INSTANCE.crafting_recipes.values()) {
-            if (i.getItem().getItem().equals(item)) {
+            if (ItemStack.isSameItemSameComponents(stack, i.getItem())) {
                 return i.id;
             }
         }
@@ -74,8 +74,8 @@ public class CraftingRecipeManager extends SimpleJsonResourceReloadListener impl
                 System.out.println("loading crafting recipe " + id);
                 CraftingRecipe r = parse(GsonHelper.convertToJsonObject(element, id.toString()));
                 r.id = id.toString();
-                if (getIdFor(r.getItem().getItem()) != null)
-                    throw new RuntimeException("target item for " + r.id + "is already defined in another recipe");
+                if (getIdFor(r.getItem()) != null)
+                    throw new RuntimeException("target item (" + r.getItem() + ") for " + r.id + "is already defined in another recipe");
                 crafting_recipes.put(r.id, r);
             } catch (Exception e) {
                 System.out.println(e.getMessage());

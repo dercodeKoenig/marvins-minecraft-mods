@@ -11,7 +11,7 @@ import java.util.List;
 
 public class CraftingRecipe {
     public String id;                                           // unique id
-    public RecipePart targetItem;                               // what to produce (must be unique too)
+    public RecipePart targetItem;                               // what to produce
     public String dependency = null;                            // research id dependency
     public List<RecipePart> requirements = new ArrayList<>();   // crafting requirements
     public float speedFactor = 1f;                              // how fast the researcher crafts (0 - 1), smaller values will make it read & craft more before completing
@@ -19,7 +19,7 @@ public class CraftingRecipe {
     public List<String> excludeFromCraftingAnimation = new ArrayList<>(); // items from requirements to exclude in npc crafting animation
     public int groupId = 0;                                     // for sorting / grouping in crafting view gui
 
-    private transient ItemStack cachedItem;
+    public transient ItemStack cachedItem; // i make it public for easier mixin handling...
 
     public ItemStack getItem() {
         // lazy fetch for item to simplify recipe sync when item is just a String

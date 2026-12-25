@@ -334,7 +334,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                     if (this.isEnabled && !current.isEmpty()) {
                         if (this.isMouseOver(mx, my, this.onGuiX, this.onGuiY, this.w, this.h)) {
                             CompoundTag info = new CompoundTag();
-                            info.putString("remove_queue", CraftingRecipeManager.getIdFor(current.getItem()));
+                            info.putString("remove_queue", CraftingRecipeManager.getIdFor(current));
                             this.guiHandler.sendToServer(info);
                         }
                     }
