@@ -2,5 +2,10 @@
   "id": "defense",
   "name": "Defense",
   "dependencies": ["armaments"],
-  "requirements": []
+  "requirements": [
+    "c:ingots/iron:16",
+    "minecraft:gunpowder:12",
+    "minecraft:shield:1",
+    "minecraft:iron_bars:8"
+  ]
 }
