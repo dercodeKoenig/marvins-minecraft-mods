@@ -1,0 +1,13 @@
+{
+  "target": "immersive_mechanical:turret_laser",
+  "dependency": "defense",
+  "requirements": [
+    "immersiveengineering:toolupgrade_railgun_scope:1",
+    "immersiveengineering:tesla_coil:1",
+    "immersiveengineering:component_electronic_adv:1",
+    "immersiveengineering:capacitor_hv:1",
+    "immersiveengineering:turntable:1",
+    "immersiveengineering:rs_engineering:1"
+  ],
+  "group_id": 4
+}

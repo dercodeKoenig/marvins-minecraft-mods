@@ -1,0 +1,12 @@
+{
+  "target": "immersivepetroleum:seismic_survey",
+  "dependency": "geology",
+  "requirements": [
+    "immersiveengineering:steel_scaffolding_standard:4",
+    "immersiveengineering:gunpart_barrel:2",
+    "immersiveengineering:gunpart_hammer:1",
+    "immersiveengineering:component_iron:2",
+    "immersiveengineering:light_engineering:1"
+  ],
+  "group_id": 3
+}

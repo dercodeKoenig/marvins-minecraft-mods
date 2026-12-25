@@ -1,0 +1,12 @@
+{
+  "target": "immersiveengineering:railgun",
+  "dependency": "armaments",
+  "requirements": [
+    "immersiveengineering:capacitor_hv:1",
+    "immersiveengineering:wooden_grip:1",
+    "c:ingots/steel:2",
+    "immersiveengineering:coil_mv:2",
+    "immersiveengineering:component_electronic_adv:1"
+  ],
+  "group_id": 4
+}

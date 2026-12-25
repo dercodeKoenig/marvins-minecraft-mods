@@ -1,0 +1,13 @@
+{
+  "target": "immersiveengineering:turret_gun",
+  "dependency": "defense",
+  "requirements": [
+    "immersiveengineering:toolupgrade_railgun_scope:1",
+    "immersiveengineering:revolver:1",
+    "immersiveengineering:component_electronic_adv:1",
+    "immersiveengineering:toolupgrade_revolver_magazine:1",
+    "immersiveengineering:turntable:1",
+    "immersiveengineering:rs_engineering:1"
+  ],
+  "group_id": 4
+}

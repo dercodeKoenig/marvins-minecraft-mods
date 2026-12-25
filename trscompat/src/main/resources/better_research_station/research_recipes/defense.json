@@ -1,0 +1,6 @@
+{
+  "id": "defense",
+  "name": "Defense",
+  "dependencies": ["armaments"],
+  "requirements": []
+}

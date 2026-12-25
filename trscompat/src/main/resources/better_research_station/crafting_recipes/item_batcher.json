@@ -1,0 +1,10 @@
+{
+  "target": "immersiveengineering:item_batcher",
+  "dependency": "engineering",
+  "requirements": [
+    "immersiveengineering:component_iron:1",
+    "immersiveengineering:basic_engineering:1",
+    "immersiveengineering:component_electronic:1"
+  ],
+  "group_id": 3
+}

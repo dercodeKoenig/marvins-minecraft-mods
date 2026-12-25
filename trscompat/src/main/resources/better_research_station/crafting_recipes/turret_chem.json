@@ -1,0 +1,13 @@
+{
+  "target": "immersiveengineering:turret_chem",
+  "dependency": "defense",
+  "requirements": [
+    "immersiveengineering:toolupgrade_railgun_scope:1",
+    "immersiveengineering:chemthrower:1",
+    "immersiveengineering:component_electronic_adv:1",
+    "immersiveengineering:metal_barrel:1",
+    "immersiveengineering:turntable:1",
+    "immersiveengineering:rs_engineering:1"
+  ],
+  "group_id": 4
+}

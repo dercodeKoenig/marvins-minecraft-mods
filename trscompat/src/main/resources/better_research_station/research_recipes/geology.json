@@ -1,0 +1,6 @@
+{
+  "id": "geology",
+  "name": "Geology",
+  "dependencies": ["engineering", "mining"],
+  "requirements": []
+}

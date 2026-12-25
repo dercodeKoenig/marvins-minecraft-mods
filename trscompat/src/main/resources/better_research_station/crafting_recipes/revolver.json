@@ -1,0 +1,12 @@
+{
+  "target": "immersiveengineering:revolver",
+  "dependency": "armaments",
+  "requirements": [
+    "immersiveengineering:gunpart_hammer:1",
+    "immersiveengineering:wooden_grip:1",
+    "immersiveengineering:gunpart_drum:1",
+    "immersiveengineering:component_steel:1",
+    "immersiveengineering:gunpart_barrel:1"
+  ],
+  "group_id": 4
+}
