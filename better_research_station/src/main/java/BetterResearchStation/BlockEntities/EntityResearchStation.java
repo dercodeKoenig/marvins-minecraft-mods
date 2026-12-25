@@ -49,7 +49,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
 
     public static final String ADVANCEMENT_SYNC_PACKET_ID = Main.MODID + "_AdvancementStatus";
     public static final Set<String> EARNED_ADVANCEMENTS = new HashSet<>();
-    public static int QUILL_TICK_SPEED = 10;
+    public static int QUILL_TICK_SPEED = 5;
     public static SimpleNetworkPacket.SimpleNetworkDataReceiver ADVANCEMENT_RECEIVER = new SimpleNetworkPacket.SimpleNetworkDataReceiver() {
         @Override
         public void readClient(String data) {
