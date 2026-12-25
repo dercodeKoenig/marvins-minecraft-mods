@@ -2,5 +2,10 @@
   "id": "armaments",
   "name": "Armaments",
   "dependencies": ["engineering"],
-  "requirements": []
+  "requirements": [
+    "minecraft:gunpowder:16",
+    "minecraft:flint:8",
+    "c:ingots/steel:8",
+    "minecraft:tripwire_hook:4"
+  ]
 }
