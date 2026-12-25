@@ -39,7 +39,6 @@ import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.*;
 import static BetterResearchStation.Registry.*;
 
 public class EntityEngineeringStation extends EntityStationBase implements INetworkTagReceiver {
-    public static int HAMMER_TICK_SPEED = 5;
 
     public List<CurrentRecipe> currentCraftingQueue;
     public ItemStackHandler requirementsInventory;
@@ -48,7 +47,6 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
     public EmptyGuiHandler guiHandlerCraftingView;
     public GuiHandlerBlockEntity guiHandler;
-    public long lastHammerTick = 0;
     guiModuleText infoText;
     guiModuleItemHandlerSlot researchBookSlot;
     guiModuleText craftQueueText;
@@ -503,9 +501,6 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
     public boolean hammer(Player player) {
         if (level.isClientSide) return false;
-        long now = level.getGameTime();
-        if (now - lastHammerTick < HAMMER_TICK_SPEED) return false;
-        lastHammerTick = now;
         if (currentCraftingQueue.isEmpty()) return false;
         CurrentRecipe c = currentCraftingQueue.getFirst();
         CraftingRecipe recipe = CraftingRecipeManager.get(c.id);

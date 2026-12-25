@@ -40,8 +40,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.*;
 
-///  TODO: persistent scroll container offset + search
-
 import static ARLib.gui.modules.guiModuleButton.BuiltinButtons.*;
 import static BetterResearchStation.Registry.*;
 
@@ -49,7 +47,6 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
 
     public static final String ADVANCEMENT_SYNC_PACKET_ID = Main.MODID + "_AdvancementStatus";
     public static final Set<String> EARNED_ADVANCEMENTS = new HashSet<>();
-    public static int QUILL_TICK_SPEED = 5;
     public static SimpleNetworkPacket.SimpleNetworkDataReceiver ADVANCEMENT_RECEIVER = new SimpleNetworkPacket.SimpleNetworkDataReceiver() {
         @Override
         public void readClient(String data) {
@@ -60,7 +57,6 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
     };
 
     public CurrentRecipe currentResearch;
-    public long lastQuillTick = 0;
     public ItemStackHandler requirementsInventory;
     public ItemStackHandler inventory;
     public ItemStackHandler secondaryBookInventory = new ItemStackHandler(1) {
@@ -346,7 +342,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         for (int y = 0; y < 4; y++) {
             for (int x = 0; x < 4; x++) {
                 int targetSlot = x + y * 4;
-                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(200 + targetSlot, requirementsInventory, targetSlot, -1, -1, guiHandler, 110 + 20 * x, 35 + 20 * y){
+                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(200 + targetSlot, requirementsInventory, targetSlot, -1, -1, guiHandler, 110 + 20 * x, 35 + 20 * y) {
                     @Override
                     public void client_onMouseClick(double mx, double my, int button) {
                         ItemStack current = client_getItemStackToRender();
@@ -401,9 +397,6 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
 
     public boolean quillAdvance(Player player) {
         if (level.isClientSide) return false;
-        long now = level.getGameTime();
-        if (now - lastQuillTick < QUILL_TICK_SPEED) return false;
-        lastQuillTick = now;
         if (currentResearch == null) return false;
         ResearchRecipe recipe = ResearchRecipeManager.get(currentResearch.id);
         if (recipe == null || recipe.requiresResearcher) return false;
