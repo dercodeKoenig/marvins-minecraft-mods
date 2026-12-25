@@ -1,0 +1,12 @@
+{
+  "target": "immersiveengineering:blueprint",
+  "dependency": "engineering",
+  "requirements": [
+    "c:ingots/copper:1",
+    "c:ingots/lead:1",
+    "c:ingots/iron:1",
+    "c:dyes/blue:3",
+    "c:paper:3"
+  ],
+  "group_id": 0
+}
