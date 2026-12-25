@@ -1,6 +1,10 @@
 {
   "target": "trs_blueprints:molds",
   "dependency": "mass_production",
-  "requirements": [],
+  "requirements": [
+    "c:plates/iron:1",
+    "c:dyes/blue:3",
+    "c:paper:3"
+  ],
   "group_id": 3
 }
