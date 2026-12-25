@@ -1,0 +1,12 @@
+{
+  "target": "aw_generators:stirling_generator",
+  "dependency": "mechanics",
+  "requirements": [
+    "age_of_steam:wooden_flywheel:1",
+    "c:plates/iron:2",
+    "c:rods/iron:2",
+    "minecraft:furnace:1",
+    "railcraft:bushing_gear:3"
+  ],
+  "group_id": 0
+}
