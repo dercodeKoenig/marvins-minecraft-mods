@@ -1,7 +1,10 @@
 {
   "id": "advanced_flight",
   "name": "Advanced Flight",
-  "dependencies": ["flight", "engineering"],
+  "dependencies": [
+    "flight",
+    "engineering"
+  ],
   "requirements": [
     "c:rods/steel:16",
     "immersiveengineering:component_iron:8",
@@ -9,5 +12,6 @@
     "c:dusts/redstone:12",
     "minecraft:glass:8",
     "minecraft:feather:16"
-  ]
+  ],
+  "requires_researcher": true
 }
