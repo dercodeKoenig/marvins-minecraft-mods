@@ -348,17 +348,20 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     }
 
     public List<ItemStack> getStackedCraftingOrders() {
-        HashMap<Item, Integer> stacks = new LinkedHashMap<>();
+        List<ItemStack> stacks = new LinkedList<>();
         for (CurrentRecipe r : currentCraftingQueue) {
-            Item target = CraftingRecipeManager.get(r.id).getItem().getItem();
-            stacks.putIfAbsent(target, 0);
-            stacks.put(target, stacks.get(target) + 1);
+            ItemStack target = CraftingRecipeManager.get(r.id).getItem();
+            for(ItemStack existing : stacks){
+                if(ItemStack.isSameItemSameComponents(existing, target)){
+                    existing.grow(target.getCount());
+                    target = ItemStack.EMPTY;
+                }
+            }
+            if(!target.isEmpty()) {
+                stacks.add(target);
+            }
         }
-        List<ItemStack> res = new ArrayList<>();
-        for (Map.Entry<Item, Integer> item : stacks.entrySet()) {
-            res.add(new ItemStack(item.getKey(), item.getValue()));
-        }
-        return res;
+        return stacks;
     }
 
     public List<ItemStack> getRequirementsItems() {

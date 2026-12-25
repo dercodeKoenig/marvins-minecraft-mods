@@ -78,7 +78,7 @@ configurations {
 }
 
 dependencies {
-    //implementation fileTree(dir: 'C:\\Users\\Dr-Hc\\curseforge\\minecraft\\Instances\\Marvins Better Minecraft\\mods', include: ['*.jar'])
+    //compileOnly fileTree(dir: 'C:\\Users\\Dr-Hc\\curseforge\\minecraft\\Instances\\Marvins Better Minecraft\\mods', include: ['*.jar'])
     compileOnly fileTree(dir: './run/mods', include: ['*.jar'])
 }
 
