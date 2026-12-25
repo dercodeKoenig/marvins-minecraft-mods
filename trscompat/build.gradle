@@ -39,7 +39,7 @@ neoForge {
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-            //gameDirectory = file('C:/Users/Dr-Hc/curseforge/minecraft/Instances/Marvins Better Minecraft')
+            gameDirectory = file('C:/Users/Dr-Hc/curseforge/minecraft/Instances/Marvins Better Minecraft')
         }
 
         server {
@@ -79,7 +79,7 @@ configurations {
 
 dependencies {
     //compileOnly fileTree(dir: 'C:\\Users\\Dr-Hc\\curseforge\\minecraft\\Instances\\Marvins Better Minecraft\\mods', include: ['*.jar'])
-    compileOnly fileTree(dir: './run/mods', include: ['*.jar'])
+    compileOnly fileTree(dir: './run/mods', include: ['*.jar']) // copy of the modpack mods
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
