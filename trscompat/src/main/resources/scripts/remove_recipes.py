@@ -96,6 +96,23 @@ RECIPES = [
     "immersiveengineering:crafting/conveyor_basic",
     "immersiveengineering:crafting/fluid_pipe",
     "immersiveengineering:crafting/blueprint_components",
+    "immersiveengineering:crafting/item_batcher",
+    "immersiveengineering:crafting/sorter",
+    "immersiveengineering:crafting/fluid_sorter",
+
+    # IE weapons gated behind the armaments research (BRS crafting recipes)
+    "immersiveengineering:crafting/revolver",
+    "immersiveengineering:crafting/chemthrower",
+    "immersiveengineering:crafting/railgun",
+
+    # IE turrets gated behind the defense research (BRS crafting recipes)
+    "immersiveengineering:crafting/turret_chem",
+    "immersiveengineering:crafting/turret_gun",
+    "immersive_mechanical:turret_laser",
+
+    # Geology-gated prospecting (BRS crafting recipes)
+    "immersiveengineering:crafting/sample_drill",
+    "immersivepetroleum:seismic_survey_tool",
 
     # IE iron/steel components: crafting-table recipes removed, workbench (blueprint) only
     "immersiveengineering:crafting/component_iron",
