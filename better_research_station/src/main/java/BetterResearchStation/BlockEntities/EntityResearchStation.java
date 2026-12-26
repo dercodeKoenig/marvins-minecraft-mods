@@ -158,8 +158,9 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         // add unavailable researches that are about to become available
         for (String researchId : ResearchRecipeManager.all()) {
             if (!ItemResearchBook.isResearchComplete(researchId, book)) {
+                ResearchRecipe r = ResearchRecipeManager.get(researchId);
+                if (r.hideUntilDependenciesFilled) continue; // only shown once all dependencies are researched (handled above)
                 if (!ItemResearchBook.hasDependenciesFilledForResearch(researchId, book) && ItemResearchBook.hasDependenciesFilledForViewing(researchId, book)) {
-                    ResearchRecipe r = ResearchRecipeManager.get(researchId);
                     guiModuleButton selectBtn = new guiModuleDefaultButton(id++, r.name, guiHandlerResearchView, 2, 5 + py * 20, 140, 14) {
                         public void onButtonClicked() {
                             makeResearchViewGui(book, researchId);

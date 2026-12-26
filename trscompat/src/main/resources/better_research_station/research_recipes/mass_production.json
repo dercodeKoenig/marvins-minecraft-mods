@@ -10,5 +10,6 @@
     "c:rods/iron:32",
     "railcraft:iron_gear:16",
     "immersiveengineering:component_steel:16"
-  ]
+  ],
+  "hide_until_dependencies_filled": true
 }

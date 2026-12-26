@@ -13,5 +13,6 @@
     "minecraft:glass:8",
     "minecraft:feather:16"
   ],
-  "requires_researcher": true
+  "requires_researcher": true,
+  "hide_until_dependencies_filled": true
 }

@@ -13,5 +13,6 @@ public class ResearchRecipe {
     public List<RecipePart> requirements = new ArrayList<>(); // item requirements
     public float speedFactor = 0.5f; // chance to choose action that advanced progress vs doing random shit in npc mode
     public boolean requiresResearcher = false; // if true, quilling wont work, a npc is required
+    public boolean hideUntilDependenciesFilled = false; // if true, this research is hidden from the research view until ALL dependencies are researched (no "about to become available" preview)
     public List<String> excludeFromCraftingAnimation = new ArrayList<>(); // maybe a recipe requires gold / food / payment that the researcher should not smash on the crafting table
 }

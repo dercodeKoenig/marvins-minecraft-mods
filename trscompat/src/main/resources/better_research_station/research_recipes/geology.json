@@ -12,5 +12,6 @@
     "minecraft:diorite:32",
     "minecraft:granite:32"
   ],
-  "requires_researcher": true
+  "requires_researcher": true,
+  "hide_until_dependencies_filled": true
 }

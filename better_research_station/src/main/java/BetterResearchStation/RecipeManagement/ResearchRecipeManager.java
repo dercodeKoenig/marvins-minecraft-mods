@@ -52,6 +52,7 @@ public class ResearchRecipeManager extends SimpleJsonResourceReloadListener impl
         }
         goal.speedFactor = GsonHelper.getAsFloat(json, "speed_factor", goal.speedFactor);
         goal.requiresResearcher = GsonHelper.getAsBoolean(json, "requires_researcher", goal.requiresResearcher);
+        goal.hideUntilDependenciesFilled = GsonHelper.getAsBoolean(json, "hide_until_dependencies_filled", goal.hideUntilDependenciesFilled);
         if (json.has("exclude_from_crafting_animation")) {
             for (JsonElement e : GsonHelper.getAsJsonArray(json, "exclude_from_crafting_animation")) {
                 goal.excludeFromCraftingAnimation.add(e.getAsString());
