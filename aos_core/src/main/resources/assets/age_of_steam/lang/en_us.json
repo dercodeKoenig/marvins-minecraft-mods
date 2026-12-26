@@ -30,6 +30,9 @@
   "block.age_of_steam.casing_slab": "Casing Slab",
 
   "item.age_of_steam.wooden_hammer": "Wooden Hammer",
+  "item.age_of_steam.stone_hammer": "Stone Hammer",
+  "item.age_of_steam.iron_hammer": "Iron Hammer",
+  "item.age_of_steam.diamond_hammer": "Diamond Hammer",
   "item.age_of_steam.wooden_gear": "Wooden Gear",
   "item.age_of_steam.iron_gear": "Iron Gear",
   "item.age_of_steam.steel_gear": "Steel Gear"

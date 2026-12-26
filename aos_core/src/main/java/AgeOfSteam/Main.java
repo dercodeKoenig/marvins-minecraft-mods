@@ -132,6 +132,9 @@ public class Main {
             e.accept(CASING.get());
             e.accept(CASING_SLAB.get());
             e.accept(ITEM_WOODEN_HAMMER.get());
+            e.accept(ITEM_STONE_HAMMER.get());
+            e.accept(ITEM_IRON_HAMMER.get());
+            e.accept(ITEM_DIAMOND_HAMMER.get());
             e.accept(ITEM_WOODEN_GEAR.get());
             e.accept(ITEM_IRON_GEAR.get());
             e.accept(ITEM_STEEL_GEAR.get());

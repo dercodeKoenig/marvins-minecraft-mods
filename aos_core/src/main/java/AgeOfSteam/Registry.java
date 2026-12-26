@@ -27,26 +27,36 @@ import AgeOfSteam.Blocks.Mechanics.HandGenerator.BlockHandGenerator;
 import AgeOfSteam.Blocks.Mechanics.HandGenerator.EntityHandGenerator;
 import AgeOfSteam.Blocks.SimpleBlocks.BlockCasingSlab;
 import AgeOfSteam.Items.ItemHammer;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.function.Supplier;
 
 public class Registry {
-    public static final net.neoforged.neoforge.registries.DeferredRegister<Block> BLOCKS = net.neoforged.neoforge.registries.DeferredRegister.create(BuiltInRegistries.BLOCK, Main.MODID);
-    public static final net.neoforged.neoforge.registries.DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = net.neoforged.neoforge.registries.DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, Main.MODID);
-    public static final net.neoforged.neoforge.registries.DeferredRegister<Item> ITEMS = net.neoforged.neoforge.registries.DeferredRegister.create(BuiltInRegistries.ITEM, Main.MODID);
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(BuiltInRegistries.BLOCK, Main.MODID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, Main.MODID);
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, Main.MODID);
 
-    public static final net.neoforged.neoforge.registries.DeferredRegister<CreativeModeTab> CREATIVE_TAB = net.neoforged.neoforge.registries.DeferredRegister.create(BuiltInRegistries.CREATIVE_MODE_TAB, Main.MODID);
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_TAB = DeferredRegister.create(BuiltInRegistries.CREATIVE_MODE_TAB, Main.MODID);
+    public static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT_MODIFIERS = DeferredRegister.create(NeoForgeRegistries.GLOBAL_LOOT_MODIFIER_SERIALIZERS, Main.MODID);
+    public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, Main.MODID);
 
     public static Supplier<Item> registerBlockItem(String name, Supplier<Block> b){
         return ITEMS.register(name,() -> new BlockItem(b.get(), new Item.Properties()));
@@ -106,33 +116,18 @@ public class Registry {
     public static final Supplier<Block> HAND_GENERATOR = BLOCKS.register("hand_generator", () -> new BlockHandGenerator());
     public static final Supplier<BlockEntityType<EntityHandGenerator>> ENTITY_HAND_GENERATOR = BLOCK_ENTITIES.register("hand_generator", () -> BlockEntityType.Builder.of(EntityHandGenerator::new, HAND_GENERATOR.get()).build(null));
 
-
-    public static final Supplier<Block> CASING = BLOCKS.register(
-            "casing",
-            () -> new BlockCasing()
-    );
-    public static final Supplier<Block> CASING_SLAB = BLOCKS.register(
-            "casing_slab",
-            () -> new BlockCasingSlab()
-    );
+    public static final Supplier<Block> CASING = BLOCKS.register("casing", () -> new BlockCasing());
+    public static final Supplier<Block> CASING_SLAB = BLOCKS.register("casing_slab", () -> new BlockCasingSlab());
 
 
-    public static final Supplier<Item> ITEM_WOODEN_HAMMER = ITEMS.register(
-            "wooden_hammer",
-            () ->new ItemHammer()
-    );
-    public static final Supplier<Item> ITEM_WOODEN_GEAR = ITEMS.register(
-            "wooden_gear",
-            () ->new Item(new Item.Properties())
-    );
-    public static final Supplier<Item> ITEM_IRON_GEAR = ITEMS.register(
-            "iron_gear",
-            () ->new Item(new Item.Properties())
-    );
-    public static final Supplier<Item> ITEM_STEEL_GEAR = ITEMS.register(
-            "steel_gear",
-            () ->new Item(new Item.Properties())
-    );
+    public static final Supplier<Item> ITEM_WOODEN_HAMMER = ITEMS.register("wooden_hammer", () ->new ItemHammer(Tiers.WOOD));
+    public static final Supplier<Item> ITEM_STONE_HAMMER = ITEMS.register("stone_hammer", () ->new ItemHammer(Tiers.STONE));
+    public static final Supplier<Item> ITEM_IRON_HAMMER = ITEMS.register("iron_hammer", () ->new ItemHammer(Tiers.IRON));
+    public static final Supplier<Item> ITEM_DIAMOND_HAMMER = ITEMS.register("diamond_hammer", () ->new ItemHammer(Tiers.DIAMOND));
+
+    public static final Supplier<Item> ITEM_WOODEN_GEAR = ITEMS.register("wooden_gear", () ->new Item(new Item.Properties()));
+    public static final Supplier<Item> ITEM_IRON_GEAR = ITEMS.register("iron_gear", () ->new Item(new Item.Properties()));
+    public static final Supplier<Item> ITEM_STEEL_GEAR = ITEMS.register("steel_gear", () ->new Item(new Item.Properties()));
 
 
     public static final Supplier<CreativeModeTab> AOS_CREATIVETAB = CREATIVE_TAB.register(
@@ -175,13 +170,12 @@ public class Registry {
         registerBlockItem("casing_slab", CASING_SLAB);
     }
 
-    public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
-            DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, Main.MODID);
-    public static final Supplier<SoundEvent> SOUND_MOTOR = SOUND_EVENTS.register(
-            "motor",
-            // Takes in the registry name
-            SoundEvent::createVariableRangeEvent
-    );
+
+    public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<ItemHammer.HammerCrushModifier>> HAMMER_CRUSH_LOOT_MODIFIER = LOOT_MODIFIERS.register("hammer_crush", () -> ItemHammer.HammerCrushModifier.CODEC);
+
+    public static final Supplier<SoundEvent> SOUND_MOTOR = SOUND_EVENTS.register("motor", SoundEvent::createVariableRangeEvent);
+
+    public static final TagKey<Block> TAG_HAMMER_CRUSH_TO_GRAVEL = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(Main.MODID, "hammer_crush_to_gravel"));
 
     public static void register(IEventBus modBus) {
         SOUND_EVENTS.register(modBus);
@@ -189,6 +183,7 @@ public class Registry {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
+        LOOT_MODIFIERS.register(modBus);
     }
 
 }
