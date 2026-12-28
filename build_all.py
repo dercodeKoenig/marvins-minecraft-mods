@@ -20,7 +20,7 @@ MOD_FOLDERS = [
     "better_pipes",
     "finite_water",
     "better_research_station",
-    "extra_mineral_deposits",
+    "extra_mineral_indicators",
 ]
 
 
