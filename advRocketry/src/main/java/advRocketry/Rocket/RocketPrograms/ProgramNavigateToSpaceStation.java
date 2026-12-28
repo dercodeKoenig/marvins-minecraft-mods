@@ -180,14 +180,13 @@ public class ProgramNavigateToSpaceStation implements RocketProgram {
         if (rocket.getDeltaMovement().length() < 0.01 && toTarget.length() < 50) {
             if (!rocket.level().isClientSide) {
                 rocket.setDeltaMovement(0, 0, 0);
-            }
-            rocket.endProgram();
+                rocket.endProgram();
 
-
-            // place the initial blocks from container if possible / required
-            SpaceStationDimension spaceStationDimension = (SpaceStationDimension) DimensionManager.INSTANCE_SERVER.get(targetDimensionId);
-            if (!spaceStationDimension.initialBlocksPlaced()) {
-                placeInitialBlocks(rocket);
+                // place the initial blocks from container if possible / required
+                SpaceStationDimension spaceStationDimension = (SpaceStationDimension) DimensionManager.INSTANCE_SERVER.get(targetDimensionId);
+                if (!spaceStationDimension.initialBlocksPlaced()) {
+                    placeInitialBlocks(rocket);
+                }
             }
         }
     }
