@@ -496,9 +496,14 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
     public List<ItemStack> getSurplusItems(CurrentCraftingRecipe r) {
         List<ItemStack> available = new LinkedList<>();
+        List<RecipePart> reqs = new LinkedList<>();
+
         for (int i = 0; i < inventory.getSlots(); i++)
             available.add(inventory.getStackInSlot(i).copy());
-        List<RecipePart> reqs = CraftingRecipeManager.get(r.id).requirements.stream().map((x) -> new RecipePart(x.id, x.amount)).toList();
+
+        for (RecipePart i : CraftingRecipeManager.get(r.id).requirements)
+            reqs.add(new RecipePart(i.id, i.amount));
+
         for (ItemStack j : available) {
             for (RecipePart i : reqs) {
                 if (ARLib.utils.ItemUtils.matches(i.id, j)) {
@@ -508,6 +513,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                 }
             }
         }
+
         available.removeIf((x) -> x.isEmpty());
         return available;
     }
@@ -515,13 +521,18 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
     public List<RecipePart> getMissingItems(String recipeId) {
         List<ItemStack> myInputItems = new LinkedList<>();
-        List<RecipePart> reqs = CraftingRecipeManager.get(recipeId).requirements.stream().map((x) -> new RecipePart(x.id, x.amount)).toList();
+        List<RecipePart> reqs = new LinkedList<>();
+
+        for (RecipePart i : CraftingRecipeManager.get(recipeId).requirements)
+            reqs.add(new RecipePart(i.id, i.amount));
+
         for (int o = 0; o < inventory.getSlots(); ++o) {
             ItemStack s = inventory.getStackInSlot(o);
             if (!s.isEmpty()) {
                 myInputItems.add(s.copy());
             }
         }
+
         for (RecipePart part : reqs) {
             for (ItemStack s : myInputItems) {
                 if (ARLib.utils.ItemUtils.matches(part.id, s)) {
@@ -531,6 +542,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                 }
             }
         }
+        
         reqs.removeIf((x) -> x.amount == 0);
         return reqs;
     }

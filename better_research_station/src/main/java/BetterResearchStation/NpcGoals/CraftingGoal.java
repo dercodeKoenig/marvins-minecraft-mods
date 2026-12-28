@@ -124,7 +124,7 @@ public class CraftingGoal extends Goal {
         EntityEngineeringStation station = getStation();
         List<RecipePart> missing = station.getMissingItems(c.id);
         List<ItemStack> surplus = getStation().getSurplusItems(c);
-        BlockPos stationStandingPos = station.getBlockPos().relative(station.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING));
+        BlockPos stationStandingPos = station.getBlockPos().relative(station.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING), 1);
         npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory);
         npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
 
@@ -133,7 +133,7 @@ public class CraftingGoal extends Goal {
             if (missing.stream().anyMatch((x) -> ItemUtils.matches(x.id, npc.inventory))) {
                 if (tryInsertStack(station.getBlockPos(), true, npc.inventory).getCount() != npc.inventory.getCount()) {
                     // deposit to station
-                    if (npc.moveTo(stationStandingPos, 2, 0.9f)) {
+                    if (npc.moveTo(stationStandingPos, 1, 0.9f)) {
                         npc.getLookControl().setLookAt(station.getBlockPos().getCenter());
                         npc.lookAt(EntityAnchorArgument.Anchor.FEET, station.getBlockPos().getCenter());
                         if (busyTicks == 0) {
@@ -178,7 +178,7 @@ public class CraftingGoal extends Goal {
         if (!surplus.isEmpty()) {
             // move surplus items out of the station
             // npc inventory is empty
-            if (npc.moveTo(stationStandingPos, 2, 0.9f)) {
+            if (npc.moveTo(stationStandingPos, 1, 0.9f)) {
                 npc.getLookControl().setLookAt(station.getBlockPos().getCenter());
                 npc.lookAt(EntityAnchorArgument.Anchor.FEET, station.getBlockPos().getCenter());
                 if (busyTicks == 0) {
@@ -239,11 +239,11 @@ public class CraftingGoal extends Goal {
 
     void useCraftingStation(CurrentCraftingRecipe c) {
         EntityEngineeringStation station = getStation();
-        BlockPos p = station.getBlockPos().relative(station.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING));
+        BlockPos p = station.getBlockPos().relative(station.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING), 1);
 
-        if (npc.moveTo(p.below(), 2, 0.9f)) {
-            npc.getLookControl().setLookAt(p.getCenter().add(0, 0.5, 0));
-            npc.lookAt(EntityAnchorArgument.Anchor.FEET, p.getCenter());
+        if (npc.moveTo(p.below(), 1, 0.9f)) {
+            npc.getLookControl().setLookAt(station.getBlockPos().getCenter().add(0, 0.5, 0));
+            npc.lookAt(EntityAnchorArgument.Anchor.FEET, station.getBlockPos().getCenter());
             if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
                 setAction(ResearcherNPC.Action.READ_BOOK);
             }
@@ -255,7 +255,7 @@ public class CraftingGoal extends Goal {
                 }
             }
             if (busyTicks == 0) {
-                NpcUtils.useCraftingTableAnimationTick(npc, List.of(), p);
+                NpcUtils.useCraftingTableAnimationTick(npc, List.of(), station.getBlockPos());
                 busyTicks = npc.level().random.nextIntBetweenInclusive(5, 15);
             }
         } else {
