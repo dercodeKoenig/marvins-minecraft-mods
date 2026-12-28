@@ -189,8 +189,10 @@ RECIPES = [
     "immersive_mechanical:plate_chrome",
     "immersive_mechanical:plate_nichrome",
 
-    # ChickenChunks (BRS-gated via mathematics)
+    # ChickenChunks / worldspike (BRS-gated via mathematics)
     "chickenchunks:chunk_loader",
+    "railcraft:world_spike",
+    "railcraft:personal_world_spike",
 ]
 
 for entry in RECIPES:
