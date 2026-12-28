@@ -78,8 +78,8 @@ configurations {
 }
 
 dependencies {
-    //compileOnly fileTree(dir: 'C:\\Users\\Dr-Hc\\curseforge\\minecraft\\Instances\\Marvins Better Minecraft\\mods', include: ['*.jar'])
-    compileOnly fileTree(dir: './run/mods', include: ['*.jar']) // copy of the modpack mods
+    compileOnly fileTree(dir: 'C:\\Users\\Dr-Hc\\curseforge\\minecraft\\Instances\\Marvins Better Minecraft\\mods', include: ['*.jar'])
+    //compileOnly fileTree(dir: './run/mods', include: ['*.jar']) // copy of the modpack mods
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
