@@ -5,10 +5,10 @@ import ARLib.utils.ItemUtils;
 import ARLib.utils.RecipePart;
 import BetterResearchStation.*;
 import BetterResearchStation.BlockEntities.EntityEngineeringStation;
-import BetterResearchStation.BlockEntities.EntityResearchStation;
 import BetterResearchStation.BlockEntities.EntityStationBase;
 import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
-import BetterResearchStation.RecipeManagement.CurrentRecipe;
+import BetterResearchStation.RecipeManagement.CurrentCraftingRecipe;
+import BetterResearchStation.RecipeManagement.CurrentResearchRecipe;
 import BetterResearchStation.Utils.NpcUtils;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -17,10 +17,13 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedList;
 import java.util.List;
 
 public class CraftingGoal extends Goal {
@@ -36,8 +39,8 @@ public class CraftingGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
-    public EntityEngineeringStation getStation(){
-        if(npc.getStation() instanceof EntityEngineeringStation station)
+    public EntityEngineeringStation getStation() {
+        if (npc.getStation() instanceof EntityEngineeringStation station)
             return station;
         return null;
     }
@@ -48,20 +51,11 @@ public class CraftingGoal extends Goal {
         npc.getStation().setChanged();
     }
 
-    public CurrentRecipe getCurrentRecipe() {
+    public CurrentCraftingRecipe getCurrentRecipe() {
         if (getStation() == null) return null;
-        List<CurrentRecipe> craftingRecipes = getStation().currentCraftingQueue;
+        List<CurrentCraftingRecipe> craftingRecipes = getStation().currentCraftingQueue;
         if (craftingRecipes.isEmpty()) return null;
         return craftingRecipes.getFirst();
-    }
-
-    public void setFinishedCurrentRecipe() {
-        // remove recipe from stations crafting queue
-        if (getStation() == null) return;
-        List<CurrentRecipe> craftingRecipes = getStation().currentCraftingQueue;
-        if (craftingRecipes.isEmpty()) return;
-        craftingRecipes.removeFirst();
-        lastAbortTime = npc.level().getGameTime() - abortTimeout + 20 * 2; // make it pause for a short time before starting next recipe
     }
 
     public void abort() {
@@ -69,6 +63,7 @@ public class CraftingGoal extends Goal {
     }
 
     public boolean canUse() {
+        if (!npc.inventory.isEmpty()) return true; // in any case, unload the carried item
         return getCurrentRecipe() != null && npc.level().getGameTime() > lastAbortTime + abortTimeout;
     }
 
@@ -91,31 +86,29 @@ public class CraftingGoal extends Goal {
         if (busyTicks > 0) busyTicks--;
         actionTickTime++;
 
-        CurrentRecipe c = getCurrentRecipe();
+        CurrentCraftingRecipe c = getCurrentRecipe();
         if (c == null) return;
+
+        if (!getStation().getSurplusItems(c).isEmpty() || !getStation().hasAllRequirements(c.id) || !npc.inventory.isEmpty()) {
+            c.currentAction = ResearcherNPC.Action.COLLECT_MATERIALS;
+        }
 
         if (c.currentAction == ResearcherNPC.Action.COLLECT_MATERIALS)
             collectMaterials(c);
         else if (c.currentAction == ResearcherNPC.Action.USE_CRAFTING_TABLE)
-            useCraftingTable(c);
-        else if (c.currentAction == ResearcherNPC.Action.FINALIZE)
-            finalize(c);
+            useCraftingStation(c);
         else if (c.currentAction == ResearcherNPC.Action.READ_BOOK)
             readBook(c);
         else
             setAction(ResearcherNPC.Action.READ_BOOK);
     }
 
-    void readBook(CurrentRecipe c) {
+    void readBook(CurrentCraftingRecipe c) {
         if (npc.moveTo(npc.getStation().getBlockPos(), 5, 0.9f)) {
             if (busyTicks == 0) {
                 npc.sharedReadBookGoal.tick();
                 if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
-                    if (!getCurrentRecipe().inputChain.isEmpty()) {
-                        setAction(ResearcherNPC.Action.COLLECT_MATERIALS);
-                    } else {
-                        setAction(ResearcherNPC.Action.USE_CRAFTING_TABLE);
-                    }
+                    setAction(ResearcherNPC.Action.USE_CRAFTING_TABLE);
                     npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                     npc.getEntityData().set(ResearcherNPC.SITTING, false);
                     npc.getEntityData().set(ResearcherNPC.READING_BOOK, false);
@@ -127,144 +120,170 @@ public class CraftingGoal extends Goal {
         }
     }
 
-    void collectMaterials(CurrentRecipe c) {
-        if (c.inputChain.isEmpty()) {
-            setAction(ResearcherNPC.Action.USE_CRAFTING_TABLE);
+    void collectMaterials(CurrentCraftingRecipe c) {
+        EntityEngineeringStation station = getStation();
+        List<RecipePart> missing = station.getMissingItems(c.id);
+        List<ItemStack> surplus = getStation().getSurplusItems(c);
+        BlockPos stationStandingPos = station.getBlockPos().relative(station.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING));
+        npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory);
+        npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+
+        // if inventory has item, bring it to the station if it is required or to a nearby inventory
+        if (!npc.inventory.isEmpty()) {
+            if (missing.stream().anyMatch((x) -> ItemUtils.matches(x.id, npc.inventory))) {
+                if (tryInsertStack(station.getBlockPos(), true, npc.inventory).getCount() != npc.inventory.getCount()) {
+                    // deposit to station
+                    if (npc.moveTo(stationStandingPos, 2, 0.9f)) {
+                        npc.getLookControl().setLookAt(station.getBlockPos().getCenter());
+                        npc.lookAt(EntityAnchorArgument.Anchor.FEET, station.getBlockPos().getCenter());
+                        if (busyTicks == 0) {
+                            npc.swing(InteractionHand.MAIN_HAND);
+                            npc.playSound(SoundEvents.ITEM_PICKUP, 0.3F, npc.getVoicePitch());
+                            npc.inventory = tryInsertStack(station.getBlockPos(), false, npc.inventory);
+                            npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory);
+                            busyTicks = 7;
+                        }
+                    } else {
+                        busyTicks = 20;
+                    }
+                    return;
+                }
+            }
+            // not required or no space, insert into nearby inventory
+            for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(npc.getStation().knownInventories, npc.position())) {
+                if(npc.level().getBlockEntity(p) instanceof EntityStationBase) continue; // not insert into research / engineering stations
+                if (tryInsertStack(p, true, npc.inventory).getCount() != npc.inventory.getCount()) {
+                    if (npc.moveTo(p, 3, 0.9f)) {
+                        npc.getLookControl().setLookAt(p.getCenter());
+                        npc.lookAt(EntityAnchorArgument.Anchor.FEET, p.getCenter());
+                        if (busyTicks == 0) {
+                            npc.swing(InteractionHand.MAIN_HAND);
+                            npc.playSound(SoundEvents.ITEM_PICKUP, 0.3F, npc.getVoicePitch());
+                            npc.inventory = tryInsertStack(p, false, npc.inventory);
+                            npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory);
+                            busyTicks = 7;
+                        }
+                    } else {
+                        busyTicks = 20;
+                    }
+                    return;
+                }
+            }
+            // unable to dump inventory anywhere
+            abort();
+            station.setCustomInfo("unable to dump inventory", 20 * 20);
             return;
         }
-        RecipePart required = c.inputChain.getFirst();
-        if (required.amount <= 0) {
-            c.inputChain.removeFirst();
+
+        if (!surplus.isEmpty()) {
+            // move surplus items out of the station
+            // npc inventory is empty
+            if (npc.moveTo(stationStandingPos, 2, 0.9f)) {
+                npc.getLookControl().setLookAt(station.getBlockPos().getCenter());
+                npc.lookAt(EntityAnchorArgument.Anchor.FEET, station.getBlockPos().getCenter());
+                if (busyTicks == 0) {
+                    npc.swing(InteractionHand.MAIN_HAND);
+                    npc.playSound(SoundEvents.ITEM_PICKUP, 0.3F, npc.getVoicePitch());
+                    A:
+                    {
+                        for (int i = 0; i < station.inventory.getSlots(); i++) {
+                            for (ItemStack toTake : surplus) {
+                                if (ItemStack.isSameItemSameComponents(station.inventory.getStackInSlot(i), toTake)) {
+                                    ItemStack extracted = station.inventory.extractItem(i, toTake.getCount(), false);
+                                    npc.inventory = extracted;
+                                    npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory);
+                                    break A;
+                                }
+                            }
+                        }
+                    }
+                    npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory);
+                    busyTicks = 7;
+                }
+            } else {
+                busyTicks = 20;
+            }
             return;
         }
-        for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(npc.getStation().knownInventories, npc.position())) {
-            IItemHandler itemhandler = npc.level().getCapability(Capabilities.ItemHandler.BLOCK, p, Direction.UP);
-            if (itemhandler != null) {
-                for (int i = 0; i < itemhandler.getSlots(); i++) {
-                    ItemStack canExtract = itemhandler.extractItem(i, 1, true);
-                    if (ItemUtils.matches(required.id, canExtract) && ItemStack.isSameItemSameComponents(canExtract, new ItemStack(canExtract.getItem()))) {
-                        if (npc.moveTo(p.below(), 3, 0.9f)) {
+        if (!missing.isEmpty()) {
+            // collect missing items from nearby inventories
+            for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(npc.getStation().knownInventories, npc.position())) {
+                if (p.equals(station.getBlockPos())) continue;
+                for (RecipePart r : missing) {
+                    if (!tryTakeItem(p, true, r).isEmpty()) {
+                        if (npc.moveTo(p, 3, 0.9f)) {
                             npc.getLookControl().setLookAt(p.getCenter());
                             npc.lookAt(EntityAnchorArgument.Anchor.FEET, p.getCenter());
                             if (busyTicks == 0) {
-                                ItemStack extracted = itemhandler.extractItem(i, 1, false);
                                 npc.swing(InteractionHand.MAIN_HAND);
-                                npc.setItemInHand(InteractionHand.MAIN_HAND, extracted.copy());
                                 npc.playSound(SoundEvents.ITEM_PICKUP, 0.3F, npc.getVoicePitch());
-                                c.inputChain.getFirst().amount--;
-                                c.addCollectedItem(extracted);
-                                npc.getStation().setChanged();
+                                npc.inventory = tryTakeItem(p, false, r);
+                                npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory);
                                 busyTicks = 7;
                             }
                         } else {
-                            npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                            npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
                             busyTicks = 20;
                         }
                         return;
                     }
                 }
             }
-        }
-        abort();
-        npc.getStation().setCustomInfo("Missing " + required.id, 30 * 20);
-    }
-
-    void useCraftingTable(CurrentRecipe c) {
-        EntityEngineeringStation station = getStation();
-        if (station.knownCraftingTables.isEmpty()) {
             abort();
-            station.setCustomInfo("Missing Crafting Table", 30 * 20);
+            station.setCustomInfo("missing input item", 20 * 20);
             return;
         }
-        BlockPos p = NpcUtils.sortBlockPosByDistanceToVec(station.knownCraftingTables, npc.position()).getFirst();
-        List<String> excludes = CraftingRecipeManager.get(c.id).excludeFromCraftingAnimation;
-        List<ItemStack> craftingInputs = c.collectedItems.stream().filter(i -> excludes.stream().noneMatch(s -> ItemUtils.matches(s, i))).toList();
 
-        if (npc.moveTo(p.below(), 3, 0.9f)) {
+        // all clear
+        setAction(ResearcherNPC.Action.USE_CRAFTING_TABLE);
+    }
+
+    void useCraftingStation(CurrentCraftingRecipe c) {
+        EntityEngineeringStation station = getStation();
+        BlockPos p = station.getBlockPos().relative(station.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING));
+
+        if (npc.moveTo(p.below(), 2, 0.9f)) {
             npc.getLookControl().setLookAt(p.getCenter().add(0, 0.5, 0));
             npc.lookAt(EntityAnchorArgument.Anchor.FEET, p.getCenter());
             if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
-                if (Math.random() < CraftingRecipeManager.get(c.id).speedFactor)
-                    setAction(ResearcherNPC.Action.FINALIZE);
-                else
-                    setAction(ResearcherNPC.Action.READ_BOOK);
-                return;
+                setAction(ResearcherNPC.Action.READ_BOOK);
+            }
+            if (Math.random() < 1.0 / 20) {
+                c.progress++;
+                if (c.progress >= CraftingRecipeManager.get(c.id).stepsRequired) {
+                    getStation().completeRecipe(c.id);
+                    lastAbortTime = npc.level().getGameTime() - abortTimeout + 20 * 1; // make it pause for a short time before starting next recipe
+                }
             }
             if (busyTicks == 0) {
-                NpcUtils.useCraftingTableAnimationTick(npc, craftingInputs, p);
+                NpcUtils.useCraftingTableAnimationTick(npc, List.of(), p);
                 busyTicks = npc.level().random.nextIntBetweenInclusive(5, 15);
             }
         } else {
-            ItemStack mainHand = npc.getItemInHand(InteractionHand.MAIN_HAND);
-            ItemStack offHand = npc.getItemInHand(InteractionHand.OFF_HAND);
-            boolean mainHandValid = false;
-            boolean offHandValid = false;
-            for (ItemStack s : craftingInputs) {
-                if (ItemStack.isSameItemSameComponents(s, mainHand))
-                    mainHandValid = true;
-                if (ItemStack.isSameItemSameComponents(s, offHand))
-                    offHandValid = true;
-            }
-            if (!mainHandValid)
-                npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            if (!offHandValid)
-                npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             busyTicks = 20;
         }
     }
 
-    void finalize(CurrentRecipe c) {
-        if (!c.inputChain.isEmpty()) {
-            setAction(ResearcherNPC.Action.READ_BOOK);
-            return;
-        }
-
-        ItemStack output = CraftingRecipeManager.get(getCurrentRecipe().id).getItem();
-        BlockPos outputInventoryPos = getNearestInventoryWithSpaceFor(output);
-        if (outputInventoryPos == null) {
-            abort();
-            npc.getStation().setCustomInfo("No inventory space", 30 * 20);
-            return;
-        }
-        npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-        npc.setItemInHand(InteractionHand.MAIN_HAND, output);
-
-        if (npc.moveTo(outputInventoryPos.below(), 3, 0.9f)) {
-            npc.getLookControl().setLookAt(outputInventoryPos.getCenter().add(0, 0.5, 0));
-            npc.lookAt(EntityAnchorArgument.Anchor.FEET, outputInventoryPos.getCenter());
-            if (busyTicks == 0) {
-                npc.swing(InteractionHand.MAIN_HAND);
-                npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                setFinishedCurrentRecipe();
-                boolean res = tryInsertOutput(outputInventoryPos, false, output);
-                if (!res)
-                    throw new RuntimeException("unable to insert output item into output inventory");
-            }
-        } else {
-            busyTicks = 30;
-        }
-    }
-
-    public boolean tryInsertOutput(BlockPos inventoryPos, boolean simulate, ItemStack output) {
+    public ItemStack tryTakeItem(BlockPos inventoryPos, boolean simulate, RecipePart item) {
         IItemHandler itemHandler = npc.level().getCapability(Capabilities.ItemHandler.BLOCK, inventoryPos, Direction.UP);
         if (itemHandler != null) {
             for (int i = 0; i < itemHandler.getSlots(); i++) {
-                if (itemHandler.insertItem(i, output, simulate).isEmpty())
-                    return true;
+                ItemStack canExtract = itemHandler.extractItem(i, item.amount, true);
+                if (ItemUtils.matches(item.id, canExtract)) {
+                    return itemHandler.extractItem(i, item.amount, simulate);
+                }
             }
         }
-        return false;
+        return ItemStack.EMPTY;
     }
 
-    public BlockPos getNearestInventoryWithSpaceFor(ItemStack stack) {
-        EntityStationBase station = getStation();
-        if (station == null) return null;
-        for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(station.knownInventories, station.getBlockPos().getCenter())) {
-            if (tryInsertOutput(p, true, stack)) {
-                return p;
+    public ItemStack tryInsertStack(BlockPos inventoryPos, boolean simulate, ItemStack stack) {
+        IItemHandler itemHandler = npc.level().getCapability(Capabilities.ItemHandler.BLOCK, inventoryPos, Direction.UP);
+        ItemStack remaining = stack;
+        if (itemHandler != null) {
+            for (int i = 0; i < itemHandler.getSlots(); i++) {
+                remaining = itemHandler.insertItem(i, remaining, simulate);
             }
         }
-        return null;
+        return remaining;
     }
 }

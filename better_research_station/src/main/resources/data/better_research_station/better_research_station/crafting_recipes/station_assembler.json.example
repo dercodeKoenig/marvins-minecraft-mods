@@ -4,9 +4,5 @@
   "requirements": [
     "minecraft:iron_block:1",
     "c:ingots/gold:1"
-  ],
-  "exclude_from_crafting_animation": [
-    "c:ingots/gold"
-  ],
-  "speed_factor": 0.8
+  ]
 }

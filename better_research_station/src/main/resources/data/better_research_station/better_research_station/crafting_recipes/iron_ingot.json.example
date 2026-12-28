@@ -4,6 +4,6 @@
   "requirements": [
     "minecraft:planks:8"
   ],
-  "speed_factor": 0.8,
+  "steps_required": 5,
   "requires_researcher": false
 }

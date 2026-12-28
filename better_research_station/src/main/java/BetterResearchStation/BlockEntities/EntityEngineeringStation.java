@@ -6,6 +6,7 @@ import ARLib.gui.ModularScreen;
 import ARLib.gui.modules.*;
 import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
+import ARLib.utils.InventoryUtils;
 import ARLib.utils.RecipePart;
 import BetterResearchStation.JEI.JeiHooks;
 import BetterResearchStation.Main;
@@ -30,8 +31,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.util.*;
 
@@ -40,7 +43,7 @@ import static BetterResearchStation.Registry.*;
 
 public class EntityEngineeringStation extends EntityStationBase implements INetworkTagReceiver {
 
-    public List<CurrentRecipe> currentCraftingQueue;
+    public List<CurrentCraftingRecipe> currentCraftingQueue;
     public ItemStackHandler requirementsInventory;
     public ItemStackHandler craftingQueueInventory;
     public ItemStackHandler inventory;
@@ -365,7 +368,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
     public List<ItemStack> getStackedCraftingOrders() {
         List<ItemStack> stacks = new LinkedList<>();
-        for (CurrentRecipe r : currentCraftingQueue) {
+        for (CurrentCraftingRecipe r : currentCraftingQueue) {
             ItemStack target = CraftingRecipeManager.get(r.id).getItem();
             for (ItemStack existing : stacks) {
                 if (ItemStack.isSameItemSameComponents(existing, target)) {
@@ -382,8 +385,8 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
     public List<ItemStack> getRequirementsItems() {
         List<RecipePart> parts = new ArrayList<>();
-        for (CurrentRecipe c : currentCraftingQueue)
-            parts.addAll(c.inputChain);
+        for (CurrentCraftingRecipe c : currentCraftingQueue)
+            parts.addAll(CraftingRecipeManager.get(c.id).requirements);
         return ItemUtils.toDisplayStacks(parts, level.getGameTime(), level.registryAccess());
     }
 
@@ -403,15 +406,8 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
             }
 
             if (!currentCraftingQueue.isEmpty()) {
-                CurrentRecipe currentRecipe = currentCraftingQueue.getFirst();
-                int itemsMissing = 0;
-                int itemsCollected = 0;
-                for (RecipePart r : currentRecipe.inputChain)
-                    itemsMissing += r.amount;
-                for (ItemStack r : currentRecipe.collectedItems)
-                    itemsCollected += r.getCount();
-                int total = itemsCollected + itemsMissing;
-                craftingProgress.setProgressAndSync((double) itemsCollected / total);
+                CurrentCraftingRecipe currentRecipe = currentCraftingQueue.getFirst();
+                craftingProgress.setProgressAndSync((double) currentRecipe.progress / CraftingRecipeManager.get(currentRecipe.id).stepsRequired);
             }
             craftingProgress.setIsEnabledAndBroadcastUpdate(!currentCraftingQueue.isEmpty());
 
@@ -444,7 +440,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         if (tag.contains("request_order_amount")) {
             String id = tag.getString("request_order_amount");
             int n = 0;
-            for (CurrentRecipe currentRecipe : currentCraftingQueue) {
+            for (CurrentCraftingRecipe currentRecipe : currentCraftingQueue) {
                 if (currentRecipe.id.equals(id)) {
                     n++;
                 }
@@ -455,8 +451,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         }
         if (tag.contains("add_queue")) {
             String id = tag.getString("add_queue");
-            CurrentRecipe c = new CurrentRecipe(id);
-            c.restartForCrafting();
+            CurrentCraftingRecipe c = new CurrentCraftingRecipe(id);
             currentCraftingQueue.add(c);
             setChanged();
         }
@@ -484,7 +479,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ListTag currentCraftingRecipesTag = new ListTag();
-        for (CurrentRecipe i : currentCraftingQueue) {
+        for (CurrentCraftingRecipe i : currentCraftingQueue) {
             currentCraftingRecipesTag.add(i.save(registries));
         }
         tag.put("currentCraftingRecipes", currentCraftingRecipesTag);
@@ -495,40 +490,99 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         ListTag currentCraftingRecipesTag = tag.getList("currentCraftingRecipes", Tag.TAG_COMPOUND);
         currentCraftingQueue.clear();
         for (int i = 0; i < currentCraftingRecipesTag.size(); i++) {
-            currentCraftingQueue.add(CurrentRecipe.load(registries, currentCraftingRecipesTag.getCompound(i)));
+            currentCraftingQueue.add(CurrentCraftingRecipe.load(registries, currentCraftingRecipesTag.getCompound(i)));
         }
+    }
+
+    public List<ItemStack> getSurplusItems(CurrentCraftingRecipe r) {
+        List<ItemStack> available = new LinkedList<>();
+        for (int i = 0; i < inventory.getSlots(); i++)
+            available.add(inventory.getStackInSlot(i).copy());
+        List<RecipePart> reqs = CraftingRecipeManager.get(r.id).requirements.stream().map((x) -> new RecipePart(x.id, x.amount)).toList();
+        for (ItemStack j : available) {
+            for (RecipePart i : reqs) {
+                if (ARLib.utils.ItemUtils.matches(i.id, j)) {
+                    int shrink = Math.min(j.getCount(), i.amount);
+                    j.shrink(shrink);
+                    i.amount -= shrink;
+                }
+            }
+        }
+        available.removeIf((x) -> x.isEmpty());
+        return available;
+    }
+
+
+    public List<RecipePart> getMissingItems(String recipeId) {
+        List<ItemStack> myInputItems = new LinkedList<>();
+        List<RecipePart> reqs = CraftingRecipeManager.get(recipeId).requirements.stream().map((x) -> new RecipePart(x.id, x.amount)).toList();
+        for (int o = 0; o < inventory.getSlots(); ++o) {
+            ItemStack s = inventory.getStackInSlot(o);
+            if (!s.isEmpty()) {
+                myInputItems.add(s.copy());
+            }
+        }
+        for (RecipePart part : reqs) {
+            for (ItemStack s : myInputItems) {
+                if (ARLib.utils.ItemUtils.matches(part.id, s)) {
+                    int toFill = Math.min(part.amount, s.getCount());
+                    part.amount -= toFill;
+                    s.shrink(toFill);
+                }
+            }
+        }
+        reqs.removeIf((x) -> x.amount == 0);
+        return reqs;
+    }
+
+    public boolean hasAllRequirements(String recipeId) {
+        return getMissingItems(recipeId).isEmpty();
+    }
+
+    public boolean consumeAllRequirements(String recipeId) {
+        if (!hasAllRequirements(recipeId)) return false;
+        for (RecipePart i : CraftingRecipeManager.get(recipeId).requirements)
+            InventoryUtils.consumeElements(List.of(), List.of(inventory), i.id, i.amount, false);
+        return true;
+    }
+
+    public boolean completeRecipe(String id){
+        if(consumeAllRequirements(id)){ // should always be true
+            CraftingRecipe recipe = CraftingRecipeManager.get(id);
+            for(CurrentCraftingRecipe r : currentCraftingQueue) {
+                if (r.id.equals(id)) {
+                    currentCraftingQueue.remove(r);
+                    break;
+                }
+            }
+            ItemStack target = recipe.getItem();
+            for (int i = 0; i < inventory.getSlots(); i++) {
+                target = inventory.insertItem(i, target, false);
+            }
+            if(!target.isEmpty())
+                Block.popResource(level, getBlockPos().above(), target);
+            return true;
+        }
+        return false;
     }
 
     public boolean hammer(Player player) {
         if (level.isClientSide) return false;
         if (currentCraftingQueue.isEmpty()) return false;
-        CurrentRecipe c = currentCraftingQueue.getFirst();
-        CraftingRecipe recipe = CraftingRecipeManager.get(c.id);
-        if (recipe == null || recipe.requiresResearcher) return false;
-        if (c.inputChain.isEmpty()) {
-            ItemStack result = recipe.getItem();
-            for (int i = 0; i < inventory.getSlots() && !result.isEmpty(); i++)
-                result = inventory.insertItem(i, result, false);
-            if (!result.isEmpty()) Block.popResource(level, getBlockPos(), result);
-            currentCraftingQueue.removeFirst();
-            setChanged();
-            player.displayClientMessage(Component.literal("Crafting complete!"), true);
+
+        // advance progress for the first in queue that we have all requirements for
+        for (CurrentCraftingRecipe c : currentCraftingQueue) {
+            CraftingRecipe recipe = CraftingRecipeManager.get(c.id);
+            if (recipe == null || recipe.requiresResearcher) continue;
+            if (!hasAllRequirements(c.id)) continue;
+            c.progress++;
+            player.displayClientMessage(Component.literal("Crafting: " + c.progressPercent() + "%"), true);
+
+            if (c.progress >= recipe.stepsRequired) {
+                completeRecipe(c.id);
+            }
             return true;
         }
-        RecipePart required = c.inputChain.getFirst();
-        for (int i = 0; i < inventory.getSlots(); i++) {
-            ItemStack stack = inventory.getStackInSlot(i);
-            if (!stack.isEmpty() && ARLib.utils.ItemUtils.matches(required.id, stack)) {
-                inventory.extractItem(i, 1, false);
-                required.amount--;
-                if (required.amount <= 0) c.inputChain.removeFirst();
-                c.addCollectedItem(stack.copyWithCount(1));
-                setChanged();
-                player.displayClientMessage(Component.literal("Crafting: " + c.progressPercent() + "%"), true);
-                return true;
-            }
-        }
-        player.displayClientMessage(Component.literal("Missing input item"), true);
         return false;
     }
 

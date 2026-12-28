@@ -6,7 +6,7 @@ import ARLib.utils.RecipePart;
 import BetterResearchStation.*;
 import BetterResearchStation.BlockEntities.EntityResearchStation;
 import BetterResearchStation.BlockEntities.EntityStationBase;
-import BetterResearchStation.RecipeManagement.CurrentRecipe;
+import BetterResearchStation.RecipeManagement.CurrentResearchRecipe;
 import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
 import BetterResearchStation.Utils.NpcUtils;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -57,7 +57,7 @@ public class ResearchGoal extends Goal {
         npc.getStation().setChanged();
     }
 
-    public CurrentRecipe getCurrentResearch() {
+    public CurrentResearchRecipe getCurrentResearch() {
         if (getStation() == null) return null;
         return getStation().currentResearch;
     }
@@ -103,7 +103,7 @@ public class ResearchGoal extends Goal {
         if (busyTicks > 0) busyTicks--;
         actionTickTime++;
 
-        CurrentRecipe c = getCurrentResearch();
+        CurrentResearchRecipe c = getCurrentResearch();
         if (c == null) return;
 
         if (c.currentAction == ResearcherNPC.Action.COLLECT_MATERIALS)
@@ -120,7 +120,7 @@ public class ResearchGoal extends Goal {
             sitAngry(c);
     }
 
-    void readBook(CurrentRecipe c) {
+    void readBook(CurrentResearchRecipe c) {
         npc.sharedReadBookGoal.tick();
         if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
             selectRandomNextAction();
@@ -131,7 +131,7 @@ public class ResearchGoal extends Goal {
         }
     }
 
-    void useSpyglass(CurrentRecipe c) {
+    void useSpyglass(CurrentResearchRecipe c) {
         npc.sharedUseSpyglassGoal.tick();
         if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 10 * 20) {
             selectRandomNextAction();
@@ -142,7 +142,7 @@ public class ResearchGoal extends Goal {
         }
     }
 
-    void sitAngry(CurrentRecipe c) {
+    void sitAngry(CurrentResearchRecipe c) {
         if (lookVec != null)
             npc.getLookControl().setLookAt(lookVec);
         if (busyTicks == 0)
@@ -177,7 +177,7 @@ public class ResearchGoal extends Goal {
         }
     }
 
-    void collectMaterials(CurrentRecipe c) {
+    void collectMaterials(CurrentResearchRecipe c) {
         if (c.inputChain.isEmpty()) {
             selectRandomNextAction();
             return;
@@ -221,7 +221,7 @@ public class ResearchGoal extends Goal {
         npc.getStation().setCustomInfo("Missing " + required.id, 30 * 20);
     }
 
-    void useCraftingTable(CurrentRecipe c) {
+    void useCraftingTable(CurrentResearchRecipe c) {
         EntityStationBase station = npc.getStation();
         if (station.knownCraftingTables.isEmpty()) {
             abort();
@@ -279,7 +279,7 @@ public class ResearchGoal extends Goal {
         }
     }
 
-    void completeResearch(CurrentRecipe c) {
+    void completeResearch(CurrentResearchRecipe c) {
         if (!c.inputChain.isEmpty()) {
             selectRandomNextAction();
             return;

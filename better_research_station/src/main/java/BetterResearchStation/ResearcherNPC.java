@@ -24,6 +24,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -41,6 +42,7 @@ public class ResearcherNPC extends PathfinderMob {
 
     public ReadBookGoal sharedReadBookGoal;
     public UseSpyglassGoal sharedUseSpyglassGoal;
+    public ItemStack inventory = ItemStack.EMPTY;
 
     public ResearcherNPC(EntityType<ResearcherNPC> entityType, Level level) {
         super(entityType, level);
@@ -207,7 +209,7 @@ public class ResearcherNPC extends PathfinderMob {
 
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource damageSource, boolean recentlyHit) {
-
+        Block.popResource(level, getOnPos().above(), inventory.copy());
     }
 
     @Override
@@ -240,6 +242,8 @@ public class ResearcherNPC extends PathfinderMob {
     public void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
         compound.putDouble("hunger", hunger);
+        if(!inventory.isEmpty())
+            inventory.save(level().registryAccess(),new CompoundTag());
     }
 
     @Override
@@ -247,6 +251,9 @@ public class ResearcherNPC extends PathfinderMob {
         super.readAdditionalSaveData(compound);
         if (compound.contains("hunger")) {
             hunger = compound.getDouble("hunger");
+        }
+        if (compound.contains("inventory")) {
+            inventory = ItemStack.parse(level().registryAccess(), compound.get("inventory")).get();
         }
     }
 

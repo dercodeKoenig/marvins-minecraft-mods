@@ -56,7 +56,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         }
     };
 
-    public CurrentRecipe currentResearch;
+    public CurrentResearchRecipe currentResearch;
     public ItemStackHandler requirementsInventory;
     public ItemStackHandler inventory;
     public ItemStackHandler secondaryBookInventory = new ItemStackHandler(1) {
@@ -401,7 +401,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
         if (currentResearch == null) return false;
         ResearchRecipe recipe = ResearchRecipeManager.get(currentResearch.id);
         if (recipe == null || recipe.requiresResearcher) return false;
-        CurrentRecipe c = currentResearch;
+        CurrentResearchRecipe c = currentResearch;
         if (c.inputChain.isEmpty()) {
             CompleteReserch();
             player.displayClientMessage(Component.literal("Research complete!"), true);
@@ -513,8 +513,8 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                 ItemStack researchBook = researchBookInventory.getStackInSlot(0);
                 currentResearch = ItemResearchBook.getSavedCurrentRecipeFor(id, researchBook, level.registryAccess());
                 if (currentResearch == null) {
-                    currentResearch = new CurrentRecipe(id);
-                    currentResearch.restartForResearch();
+                    currentResearch = new CurrentResearchRecipe(id);
+                    currentResearch.start();
                 }
                 setChanged();
             }

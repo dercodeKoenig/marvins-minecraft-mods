@@ -14,9 +14,8 @@ public class CraftingRecipe {
     public RecipePart targetItem;                               // what to produce
     public String dependency = null;                            // research id dependency
     public List<RecipePart> requirements = new ArrayList<>();   // crafting requirements
-    public float speedFactor = 1f;                              // how fast the researcher crafts (0 - 1), smaller values will make it read & craft more before completing
+    public int stepsRequired = 5;                               // how long it takes to craft
     public boolean requiresResearcher = false;                  // if true, hammering wont work and npc can craft only
-    public List<String> excludeFromCraftingAnimation = new ArrayList<>(); // items from requirements to exclude in npc crafting animation
     public int groupId = 0;                                     // for sorting / grouping in crafting view gui
 
     public transient ItemStack cachedItem; // i make it public for easier mixin handling...

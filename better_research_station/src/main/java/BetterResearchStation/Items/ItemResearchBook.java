@@ -1,7 +1,7 @@
 package BetterResearchStation.Items;
 
 import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
-import BetterResearchStation.RecipeManagement.CurrentRecipe;
+import BetterResearchStation.RecipeManagement.CurrentResearchRecipe;
 import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -77,17 +77,17 @@ public class ItemResearchBook extends Item {
         }
     }
 
-    public static CurrentRecipe getSavedCurrentRecipeFor(String id, ItemStack stack, HolderLookup.Provider lookup) {
+    public static CurrentResearchRecipe getSavedCurrentRecipeFor(String id, ItemStack stack, HolderLookup.Provider lookup) {
         if (stack.getItem().equals(ITEM_RESEARCH_BOOK.get())) {
             CompoundTag stackTag = getStacktagOrEmpty(stack);
             if (stackTag.contains(getCRKey(id))) {
-                return CurrentRecipe.load(lookup, stackTag.getCompound(getCRKey(id)));
+                return CurrentResearchRecipe.load(lookup, stackTag.getCompound(getCRKey(id)));
             }
         }
         return null;
     }
 
-    public static void saveCurrentRecipe(CurrentRecipe r, ItemStack stack, HolderLookup.Provider lookup) {
+    public static void saveCurrentRecipe(CurrentResearchRecipe r, ItemStack stack, HolderLookup.Provider lookup) {
         if (stack.getItem().equals(ITEM_RESEARCH_BOOK.get())) {
             CompoundTag stackTag = getStacktagOrEmpty(stack);
             stackTag.put(getCRKey(r.id), r.save(lookup));

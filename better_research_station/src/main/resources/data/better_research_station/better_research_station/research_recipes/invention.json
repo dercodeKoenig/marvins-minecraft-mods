@@ -1,0 +1,14 @@
+{
+  "id": "invention",
+  "name": "Invention",
+  "dependencies": [],
+  "requirements": [
+    "minecraft:stick:12",
+    "minecraft:string:3",
+    "minecraft:torch:4",
+    "minecraft:coals:4"
+  ],
+  "exclude_from_crafting_animation": [
+    "minecraft:torch"
+  ]
+}

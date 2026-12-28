@@ -9,6 +9,5 @@
     "minecraft:stick:1",
     "minecraft:wool:5"
   ],
-  "speed_factor": 0.8,
   "requires_researcher": true
 }

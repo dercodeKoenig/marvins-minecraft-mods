@@ -1,14 +1,11 @@
 package BetterResearchStation.BlockEntities;
 
 import BetterResearchStation.Blocks.ResearchStation;
-import BetterResearchStation.RecipeManagement.CurrentRecipe;
 import BetterResearchStation.Utils.FloodscanBlockSearch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;

@@ -10,23 +10,23 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
 
-public class CurrentRecipe {
+public class CurrentResearchRecipe {
 
     public String id = ""; // research id
     public List<RecipePart> inputChain = new ArrayList<>(); // generate a chain of remaining inputs to consume in specific order
     public ResearcherNPC.Action currentAction = ResearcherNPC.Action.COLLECT_MATERIALS;
     public List<ItemStack> collectedItems = new ArrayList<>(); // what was already collected
 
-    public CurrentRecipe() {
+    public CurrentResearchRecipe() {
         this("");
     }
 
-    public CurrentRecipe(String id) {
+    public CurrentResearchRecipe(String id) {
         this.id = id;
     }
 
-    public static CurrentRecipe load(HolderLookup.Provider registryAccess, CompoundTag tag) {
-        CurrentRecipe c = new CurrentRecipe();
+    public static CurrentResearchRecipe load(HolderLookup.Provider registryAccess, CompoundTag tag) {
+        CurrentResearchRecipe c = new CurrentResearchRecipe();
         c.id = tag.getString("id");
         c.currentAction = ResearcherNPC.Action.values()[tag.getInt("currentAction")];
         c.inputChain.clear();
@@ -48,14 +48,9 @@ public class CurrentRecipe {
         return c;
     }
 
-    public void restartForResearch() {
+    public void start() {
         generateRandomInputChain(ResearchRecipeManager.get(id).requirements);
         currentAction = ResearcherNPC.Action.COLLECT_MATERIALS;
-    }
-
-    public void restartForCrafting() {
-        copyInputChain(CraftingRecipeManager.get(id).requirements);
-        currentAction = CraftingRecipeManager.get(id).speedFactor < 0.8 ? ResearcherNPC.Action.READ_BOOK : ResearcherNPC.Action.COLLECT_MATERIALS;
     }
 
     public void addCollectedItem(ItemStack collected) {
@@ -66,15 +61,6 @@ public class CurrentRecipe {
             }
         }
         collectedItems.add(collected);
-    }
-
-    public void copyInputChain(List<RecipePart> requirements) {
-        this.inputChain.clear();
-        for (RecipePart req : requirements) {
-            if (req.amount > 0) {
-                inputChain.add(new RecipePart(req.id, req.amount));
-            }
-        }
     }
 
     public void generateRandomInputChain(List<RecipePart> requirements) {
