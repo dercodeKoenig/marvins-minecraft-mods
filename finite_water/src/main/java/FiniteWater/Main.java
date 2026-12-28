@@ -23,10 +23,6 @@ import java.util.Set;
 @Mod("finite_water")
 public class Main {
 
-    /**
-     * Max amount of water positions scanned horizontally when looking for a nearby infinite water biome.
-     */
-    public static final int MAX_SCAN_POSITIONS = 100;
     private static final Direction[] HORIZONTAL_DIRECTIONS = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
 
     public Main(IEventBus modEventBus, ModContainer modContaine) throws IOException {
@@ -47,7 +43,7 @@ public class Main {
         toScan.add(pos);
         int scannedCount = 0;
 
-        while (!toScan.isEmpty() && scannedCount < MAX_SCAN_POSITIONS) {
+        while (!toScan.isEmpty() && scannedCount < Config.INSTANCE.MAX_SCAN_POSITIONS) {
             BlockPos next = toScan.poll();
             if (!scanned.add(next))
                 continue;

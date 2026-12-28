@@ -22,6 +22,7 @@ public class Config {
     public String _comment = "when isBlackList is set to false, only biomes in the list are allowed to form water sources. If isBlackList is set to true, only biomes in the list are prevented from forming water sources.";
     public boolean isBlackList = false;
     public Set<String> biomes = new HashSet<>();
+    public int MAX_SCAN_POSITIONS = 50;
 
     public Config() {
         biomes.add("minecraft:river");
