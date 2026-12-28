@@ -142,7 +142,7 @@ public class SurfaceDepositFeature extends Feature<NoneFeatureConfiguration> {
         int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, y, z);
         // the WG heightmap ignores blocks we placed ourselves, so step up first
-        while (isGround(level.getBlockState(pos.above()), outputs)) pos.move(Direction.UP);
+        while (pos.getY() < y + 4 && isGround(level.getBlockState(pos.above()), outputs)) pos.move(Direction.UP);
         for (int i = 0; i < 10; i++, pos.move(Direction.DOWN))
             if (isGround(level.getBlockState(pos), outputs)) return pos.immutable();
         return null;
