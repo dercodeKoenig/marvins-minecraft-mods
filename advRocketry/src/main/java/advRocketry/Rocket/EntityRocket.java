@@ -128,6 +128,9 @@ public class EntityRocket extends Entity implements INetworkTagReceiver {
         super(entityType, level);
 
         // TODO: maybe make a fuel fluid interface and custom fluid subclass that defines thrust / fuelrate modifiers
+        // TODO: nuclear engine, change engine.getthrust to getthrust(rocket) and scan for nuclear reactor with fuel above
+        //       in rocket controller, when nuclear fueled rocket, after draining from reactor inventory invalidate cached thrust to recompute
+        //          all engines need to be of same type or it will not construct the rocket
         guiHandler = new GuiHandlerEntity(this);
         fuelTank = new FluidTank(0, (stack) -> stack.getFluid().isSame(Fluids.ROCKET_FUEL.get()));
         controller = new RocketController(this);
