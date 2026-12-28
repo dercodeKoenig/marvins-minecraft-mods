@@ -46,46 +46,54 @@ public class SurfaceDepositFeature extends Feature<NoneFeatureConfiguration> {
         List<Output> outputs = resolve(mix);
         if (outputs.isEmpty()) return false;
 
-        int cx = vein.getPos().x(), cz = vein.getPos().z();
-        disc(level, random, outputs, cx, cz);
-        for (int i = 3 + random.nextInt(3); i > 0; i--)
-            cluster(level, random, outputs, cx + random.nextInt(9) - 4, cz + random.nextInt(9) - 4);
-        for (int i = 2 + random.nextInt(2); i > 0; i--)
-            boulder(level, random, outputs, cx + random.nextInt(11) - 5, cz + random.nextInt(11) - 5);
+        // chunk middle, so anything within 23 blocks is writable
+        ChunkPos chunk = new ChunkPos(ctx.origin());
+        int cx = chunk.getMinBlockX() + 8, cz = chunk.getMinBlockZ() + 8;
 
-        // outlying patches, never more than 15 blocks from the center
-        for (int i = 4 + random.nextInt(3); i > 0; i--) {
+        disc(level, random, outputs, cx, cz);                       // reaches ~18
+        for (int i = 8 + random.nextInt(5); i > 0; i--)             // reaches 10
+            cluster(level, random, outputs, cx + random.nextInt(19) - 9, cz + random.nextInt(19) - 9);
+        for (int i = 6 + random.nextInt(3); i > 0; i--)             // reaches 13
+            boulder(level, random, outputs, cx + random.nextInt(25) - 12, cz + random.nextInt(25) - 12);
+
+        // outlying patches, reaching at most 23
+        for (int i = 10 + random.nextInt(5); i > 0; i--) {
             double angle = random.nextDouble() * Math.PI * 2;
-            double dist = 10 + random.nextDouble() * 4;
+            double dist = 16 + random.nextDouble() * 5.5;
             patch(level, random, outputs,
                     cx + (int) Math.round(Math.cos(angle) * dist),
                     cz + (int) Math.round(Math.sin(angle) * dist));
         }
 
-        ExtraMineralIndicators.LOGGER.info("Deposit {} at {} {}", vein.getMineralName(), cx, cz);
+        ExtraMineralIndicators.LOGGER.debug("Deposit {} at {} {}", vein.getMineralName(), cx, cz);
         return true;
     }
 
     private void boulder(WorldGenLevel level, RandomSource random, List<Output> outputs, int x, int z) {
-        BlockPos center = ground(level, x, z, outputs);
-        if (center == null) return;
-        for (BlockPos p : BlockPos.betweenClosed(center.offset(-1, 0, -1), center.offset(1, 1, 1))) {
-            int steps = p.distManhattan(center);
-            if (steps > 2 || (steps == 2 && random.nextBoolean())) continue;
-            BlockState state = random.nextInt(4) == 0
-                    ? pick(random, outputs).defaultBlockState()
-                    : base(random, outputs);
-            put(level, p, state);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx != 0 && dz != 0 && random.nextBoolean()) continue;
+                BlockPos top = ground(level, x + dx, z + dz, outputs);
+                if (top == null) continue;
+                int height = dx == 0 && dz == 0 ? 2 : random.nextInt(2);
+                for (int h = 1; h <= height; h++) {
+                    BlockPos pos = top.above(h);
+                    if (!level.getBlockState(pos).canBeReplaced()) break;
+                    put(level, pos, random.nextInt(4) == 0
+                            ? pick(random, outputs).defaultBlockState()
+                            : base(random, outputs));
+                }
+            }
         }
     }
 
     private void disc(WorldGenLevel level, RandomSource random, List<Output> outputs, int cx, int cz) {
-        int radius = 5 + random.nextInt(3);
+        int radius = 10 + random.nextInt(5);
         double a = random.nextDouble() * 6.28, b = random.nextDouble() * 6.28;
-        for (int dx = -10; dx <= 10; dx++)
-            for (int dz = -10; dz <= 10; dz++) {
+        for (int dx = -19; dx <= 19; dx++)
+            for (int dz = -19; dz <= 19; dz++) {
                 double angle = Math.atan2(dz, dx);
-                double edge = radius + 1.2 * Math.sin(3 * angle + a) + 0.8 * Math.sin(5 * angle + b);
+                double edge = radius + 2.4 * Math.sin(3 * angle + a) + 1.6 * Math.sin(5 * angle + b);
                 double dist = Math.sqrt(dx * dx + dz * dz);
                 if (dist > edge || (dist > edge - 1.5 && random.nextBoolean())) continue;
                 BlockPos top = ground(level, cx + dx, cz + dz, outputs);
@@ -115,7 +123,8 @@ public class SurfaceDepositFeature extends Feature<NoneFeatureConfiguration> {
             int depth = 2 + random.nextInt(3);
             for (int d = 0; d < depth && isGround(level.getBlockState(top.below(d)), outputs); d++)
                 put(level, top.below(d), ore.defaultBlockState());
-            if (random.nextInt(4) == 0) put(level, top.above(), ore.defaultBlockState());
+            if (random.nextInt(4) == 0 && level.getBlockState(top.above()).canBeReplaced())
+                put(level, top.above(), ore.defaultBlockState());
         }
     }
 
