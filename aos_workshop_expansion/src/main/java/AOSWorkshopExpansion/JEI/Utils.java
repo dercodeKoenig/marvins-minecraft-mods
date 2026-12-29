@@ -19,7 +19,7 @@ public class Utils {
     public static void setSlotItemsFromRecipePart(RecipePart recipePart, IRecipeSlotBuilder slot) {
         String id = recipePart.id;
         int num = recipePart.amount;
-        ItemStack required = ItemUtils.getItemStackFromid(id, num);
+        ItemStack required = ItemUtils.getItemStackFromId(id, num);
         if (required != null) {
             slot.addItemStack(required);
         } else {
