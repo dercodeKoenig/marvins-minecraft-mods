@@ -115,15 +115,11 @@ configurations {
 }
 
 dependencies {
-    //implementation "curse.maven:library-for-ar-reworked-1038780:5942649"
-    implementation fileTree(dir: '../libs', include: ['*.jar'])
 
-
-    implementation 'com.google.code.gson:gson:2.10'
-
-    //compileOnly "curse.maven:jei-238222:5846880"
     implementation "curse.maven:jei-238222:5846880"
 
+    implementation fileTree(dir: '../libs', include: ['*.jar'])
+    
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-Core:${jei_version}"
