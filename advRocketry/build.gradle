@@ -125,10 +125,10 @@ dependencies {
     implementation "curse.maven:terrablender-neoforge-940057:6054947"
     implementation "curse.maven:glitchcore-955399:5660740"
 
-    implementation "curse.maven:arlib-1038780:10023663"
-    compileOnly "curse.maven:age-of-steam-1157793:7846463" // observatory uses AOS motor if installed
+    //implementation "curse.maven:arlib-1038780:10023663"
+    //compileOnly "curse.maven:age-of-steam-1157793:7846463" // observatory uses AOS motor if installed
 
-    //implementation fileTree(dir: '../libs', include: ['*.jar'])
+    implementation fileTree(dir: '../libs', include: ['*.jar'])
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
