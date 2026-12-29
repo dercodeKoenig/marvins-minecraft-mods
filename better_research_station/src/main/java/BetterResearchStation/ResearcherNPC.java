@@ -105,9 +105,9 @@ public class ResearcherNPC extends PathfinderMob {
         // main goals
         goalSelector.addGoal(priority++, new EatGoal(this)); // get & eat food
         goalSelector.addGoal(priority++, new CraftingGoal(this)); // perform crafting
-        goalSelector.addGoal(priority++, new DumpInventoryGoal(this)); // if crafting goal left inventory not empty, empty it
         goalSelector.addGoal(priority++, new ResearchGoal(this)); // perform research
         goalSelector.addGoal(priority++, new ReturnHomeGoal(this)); // keep close to current station
+        goalSelector.addGoal(priority++, new DumpInventoryGoal(this)); // if crafting goal left inventory not empty, empty it. ( this will take the inventory item to hand on canUse )
 
         // idle goals
         sharedReadBookGoal = new ReadBookGoal(this);
@@ -174,7 +174,7 @@ public class ResearcherNPC extends PathfinderMob {
                 }
             }
             // find new home position (runs rarely to not make lag)
-            if(Math.random() < 0.001){
+            if(Math.random() < 0.005){
                 updateHomePosition();
             }
 

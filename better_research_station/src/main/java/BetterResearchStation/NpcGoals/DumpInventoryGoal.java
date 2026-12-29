@@ -34,8 +34,7 @@ public class DumpInventoryGoal extends Goal {
         this.npc = npc;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
-
-
+    
     public void abort() {
         lastAbortTime = npc.level().getGameTime();
     }
@@ -43,9 +42,10 @@ public class DumpInventoryGoal extends Goal {
     public boolean canUse() {
         if (npc.level().getGameTime() < lastAbortTime + abortTimeout)
             return false;
-        npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory); // so it should still hold the item in hand when unable to dump
+        npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory); // make it hold the item no matter if it can dump or not so player sees where the item is
+        if (npc.inventory.isEmpty()) return false;
         if (npc.getStation() == null) return false;
-        return !npc.inventory.isEmpty();
+        return true;
     }
 
     public boolean requiresUpdateEveryTick() {
@@ -56,8 +56,6 @@ public class DumpInventoryGoal extends Goal {
     }
 
     public void stop() {
-        npc.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
     }
 
     public void tick() {
