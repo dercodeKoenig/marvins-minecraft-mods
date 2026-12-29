@@ -205,7 +205,7 @@ public class EntityWoodMill extends EntityMultiblockMaster implements IMechanica
             w.currentInput = stack.copyWithCount(1);
             for (RecipePartWithProbability i : r.outputItems) {
                 i.computeRandomAmount();
-                w.outputStacks.add(ItemUtils.getItemStackFromIdOrTag(i.id, i.getRandomAmount(), level.registryAccess()));
+                w.outputStacks.add(ItemUtils.getItemStackFromIdOrTag(i.id, i.getRandomAmount()));
             }
             w.additionalResistance = r.additionalResistance;
             stack.shrink(1);
