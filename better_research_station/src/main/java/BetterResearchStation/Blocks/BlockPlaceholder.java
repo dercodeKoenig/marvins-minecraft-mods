@@ -2,6 +2,7 @@ package BetterResearchStation.Blocks;
 
 import BetterResearchStation.BlockEntities.EntityEngineeringStation;
 import BetterResearchStation.BlockEntities.EntityResearchStation;
+import BetterResearchStation.Registry;
 import BetterResearchStation.Utils.ItemUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
@@ -35,10 +36,13 @@ public class BlockPlaceholder extends Block {
     @Override
     public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         BlockPos station = pos.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise());
-        if (level.getBlockEntity(station) instanceof EntityEngineeringStation engineeringStation)
-            engineeringStation.openGui();
-        if (level.getBlockEntity(station) instanceof EntityResearchStation researchStation)
-            researchStation.openGui();
+        BlockState stationState = level.getBlockState(station);
+        if (stationState.getBlock() instanceof EngineeringStation) {
+            ((EngineeringStation)Registry.ENGINEERING_STATION.get()).useWithoutItem(stationState, level, station, player, hitResult);
+        }
+        if (stationState.getBlock() instanceof ResearchStation) {
+            ((ResearchStation)Registry.RESEARCH_STATION.get()).useWithoutItem(stationState, level, station, player, hitResult);
+        }
         return InteractionResult.SUCCESS_NO_ITEM_USED;
     }
 
