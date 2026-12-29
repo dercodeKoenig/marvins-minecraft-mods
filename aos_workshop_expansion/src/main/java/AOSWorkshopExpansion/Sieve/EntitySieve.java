@@ -255,7 +255,7 @@ public class EntitySieve extends BlockEntity implements IMechanicalBlockProvider
             for (RecipePartWithProbability item : currentRecipe.outputItems) {
                 item.computeRandomAmount();
                 int actual_num = item.getRandomAmount();
-                ItemStack output = ItemUtils.getItemStackFromIdOrTag(item.id, actual_num, level.registryAccess());
+                ItemStack output = ItemUtils.getItemStackFromIdOrTag(item.id, actual_num);
                 for (Direction i : Direction.values()) {
                     if (i == Direction.UP) continue;
                     IItemHandler inv = level.getCapability(Capabilities.ItemHandler.BLOCK, getBlockPos().relative(i), i.getOpposite());
