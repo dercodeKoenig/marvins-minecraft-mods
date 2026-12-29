@@ -60,7 +60,7 @@ public class ProgramAsteroidMiningMission extends ProgramMissionStartBase {
             Collections.shuffle(loot);
             for (RecipePartWithProbability item : loot) {
                 item.computeRandomAmount();
-                ItemStack resultStack = ItemUtils.getItemStackFromIdOrTag(item.id, item.getRandomAmount(), rocket.level().registryAccess());
+                ItemStack resultStack = ItemUtils.getItemStackFromIdOrTag(item.id, item.getRandomAmount());
                 for (BlockEntity be : rocket.blockEntities.values()) {
                     if (be instanceof EntityCargoHold cargoHold) {
                         for (int i = 0; i < cargoHold.itemStackHandler.getSlots(); i++) {
