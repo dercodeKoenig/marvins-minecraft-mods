@@ -1,0 +1,11 @@
+{
+  "target": "immersiveengineering:electromagnet",
+  "dependency": "engineering",
+  "requirements": [
+    "c:rods/steel:4",
+    "c:ingots/iron:1",
+    "immersiveengineering:component_electronic:1",
+    "immersiveengineering:wirecoil_copper:2"
+  ],
+  "group_id": 3
+}

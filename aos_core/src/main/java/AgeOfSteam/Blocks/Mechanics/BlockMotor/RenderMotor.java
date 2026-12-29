@@ -53,7 +53,7 @@ public class RenderMotor implements BlockEntityRenderer<EntityMotor> {
         if (tile.lastLight != packedLight || tile.mesh == null) {
             tile.lastLight = packedLight;
             ByteBufferBuilder byteBuffer = new ByteBufferBuilder(1024);
-            BufferBuilder b = new BufferBuilder(byteBuffer, VertexFormat.Mode.TRIANGLES, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
+            BufferBuilder b = new BufferBuilder(byteBuffer, VertexFormat.Mode.QUADS, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
             for (Face i : model.groupObjects.get("rotor").faces) {
                 i.addFaceForRender(new PoseStack(), b, packedLight, 0, 0xffffffff);
             }

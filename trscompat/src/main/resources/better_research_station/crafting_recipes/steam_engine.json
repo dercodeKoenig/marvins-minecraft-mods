@@ -1,0 +1,13 @@
+{
+  "target": "aos_steam_engine:steam_engine",
+  "dependency": "machinery",
+  "requirements": [
+    "aos_steam_engine:valve_input:1",
+    "minecraft:piston:1",
+    "c:plates/brass:4",
+    "c:ingots/bronze:2",
+    "c:plates/iron:8",
+    "railcraft:iron_gear:1"
+  ],
+  "group_id": 0
+}

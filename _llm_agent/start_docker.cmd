@@ -1,1 +1,1 @@
-docker compose run --rm agent
+docker compose up -d --no-recreate agent && docker exec -it agent bash

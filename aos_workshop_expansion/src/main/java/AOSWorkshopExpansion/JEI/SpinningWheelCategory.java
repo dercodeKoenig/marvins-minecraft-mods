@@ -2,44 +2,36 @@ package AOSWorkshopExpansion.JEI;
 
 
 import AOSWorkshopExpansion.Main;
-import ARLib.utils.ItemUtils;
-import ARLib.utils.RecipePart;
+import AOSWorkshopExpansion.SpinningWheel.SpinningWheelRecipeManager;
 import ARLib.utils.RecipePartWithProbability;
-import AOSWorkshopExpansion.SpinningWheel.SpinningWheelConfig;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
-import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
-import mezz.jei.api.gui.ingredient.IRecipeSlotRichTooltipCallback;
-import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import mezz.jei.common.gui.elements.DrawableResource;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 
 import javax.annotation.Nullable;
 
-public  class SpinningWheelCategory implements IRecipeCategory<SpinningWheelConfig.SpinningWheelRecipe> {
+import static AOSWorkshopExpansion.JEI.Utils.setSlotItemsFromRecipePart;
+
+public class SpinningWheelCategory implements IRecipeCategory<SpinningWheelRecipeManager.SpinningWheelRecipe> {
+
+    public static final RecipeType<SpinningWheelRecipeManager.SpinningWheelRecipe> recipeType = new RecipeType<>(
+            ResourceLocation.fromNamespaceAndPath(Main.MODID, "spinning_wheel_recipe"),
+            SpinningWheelRecipeManager.SpinningWheelRecipe.class
+    );
 
     public SpinningWheelCategory() {
     }
 
-    public static final RecipeType<SpinningWheelConfig.SpinningWheelRecipe> recipeType = new RecipeType<>(
-            ResourceLocation.fromNamespaceAndPath(Main.MODID, "spinning_wheel_recipe"),
-            SpinningWheelConfig.SpinningWheelRecipe.class
-    );
-
     @Override
-    public RecipeType<SpinningWheelConfig.SpinningWheelRecipe> getRecipeType() {
+    public RecipeType<SpinningWheelRecipeManager.SpinningWheelRecipe> getRecipeType() {
         return recipeType;
     }
 
@@ -63,50 +55,26 @@ public  class SpinningWheelCategory implements IRecipeCategory<SpinningWheelConf
         return null;
     }
 
-    void setSlotItemsFromRecipePart(RecipePart recipePart,     IRecipeSlotBuilder     slot){
-        String id = recipePart.id;
-        int num = recipePart.amount;
-        ItemStack required = ItemUtils.getItemStackFromid(id, num);
-        if (required != null) {
-            slot.addItemStack(required);
-        } else {
-            ItemStack[] thisCouldAllBeEasier = Ingredient.of(TagKey.create(Registries.ITEM, ResourceLocation.tryParse(id))).getItems();
-            for (int i = 0; i < thisCouldAllBeEasier.length; i++) {
-                thisCouldAllBeEasier[i].setCount(num);
-                slot.addItemStack(thisCouldAllBeEasier[i]);
-            }
-        }
-        slot.setBackground(new DrawableResource(ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/gui_item_slot_background.png"),0,0,18,18,0,0,0,0,18,18),0,0);
-        slot.addRichTooltipCallback(new IRecipeSlotRichTooltipCallback() {
-            @Override
-            public void onRichTooltip(IRecipeSlotView iRecipeSlotView, ITooltipBuilder iTooltipBuilder) {
-                if(recipePart instanceof RecipePartWithProbability rp) {
-                    iTooltipBuilder.add(Component.literal(String.valueOf(rp.p*100)+"%"));
-                }
-            }
-        });
-    }
-
     @Override
-    public void setRecipe(IRecipeLayoutBuilder builder, SpinningWheelConfig.SpinningWheelRecipe recipe, IFocusGroup focuses) {
+    public void setRecipe(IRecipeLayoutBuilder builder, SpinningWheelRecipeManager.SpinningWheelRecipe recipe, IFocusGroup focuses) {
 
 
         IRecipeSlotBuilder slot = builder.addSlot(RecipeIngredientRole.INPUT, 50, 0);
-        setSlotItemsFromRecipePart(recipe.inputItem,slot);
+        setSlotItemsFromRecipePart(recipe.inputItem, slot);
 
         int n = 0;
         int w = 7;
-        for(RecipePartWithProbability r : recipe.outputItems){
+        for (RecipePartWithProbability r : recipe.outputItems) {
             int x = n % w * 18 + 10;
             int y = n / w * 18 + 40;
             IRecipeSlotBuilder slotOutput = builder.addSlot(RecipeIngredientRole.OUTPUT, x, y);
-            setSlotItemsFromRecipePart(r,slotOutput);
+            setSlotItemsFromRecipePart(r, slotOutput);
             n++;
         }
     }
 
     @Override
-    public void draw(SpinningWheelConfig.SpinningWheelRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
+    public void draw(SpinningWheelRecipeManager.SpinningWheelRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
         guiGraphics.blit(
                 ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/arrow_down.png"),
                 63, 20,
@@ -115,12 +83,6 @@ public  class SpinningWheelCategory implements IRecipeCategory<SpinningWheelConf
                 12, 16,
                 12, 16
         );
-    }
-
-    @Override
-    public boolean isHandled(SpinningWheelConfig.SpinningWheelRecipe recipe) {
-        // Define whether this recipe should be shown or filtered out.
-        return true;
     }
 }
 

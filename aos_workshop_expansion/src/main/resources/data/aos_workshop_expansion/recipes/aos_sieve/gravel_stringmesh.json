@@ -1,0 +1,15 @@
+{
+  "requiredMesh": "aos_workshop_expansion:string_mesh",
+  "inputItemId": "minecraft:gravel",
+  "outputItems": [
+    { "id": "minecraft:flint", "amount": 3, "p": 0.25 },
+    { "id": "minecraft:iron_nugget", "amount": 3, "p": 0.08 },
+    { "id": "minecraft:gold_nugget", "amount": 2, "p": 0.04 },
+    { "id": "minecraft:coal", "amount": 2, "p": 0.07 },
+    { "id": "minecraft:lapis_lazuli", "amount": 2, "p": 0.03 },
+    { "id": "minecraft:emerald", "amount": 1, "p": 0.008 },
+    { "id": "minecraft:diamond", "amount": 1, "p": 0.005 }
+  ],
+  "timeRequired": 3.0,
+  "additionalResistance": 20.0
+}

@@ -1,7 +1,6 @@
 package BetterPipes;
 
-import BetterPipes.PipeBase.ItemAutoPumpUpgrade;
-import BetterPipes.PipeBase.EntityPipe;
+import BetterPipes.Items.ItemAutoPumpUpgrade;
 import BetterPipes.Pipes.BlockIronPipe;
 import BetterPipes.Pipes.BlockWoodenPipe;
 import BetterPipes.Pipes.EntityIronPipe;

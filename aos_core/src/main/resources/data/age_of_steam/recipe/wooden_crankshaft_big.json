@@ -1,16 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " A ",
-    "AIA",
-    "   "
+    " a ",
+    "sAs",
+    " c "
   ],
   "key": {
-    "I": {
-      "tag": "minecraft:planks"
-    },
-    "A": {
+    "a": {
       "item": "age_of_steam:wooden_axle"
+    },
+    "s": {
+      "item": "minecraft:stick"
+    },
+    "c": {
+      "item": "age_of_steam:casing_slab"
     }
   },
   "result": {

@@ -1,0 +1,9 @@
+{
+  "target": "tinkersclassiccomplement:heater",
+  "dependency": "refining",
+  "requirements": [
+    "tinkersclassic:seared_brick:6",
+    "minecraft:furnace:1"
+  ],
+  "group_id": 2
+}

@@ -1,6 +1,6 @@
 package AWGenerators.StirlingGenerator;
 
-import AWGenerators.Config.Config;
+import AWGenerators.Config;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -32,6 +33,8 @@ import static AWGenerators.Registry.ENTITY_STIRLING_GENERATOR;
 
 public class BlockStirlingGenerator extends Block implements EntityBlock {
 
+    VoxelShape notFullBlock = Shapes.create(0.01, 0.01, 0.01, 0.99, 0.99, 0.99);
+
     public BlockStirlingGenerator() {
         super(Properties.of().noOcclusion().strength(1.0f));
         BlockState state = this.stateDefinition.any();
@@ -41,6 +44,7 @@ public class BlockStirlingGenerator extends Block implements EntityBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        tooltipComponents.add(Component.literal("Small, Portable, Efficient"));
         tooltipComponents.add(Component.literal("Max Force: " + Config.INSTANCE.stirlingGenerator_maxForceMultiplier));
         tooltipComponents.add(Component.literal("Max Speed: " + Config.INSTANCE.stirlingGenerator_maxForceMultiplier / Config.INSTANCE.stirlingGenerator_k + "rad/s"));
         tooltipComponents.add(Component.literal("Friction: " + Config.INSTANCE.stirlingGenerator_friction));
@@ -59,13 +63,8 @@ public class BlockStirlingGenerator extends Block implements EntityBlock {
     }
 
     @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        if (placer != null) {
-            if (placer.isShiftKeyDown())
-                level.setBlock(pos, state.setValue(BlockStateProperties.HORIZONTAL_FACING, placer.getDirection()), 3);
-            else
-                level.setBlock(pos, state.setValue(BlockStateProperties.HORIZONTAL_FACING, placer.getDirection().getOpposite()), 3);
-        }
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection());
     }
 
     public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
@@ -92,7 +91,6 @@ public class BlockStirlingGenerator extends Block implements EntityBlock {
         return EntityStirlingGenerator::tick;
     }
 
-    VoxelShape notFullBlock = Shapes.create(0.01,0.01,0.01,0.99,0.99,0.99);
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return notFullBlock;
     }

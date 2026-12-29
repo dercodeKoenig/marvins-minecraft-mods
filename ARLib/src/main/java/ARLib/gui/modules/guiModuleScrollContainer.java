@@ -9,7 +9,7 @@ import java.util.List;
 
 public class guiModuleScrollContainer extends GuiModuleBase {
 
-    public double top_extra_offset = 0;
+    public double scrollOffset = 0;
     public List<GuiModuleBase> modules;
     protected int w;
     protected int h;
@@ -17,7 +17,11 @@ public class guiModuleScrollContainer extends GuiModuleBase {
     int backgroundColor;
 
     public guiModuleScrollContainer(List<GuiModuleBase> modules, int backgroundColor, IGuiHandler guiHandler, int x, int y, int w, int h) {
-        super(-1, guiHandler, x, y);
+        this(-1, modules, backgroundColor, guiHandler, x, y, w, h);
+    }
+
+    public guiModuleScrollContainer(int id, List<GuiModuleBase> modules, int backgroundColor, IGuiHandler guiHandler, int x, int y, int w, int h) {
+        super(id, guiHandler, x, y);
         this.w = w;
         this.h = h;
         this.modules = modules;
@@ -39,16 +43,20 @@ public class guiModuleScrollContainer extends GuiModuleBase {
     @Override
     public void client_onMouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (isMouseOver(mouseX, mouseY, onGuiX, onGuiY, w, h)) {
-            this.top_extra_offset += scrollY * 10;
+            this.scrollOffset += scrollY * 10;
         }
-        this.top_extra_offset = Math.min(0, this.top_extra_offset);
+        this.scrollOffset = Math.min(0, this.scrollOffset);
         int maxY = 0;
         for (int n = 0; n < modules.size(); n++) {
             if (!(n < modules.size())) break;
             GuiModuleBase i = modules.get(n);
             maxY = Math.max(maxY, i.y);
         }
-        this.top_extra_offset = Math.max(-maxY, this.top_extra_offset);
+        updateScrollOffset(Math.max(-maxY, this.scrollOffset));
+    }
+
+    public void updateScrollOffset(double scrollOffset){
+        this.scrollOffset = scrollOffset;
         setGuiOffset(left, top);
     }
 
@@ -60,7 +68,7 @@ public class guiModuleScrollContainer extends GuiModuleBase {
         for (int n = 0; n < modules.size(); n++) {
             if (!(n < modules.size())) break;
             GuiModuleBase i = modules.get(n);
-            i.setGuiOffset(left + x, (int) (top + y + top_extra_offset));
+            i.setGuiOffset(left + x, (int) (top + y + scrollOffset));
         }
     }
 

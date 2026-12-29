@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "state=true": {
+      "model": "minecraft:block/air"
+    },
+    "state=false,facing=north": {
+      "model": "aos_steam_engine:block/steam_engine_heavy_bearing", "y": 0
+    },
+    "state=false,facing=south": {
+      "model": "aos_steam_engine:block/steam_engine_heavy_bearing", "y": 180
+    },
+    "state=false,facing=east": {
+      "model": "aos_steam_engine:block/steam_engine_heavy_bearing", "y": 90
+    },
+    "state=false,facing=west": {
+      "model": "aos_steam_engine:block/steam_engine_heavy_bearing", "y": 270
+    }
+  }
+}

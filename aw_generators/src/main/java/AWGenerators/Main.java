@@ -1,7 +1,6 @@
 package AWGenerators;
 
 import ARLib.network.SimpleNetworkPacket;
-import AWGenerators.Config.Config;
 import AWGenerators.StirlingGenerator.EntityStirlingGenerator;
 import AWGenerators.StirlingGenerator.RenderStirlingGenerator;
 import AWGenerators.WaterWheel.RenderWaterWheelGenerator;

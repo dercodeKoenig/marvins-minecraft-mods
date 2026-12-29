@@ -5,6 +5,9 @@
         },
         "axis=x": {
             "model": "age_of_steam:block/crankshaft_base", "y": 90
+        },
+        "axis=y": {
+            "model": "minecraft:block/air"
         }
     }
 }

@@ -1,0 +1,9 @@
+{
+  "target": "age_of_steam:wooden_flywheel_large",
+  "dependency": "theory_of_gravity",
+  "requirements": [
+    "minecraft:planks:8",
+    "age_of_steam:wooden_flywheel:1"
+  ],
+  "group_id": 0
+}

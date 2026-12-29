@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": {
+    "type": "neoforge:any"
+  },
+  "features": [
+    "oil_springs:oil_spring"
+  ],
+  "step": "underground_decoration"
+}

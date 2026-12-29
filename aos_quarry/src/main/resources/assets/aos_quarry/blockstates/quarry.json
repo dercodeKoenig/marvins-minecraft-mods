@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "aos_quarry:block/quarry" },
+    "facing=east":  { "model": "aos_quarry:block/quarry", "y": 90 },
+    "facing=south": { "model": "aos_quarry:block/quarry", "y": 180 },
+    "facing=west":  { "model": "aos_quarry:block/quarry", "y": 270 }
+  }
+}

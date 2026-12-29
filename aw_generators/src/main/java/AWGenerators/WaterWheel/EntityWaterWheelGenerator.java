@@ -2,7 +2,7 @@ package AWGenerators.WaterWheel;
 
 import ARLib.network.INetworkTagReceiver;
 import ARLib.utils.VertexBufferCleaner;
-import AWGenerators.Config.Config;
+import AWGenerators.Config;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -18,7 +18,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 
@@ -27,19 +30,18 @@ import static AWGenerators.Registry.ENTITY_WATERWHEEL_GENERATOR;
 
 public class EntityWaterWheelGenerator extends BlockEntity implements INetworkTagReceiver, IMechanicalBlockProvider {
 
+    private static final double MIN_FLOW = 0.1;
     public VertexBuffer vertexBuffer;
     public MeshData mesh;
-    public int lastLight = -1;;
-
+    
+    public int lastLight = -1;
     public double myInertia = Config.INSTANCE.waterWheel_inertia;
-    public    double maxStress = Config.INSTANCE.waterWheel_maxStress;
+    public double maxStress = Config.INSTANCE.waterWheel_maxStress;
     public double defaultFriction = Config.INSTANCE.waterWheel_friction;
-    public  double maxForceMultiplier = Config.INSTANCE.waterWheel_maxForceMultiplier;
-    public  double k = Config.INSTANCE.waterWheel_k;
-
+    public double maxForceMultiplier = Config.INSTANCE.waterWheel_maxForceMultiplier;
+    public double k = Config.INSTANCE.waterWheel_k;
     public double myFriction = 10;
     public double myForce = 0;
-
     public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
         @Override
         public double getMaxStress() {
@@ -77,86 +79,83 @@ public class EntityWaterWheelGenerator extends BlockEntity implements INetworkTa
         }
     }
 
+    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
+        ((EntityWaterWheelGenerator) t).tick();
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
         myMechanicalBlock.mechanicalOnload();
     }
 
-    boolean isBlockStateValid(BlockState s){
-        return s.getBlock() == Blocks.AIR || s.getFluidState().getType() == Fluids.WATER ||s.getFluidState().getType() == Fluids.FLOWING_WATER;
+    boolean isBlockStateValid(BlockState s) {
+        return s.getBlock() == Blocks.AIR || s.getFluidState().getType() == Fluids.WATER || s.getFluidState().getType() == Fluids.FLOWING_WATER;
+    }
+
+    /** +1 / -1 / 0 depending on whether water flows along 'axis' at pos */
+    private double flowAlong(BlockPos pos, Direction axis) {
+        FluidState fs = level.getFluidState(pos);
+        if (fs.isEmpty()) return 0;
+        Vec3 flow = fs.getFlow(level, pos);
+        return flow.x * axis.getStepX() + flow.z * axis.getStepZ();
+    }
+
+    private boolean isFallingWater(BlockPos pos) {
+        FluidState fs = level.getFluidState(pos);
+        if (fs.isEmpty() || fs.isSource()) return false;
+        if (fs.hasProperty(FlowingFluid.FALLING) && fs.getValue(FlowingFluid.FALLING)) return true;
+        // fallback for custom fluids without the property: water above feeding it
+        return !level.getFluidState(pos.above()).isEmpty();
     }
 
     public void tick() {
         myMechanicalBlock.mechanicalTick();
 
         boolean canRun = true;
-
         double outputForce = 0;
+
         Direction myFacing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
         BlockPos wheelCenterPos = getBlockPos().relative(myFacing.getOpposite());
-        BlockPos lowerCenterPos =wheelCenterPos.below();
+        BlockPos lowerCenterPos = wheelCenterPos.below();
         BlockPos lowerCorner1 = lowerCenterPos.relative(myFacing.getClockWise());
         BlockPos lowerCorner2 = lowerCenterPos.relative(myFacing.getCounterClockWise());
-
-        if(!isBlockStateValid(level.getBlockState(lowerCenterPos)))canRun = false;
-        if(!isBlockStateValid(level.getBlockState(lowerCenterPos.above())))canRun = false;
-        if(!isBlockStateValid(level.getBlockState(lowerCenterPos.above().above())))canRun = false;
-
-        BlockState bs1 = level.getBlockState(lowerCorner1);
-        if(!isBlockStateValid(bs1))canRun = false;
-        int waterLevel1 = 0;
-        if(bs1.getFluidState().getType() == Fluids.WATER) {
-            waterLevel1 = 20;
-        }
-        if(bs1.getFluidState().getType() == Fluids.FLOWING_WATER) {
-            waterLevel1= bs1.getFluidState().getAmount();
-        }
-        BlockState bs2 = level.getBlockState(lowerCorner2);
-        if(!isBlockStateValid(bs2))canRun = false;
-        int waterLevel2 = 0;
-        if(bs2.getFluidState().getType() == Fluids.WATER) {
-            waterLevel2 = 20;
-        }
-        if(bs2.getFluidState().getType() == Fluids.FLOWING_WATER) {
-            waterLevel2= bs2.getFluidState().getAmount();
-        }
-        if(waterLevel1 > waterLevel2)
-            outputForce+=1;
-        else if(waterLevel1 < waterLevel2)
-            outputForce-=1;
-
-
         BlockPos center1 = lowerCorner1.above();
-        BlockState bs3 = level.getBlockState(center1);
-        if(!isBlockStateValid(bs3))canRun = false;
-        if(bs3.getFluidState().getType() == Fluids.WATER || bs3.getFluidState().getType() == Fluids.FLOWING_WATER) {
-            outputForce+=2;
-        }
-
-
         BlockPos center2 = lowerCorner2.above();
-        BlockState bs4 = level.getBlockState(center2);
-        if(!isBlockStateValid(bs4))canRun = false;
-        if(bs4.getFluidState().getType() == Fluids.WATER || bs4.getFluidState().getType() == Fluids.FLOWING_WATER) {
-            outputForce-=2;
+
+        // --- validity checks ---
+        BlockPos[] mustBeValid = {
+                lowerCenterPos, lowerCenterPos.above(), lowerCenterPos.above().above(),
+                lowerCorner1, lowerCorner2, center1, center2,
+                center1.above(), center2.above()
+        };
+        for (BlockPos p : mustBeValid) {
+            if (!isBlockStateValid(level.getBlockState(p))) canRun = false;
         }
 
-        if(getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxisDirection() == Direction.AxisDirection.NEGATIVE)
+        // --- bottom: flow direction decides, strength is fixed ---
+        // + = water moving from corner1 side toward corner2 side
+        Direction towardCorner2 = myFacing.getCounterClockWise();
+        double bottomFlow = flowAlong(lowerCenterPos, towardCorner2)
+                + flowAlong(lowerCorner1, towardCorner2)
+                + flowAlong(lowerCorner2, towardCorner2);
+        if (bottomFlow > MIN_FLOW) outputForce += 1;
+        else if (bottomFlow < -MIN_FLOW) outputForce -= 1;
+
+        // --- sides: falling water pushes harder, fixed strength ---
+        if (isFallingWater(center1)) outputForce += 2;
+        if (isFallingWater(center2)) outputForce -= 2;
+
+        if (myFacing.getAxisDirection() == Direction.AxisDirection.NEGATIVE)
             outputForce = -outputForce;
 
+        outputForce = Math.clamp(outputForce, -1, 1); // more water no longer makes it stronger
 
-        if(!isBlockStateValid(level.getBlockState(center1.above())))canRun = false;
-        if(!isBlockStateValid(level.getBlockState(center2.above())))canRun = false;
+        myFriction = canRun ? defaultFriction : 3000;
 
-        if(!canRun)myFriction = 3000;
-        else myFriction = defaultFriction;
-
-        myForce =  outputForce* maxForceMultiplier - k*Math.abs(outputForce) * Math.signum(myMechanicalBlock.internalVelocity) * Math.pow(Math.abs(myMechanicalBlock.internalVelocity),2);
-    }
-
-    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
-        ((EntityWaterWheelGenerator) t).tick();
+        myForce = outputForce * maxForceMultiplier
+                - k * Math.abs(outputForce) * Math.signum(myMechanicalBlock.internalVelocity)
+                * Math.pow(Math.abs(myMechanicalBlock.internalVelocity), 2);
     }
 
     @Override

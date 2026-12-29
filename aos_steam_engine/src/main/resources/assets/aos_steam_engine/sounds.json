@@ -1,0 +1,18 @@
+{
+  "steam_engine": {
+    "sounds": [
+      {
+        "name": "aos_steam_engine:steam_chuff1",
+        "preload": true
+      },
+      {
+        "name": "aos_steam_engine:steam_chuff2",
+        "preload": true
+      },
+      {
+        "name": "aos_steam_engine:steam_chuff3",
+        "preload": true
+      }
+    ]
+  }
+}

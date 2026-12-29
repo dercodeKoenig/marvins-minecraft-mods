@@ -1,0 +1,10 @@
+{
+  "target": "immersiveengineering:sample_drill",
+  "dependency": "geology",
+  "requirements": [
+    "immersiveengineering:steel_scaffolding_standard:4",
+    "immersiveengineering:steel_fence:3",
+    "immersiveengineering:light_engineering:2"
+  ],
+  "group_id": 3
+}

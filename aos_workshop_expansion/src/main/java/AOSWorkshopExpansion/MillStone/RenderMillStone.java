@@ -5,7 +5,9 @@ import ARLib.multiblockCore.BlockMultiblockMaster;
 import ARLib.obj.Face;
 import ARLib.obj.ModelFormatException;
 import ARLib.obj.WavefrontObject;
+import AgeOfSteam.Blocks.Mechanics.Axle.RenderWoodenAxle;
 import AgeOfSteam.Static;
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
@@ -56,12 +58,14 @@ public class RenderMillStone implements BlockEntityRenderer<EntityMillStone> {
     @Override
     public void render(EntityMillStone tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 
+        if(tile.vertexBufferAxle == null || tile.vertexBufferAxle.isInvalid())
+            return;
+
         if (tile.lastLight != packedLight) {
             tile.lastLight = packedLight;
 
             ByteBufferBuilder byteBuffer;
             BufferBuilder b;
-
 
             byteBuffer = new ByteBufferBuilder(1024);
             b = new BufferBuilder(byteBuffer, VertexFormat.Mode.TRIANGLES, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
@@ -97,10 +101,10 @@ public class RenderMillStone implements BlockEntityRenderer<EntityMillStone> {
         }
 
         BlockState state = tile.getBlockState();
-        if (!(state.getBlock() instanceof BlockMillStone)) return;
-
         Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+
         stack.translate(0.5f, 0.5f, 0.5f);
+
         Matrix4f m1 = new Matrix4f();
         m1 = m1.mul(stack.last().pose());
         double directionMultiplier = 1;
@@ -127,13 +131,13 @@ public class RenderMillStone implements BlockEntityRenderer<EntityMillStone> {
 
         RenderSystem.setShader(GameRenderer::getRendertypeEntitySolidShader);
         ShaderInstance shader = RenderSystem.getShader();
-        RenderSystem.setShaderTexture(0, texAxle);
+        Uniform normalMat = shader.getUniform("NormalMat");
 
         Matrix4f m2 = new Matrix4f(m1);
-
         m2 = m2.rotate(new Quaternionf().fromAxisAngleDeg(0f, 0f, 1f, (float) rotation));
+        RenderSystem.setShaderTexture(0, texAxle);
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        shader.getUniform("NormalMat").set(Static.getNormalMat(m2));
+        if (normalMat != null) normalMat.set(Static.getNormalMat(m2));
         shader.apply();
         tile.vertexBufferAxle.bind();
         tile.vertexBufferAxle.draw();
@@ -149,17 +153,16 @@ public class RenderMillStone implements BlockEntityRenderer<EntityMillStone> {
 
         RenderSystem.setShaderTexture(0, texStone);
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        shader.getUniform("NormalMat").set(Static.getNormalMat(m2));
+        if (normalMat != null) normalMat.set(Static.getNormalMat(m2));
         shader.apply();
         tile.vertexBufferStone.bind();
         tile.vertexBufferStone.draw();
 
         Matrix4f m3 = new Matrix4f(m1);
-
-        RenderSystem.setShaderTexture(0, texStoneLarge);
         m3 = m3.rotate(new Quaternionf().fromAxisAngleDeg(0f, 1f, 0f, (float) -rotation * 0.25f));
+        RenderSystem.setShaderTexture(0, texStoneLarge);
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m3), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        shader.getUniform("NormalMat").set(Static.getNormalMat(m3));
+        if (normalMat != null) normalMat.set(Static.getNormalMat(m3));
         shader.apply();
         tile.vertexBufferPlate.bind();
         tile.vertexBufferPlate.draw();
@@ -175,7 +178,6 @@ public class RenderMillStone implements BlockEntityRenderer<EntityMillStone> {
             float scale = 0.4f;
             stack.scale(scale, scale, scale);
             Minecraft.getInstance().getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, packedLight, packedOverlay, stack, bufferSource, null, 0);
-
 
             stack.popPose();
         }

@@ -6,13 +6,9 @@ import ARLib.gui.modules.guiModuleItemHandlerSlot;
 import ARLib.gui.modules.guiModulePlayerInventorySlot;
 import ARLib.network.INetworkTagReceiver;
 import ARLib.network.PacketBlockEntity;
-import ARLib.utils.VertexBufferCleaner;
-import AWGenerators.Config.Config;
+import AWGenerators.Config;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
 import AgeOfSteam.Core.IMechanicalBlockProvider;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexBuffer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -26,8 +22,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -36,37 +30,17 @@ import static AWGenerators.Registry.ENTITY_STIRLING_GENERATOR;
 
 public class EntityStirlingGenerator extends BlockEntity implements INetworkTagReceiver, IMechanicalBlockProvider {
 
-
-    public VertexBuffer vertexBuffer_flywheel;
-    public MeshData mesh_flywheel;
-    public VertexBuffer vertexBuffer_flywheel_arm;
-    public MeshData mesh_flywheel_arm;
-    public VertexBuffer vertexBuffer_piston_arm1;
-    public MeshData mesh_piston_arm1;
-    public VertexBuffer vertexBuffer_piston_arm2;
-    public MeshData mesh_piston_arm2;
-    public VertexBuffer vertexBuffer_piston_crank1;
-    public MeshData mesh_piston_crank1;
-    public VertexBuffer vertexBuffer_piston_crank2;
-    public MeshData mesh_piston_crank2;
-    int lastLight = -1;;
-
-
-    public  double maxForceMultiplier = Config.INSTANCE.stirlingGenerator_maxForceMultiplier;
-    public  double k = Config.INSTANCE.stirlingGenerator_k;
-    public  double burnTimeMultiplier = Config.INSTANCE.stirlingGenerator_burnTimeMultiplier;
-
-    public  double myFriction = Config.INSTANCE.stirlingGenerator_friction;
-    public  double myInertia = Config.INSTANCE.stirlingGenerator_inertia;
-    public  double maxStress = Config.INSTANCE.stirlingGenerator_maxStress;
-
+    public double maxForceMultiplier = Config.INSTANCE.stirlingGenerator_maxForceMultiplier;
+    public double k = Config.INSTANCE.stirlingGenerator_k;
+    public double burnTimeMultiplier = Config.INSTANCE.stirlingGenerator_burnTimeMultiplier;
+    public double myFriction = Config.INSTANCE.stirlingGenerator_friction;
+    public double myInertia = Config.INSTANCE.stirlingGenerator_inertia;
+    public double maxStress = Config.INSTANCE.stirlingGenerator_maxStress;
     public double myForce = 0;
 
     public GuiHandlerBlockEntity guiHandler;
     public ItemStackHandler inventory;
-
     public int currentBurnTime;
-
     public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
         @Override
         public double getMaxStress() {
@@ -100,12 +74,10 @@ public class EntityStirlingGenerator extends BlockEntity implements INetworkTagR
         guiHandler = new GuiHandlerBlockEntity(this);
         inventory = new ItemStackHandler(1) {
             public boolean isItemValid(int slot, ItemStack stack) {
-                if (stack.getItem().getBurnTime(stack, null) > 0) {
-                    return true;
-                }
-                return false;
+                return stack.getItem().getBurnTime(stack, null) > 0;
             }
-            public void onContentsChanged(int slot){
+
+            public void onContentsChanged(int slot) {
                 EntityStirlingGenerator.this.setChanged();
             }
         };
@@ -118,34 +90,19 @@ public class EntityStirlingGenerator extends BlockEntity implements INetworkTagR
         for (GuiModuleBase i : guiModulePlayerInventorySlot.makePlayerInventoryModules(10, 50, 100, 0, 1, guiHandler)) {
             guiHandler.getModules().add(i);
         }
-
-
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            RenderSystem.recordRenderCall(() -> {
-                vertexBuffer_flywheel = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer_flywheel_arm = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer_piston_arm1 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer_piston_arm2 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer_piston_crank1 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBuffer_piston_crank2 = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-
-                VertexBufferCleaner.register(this, vertexBuffer_flywheel);
-                VertexBufferCleaner.register(this, vertexBuffer_flywheel_arm);
-                VertexBufferCleaner.register(this, vertexBuffer_piston_arm1);
-                VertexBufferCleaner.register(this, vertexBuffer_piston_arm2);
-                VertexBufferCleaner.register(this, vertexBuffer_piston_crank1);
-                VertexBufferCleaner.register(this, vertexBuffer_piston_crank2);
-            });
-        }
     }
 
-    public void openGui(){
-        if(level.isClientSide) {
+    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
+        ((EntityStirlingGenerator) t).tick();
+    }
+
+    public void openGui() {
+        if (level.isClientSide) {
             guiHandler.openGui(180, 150, true);
         }
     }
 
-    CompoundTag getUpdateTag(){
+    CompoundTag getUpdateTag() {
         CompoundTag t = new CompoundTag();
         t.putInt("burnTime", currentBurnTime);
         return t;
@@ -155,23 +112,23 @@ public class EntityStirlingGenerator extends BlockEntity implements INetworkTagR
     public void onLoad() {
         super.onLoad();
         myMechanicalBlock.mechanicalOnload();
-        if(level.isClientSide){
+        if (level.isClientSide) {
             CompoundTag onLoadRequest = new CompoundTag();
-            onLoadRequest.put("ping", new CompoundTag());
-            PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(this,onLoadRequest));
+            onLoadRequest.put("client_onLoad", new CompoundTag());
+            PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(this, onLoadRequest));
         }
     }
 
     public void tick() {
         myMechanicalBlock.mechanicalTick();
-        currentBurnTime --;
+        currentBurnTime--;
         if (!level.isClientSide) {
             guiHandler.serverTick();
 
             if (currentBurnTime <= 0) {
                 Item currentBurnItem = inventory.extractItem(0, 1, false).getItem();
                 currentBurnTime = (int) (burnTimeMultiplier * currentBurnItem.getBurnTime(new ItemStack(currentBurnItem), null));
-                PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this,getUpdateTag()));
+                PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
             }
             if (currentBurnTime > 0) {
                 float directionMultiplier = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : -1;
@@ -182,17 +139,13 @@ public class EntityStirlingGenerator extends BlockEntity implements INetworkTagR
         }
     }
 
-    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
-        ((EntityStirlingGenerator) t).tick();
-    }
-
     @Override
-    public void readServer(CompoundTag compoundTag,ServerPlayer p) {
-        myMechanicalBlock.mechanicalReadServer(compoundTag,p);
+    public void readServer(CompoundTag compoundTag, ServerPlayer p) {
+        myMechanicalBlock.mechanicalReadServer(compoundTag, p);
         guiHandler.readServer(compoundTag);
 
-        if(compoundTag.contains("ping")){
-                PacketDistributor.sendToPlayer(p,PacketBlockEntity.getBlockEntityPacket(this,getUpdateTag()));
+        if (compoundTag.contains("client_onLoad")) {
+            PacketDistributor.sendToPlayer(p, PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
         }
     }
 
@@ -201,7 +154,7 @@ public class EntityStirlingGenerator extends BlockEntity implements INetworkTagR
         myMechanicalBlock.mechanicalReadClient(compoundTag);
         guiHandler.readClient(compoundTag);
 
-        if(compoundTag.contains("burnTime")){
+        if (compoundTag.contains("burnTime")) {
             currentBurnTime = compoundTag.getInt("burnTime");
         }
     }
@@ -210,7 +163,7 @@ public class EntityStirlingGenerator extends BlockEntity implements INetworkTagR
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         myMechanicalBlock.mechanicalLoadAdditional(tag, registries);
-        inventory.deserializeNBT(registries,tag.getCompound("inventory"));
+        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
     }
 
     @Override

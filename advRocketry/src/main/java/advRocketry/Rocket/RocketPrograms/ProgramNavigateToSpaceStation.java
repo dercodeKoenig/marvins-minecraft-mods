@@ -45,7 +45,7 @@ public class ProgramNavigateToSpaceStation implements RocketProgram {
         // empty constructor required for save & load
     }
 
-    public ProgramNavigateToSpaceStation( EntityRocket rocket, ResourceLocation targetDimensionId, BlockPos target) {
+    public ProgramNavigateToSpaceStation(EntityRocket rocket, ResourceLocation targetDimensionId, BlockPos target) {
         this.target = target;
         this.targetDimensionId = targetDimensionId;
         this.originDimensionId = rocket.level().dimension().location();
@@ -94,7 +94,7 @@ public class ProgramNavigateToSpaceStation implements RocketProgram {
 
         if (rocket.level().dimension().location().equals(targetDimensionId)) {
 
-            if(unDockingProgram != null) {
+            if (unDockingProgram != null) {
                 unDockingProgram.run(rocket,
                         () -> {
                             // when on same dimension, stop after undocked from other station
@@ -104,8 +104,7 @@ public class ProgramNavigateToSpaceStation implements RocketProgram {
                             // if we are already undocked for some reason but still run this program, end it here!
                             unDockingProgram = null;
                         });
-            }
-            else {
+            } else {
                 if (dockingProgram == null) {
                     runWithoutDockingStation(rocket);
                 } else {
@@ -123,7 +122,7 @@ public class ProgramNavigateToSpaceStation implements RocketProgram {
                 // we are not at target dim, move to space!
                 navigateToSpaceTravelDimension.run(rocket, new NavigateToSpaceTravelDimension.SpaceReachedCallback() {
                     public boolean onSpaceReached() {
-                        if(rocket.level().isClientSide) return false;
+                        if (rocket.level().isClientSide) return false;
 
                         if (!targetDimension.isPositionInitialized()) {
                             // it has no location in space at this time, it would probably just fly to 0 0 0
@@ -159,14 +158,13 @@ public class ProgramNavigateToSpaceStation implements RocketProgram {
     }
 
 
-
     void runWithoutDockingStation(EntityRocket rocket) {
 
         rocket.controller.enableMainEngines(true, false);
         rocket.controller.enableSecondaryEngines(true, false);
         rocket.controller.setRotationRateMultiplier(1, false);
         rocket.controller.setDefaultTargetHeading(rocket.controller.getHeading(), false);
-        rocket.controller.setTargetFront(new Vec3(0,1,0), false);
+        rocket.controller.setTargetFront(new Vec3(0, 1, 0), false);
 
         Vec3 toTarget = target.getCenter().subtract(rocket.position());
 
@@ -180,55 +178,17 @@ public class ProgramNavigateToSpaceStation implements RocketProgram {
 
         // check if stopped (at target or collision maybe)
         if (rocket.getDeltaMovement().length() < 0.01 && toTarget.length() < 50) {
-            if(!rocket.level().isClientSide) {
+            if (!rocket.level().isClientSide) {
                 rocket.setDeltaMovement(0, 0, 0);
-            }
-            rocket.endProgram();
+                rocket.endProgram();
 
-
-            // place the initial blocks from container if possible / required
-            SpaceStationDimension spaceStationDimension = (SpaceStationDimension) DimensionManager.INSTANCE_SERVER.get(targetDimensionId);
-            if (!spaceStationDimension.initialBlocksPlaced()) {
-                placeInitialBlocks(rocket);
-            }
-        }
-    }
-
-    public void teleportToStation(EntityRocket rocket) {
-        if(rocket.level().isClientSide) return;
-
-
-        // if station is first visited, set position and parent dimension
-        // this should happen before teleport so the position is correct on initial sync
-        SpaceStationDimension spaceStationDimension = (SpaceStationDimension) DimensionManager.INSTANCE_SERVER.get(targetDimensionId);
-        if (!spaceStationDimension.isPositionInitialized()) {
-            // set the position and parent for the station depending on where we launch it
-            if (DimensionManager.INSTANCE_SERVER.get(originDimensionId) instanceof PlanetDimension planet) {
-                spaceStationDimension.initializePosition(
-                        null,
-                        planet.getDimensionId()
-                );
-            } else if (DimensionManager.INSTANCE_SERVER.get(originDimensionId) instanceof SpaceStationDimension originStation) {
-                spaceStationDimension.initializePosition(
-                        originStation.getPosition(0),
-                        originStation.getParentDimensionId()
-                );
-            } else {
-                spaceStationDimension.initializePosition(rocket.universePosition, null);
+                // place the initial blocks from container if possible / required
+                SpaceStationDimension spaceStationDimension = (SpaceStationDimension) DimensionManager.INSTANCE_SERVER.get(targetDimensionId);
+                if (!spaceStationDimension.initialBlocksPlaced()) {
+                    placeInitialBlocks(rocket);
+                }
             }
         }
-
-
-        ServerLevel targetLevel = DimensionManager.getServerLevel(targetDimensionId);
-
-        Vec3 targetPos = spawnPos.getCenter();
-
-        Vec3 entrySpeed = new Vec3(0, 0, 0);
-
-        EntityRocket newRocket = rocket.teleportTo(targetLevel, targetPos, entrySpeed);
-
-        Vec3 toTarget = target.getCenter().subtract(newRocket.position());
-        newRocket.controller.setHeadingAndFrontDirect(toTarget, toTarget.cross(new Vec3(0, 1, 0).cross(toTarget)));
     }
 
     void placeInitialBlocks(EntityRocket rocket) {
@@ -270,6 +230,43 @@ public class ProgramNavigateToSpaceStation implements RocketProgram {
         }
     }
 
+    public void teleportToStation(EntityRocket rocket) {
+        if (rocket.level().isClientSide) return;
+
+
+        // if station is first visited, set position and parent dimension
+        // this should happen before teleport so the position is correct on initial sync
+        SpaceStationDimension spaceStationDimension = (SpaceStationDimension) DimensionManager.INSTANCE_SERVER.get(targetDimensionId);
+        if (!spaceStationDimension.isPositionInitialized()) {
+            // set the position and parent for the station depending on where we launch it
+            if (DimensionManager.INSTANCE_SERVER.get(originDimensionId) instanceof PlanetDimension planet) {
+                spaceStationDimension.initializePosition(
+                        null,
+                        planet.getDimensionId()
+                );
+            } else if (DimensionManager.INSTANCE_SERVER.get(originDimensionId) instanceof SpaceStationDimension originStation) {
+                spaceStationDimension.initializePosition(
+                        originStation.getPosition(0),
+                        originStation.getParentDimensionId()
+                );
+            } else {
+                spaceStationDimension.initializePosition(rocket.universePosition, null);
+            }
+        }
+
+
+        ServerLevel targetLevel = DimensionManager.getServerLevel(targetDimensionId);
+
+        Vec3 targetPos = spawnPos.getCenter();
+
+        Vec3 entrySpeed = new Vec3(0, 0, 0);
+
+        EntityRocket newRocket = rocket.teleportTo(targetLevel, targetPos, entrySpeed);
+
+        Vec3 toTarget = target.getCenter().subtract(newRocket.position());
+        newRocket.controller.setHeadingAndFrontDirect(toTarget, toTarget.cross(new Vec3(0, 1, 0).cross(toTarget)));
+    }
+
     @Override
     public void readFromNbt(CompoundTag nbt) {
         target = NbtUtils.readBlockPos(nbt, "target").get();
@@ -299,13 +296,13 @@ public class ProgramNavigateToSpaceStation implements RocketProgram {
         tag.putString("targetDimensionId", targetDimensionId.toString());
         tag.putString("originDimensionId", originDimensionId.toString());
 
-        if(dockingProgram != null) {
+        if (dockingProgram != null) {
             tag.put("dockingProgram", dockingProgram.saveToNbt());
         }
-        if(unDockingProgram != null){
+        if (unDockingProgram != null) {
             tag.put("unDockingProgram", unDockingProgram.saveToNbt());
         }
-        if(navigateToSpaceTravelDimension != null){
+        if (navigateToSpaceTravelDimension != null) {
             tag.put("navigateToSpaceTravelDimension", navigateToSpaceTravelDimension.saveToNbt());
         }
         return tag;

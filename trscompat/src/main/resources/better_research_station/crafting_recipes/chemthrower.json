@@ -1,0 +1,12 @@
+{
+  "target": "immersiveengineering:chemthrower",
+  "dependency": "armaments",
+  "requirements": [
+    "minecraft:bucket:1",
+    "immersiveengineering:wooden_grip:2",
+    "immersiveengineering:heavy_engineering:1",
+    "immersiveengineering:fluid_pipe:1",
+    "immersiveengineering:toolupgrade_drill_waterproof:1"
+  ],
+  "group_id": 4
+}

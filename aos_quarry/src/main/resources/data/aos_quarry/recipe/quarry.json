@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P P",
+    "GDG",
+    "CHR"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "G": {
+      "item": "age_of_steam:iron_gear"
+    },
+    "D": {
+      "item": "aos_workshop_expansion:drill"
+    },
+    "H": {
+      "item": "minecraft:chest"
+    },
+    "C": {
+      "item": "age_of_steam:casing"
+    },
+    "R": {
+      "item": "age_of_steam:reinforced_gearbox"
+    }
+  },
+  "result": {
+    "id": "aos_quarry:quarry",
+    "count": 1
+  }
+}

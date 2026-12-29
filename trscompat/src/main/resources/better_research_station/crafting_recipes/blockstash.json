@@ -1,0 +1,10 @@
+{
+  "target": "minecolonies:blockstash",
+  "dependency": "navigation",
+  "requirements": [
+    "minecraft:planks:6",
+    "c:chests:2",
+    "structurize:sceptergold:1"
+  ],
+  "group_id": 1
+}

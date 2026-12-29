@@ -1,0 +1,9 @@
+{
+  "target": "tinkersclassic:seared_furnace_controller",
+  "dependency": "metallurgy",
+  "requirements": [
+    "tinkersclassic:seared_brick:8",
+    "minecraft:furnace:1"
+  ],
+  "group_id": 2
+}

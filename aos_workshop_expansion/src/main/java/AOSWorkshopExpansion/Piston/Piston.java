@@ -1,6 +1,7 @@
 package AOSWorkshopExpansion.Piston;
 
-import AgeOfSteam.Items.Hammer.ItemHammer;
+import AOSWorkshopExpansion.Config;
+import AgeOfSteam.Items.ItemHammer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -37,41 +38,7 @@ import static AOSWorkshopExpansion.Registry.ENTITY_PISTON;
 public class Piston extends Block implements EntityBlock, ItemHammer.HammerInteractionBlock {
 
     public static EnumProperty<SpecialFacing> SPECIALFACING = EnumProperty.create("facing", SpecialFacing.class);
-
-    public enum SpecialFacing implements StringRepresentable {
-        UP(Direction.UP, "up"), UP2(Direction.UP, "up2"),
-        DOWN(Direction.DOWN, "down"), DOWN2(Direction.DOWN, "down2"),
-        EAST(Direction.EAST, "east"),
-        WEST(Direction.WEST, "west"),
-        NORTH(Direction.NORTH, "north"),
-        SOUTH(Direction.SOUTH, "south");
-
-
-        public Direction direction;
-        public String name;
-
-        SpecialFacing(Direction direction, String name) {
-            this.direction = direction;
-            this.name = name;
-        }
-
-        @Override
-        public String getSerializedName() {
-            return name;
-        }
-        public static SpecialFacing fromDirection(Direction d){
-            if(d == Direction.UP) return UP;
-            if(d == Direction.DOWN) return DOWN;
-            if(d == Direction.EAST) return EAST;
-            if(d == Direction.WEST) return WEST;
-            if(d == Direction.NORTH) return NORTH;
-            if(d == Direction.SOUTH) return SOUTH;
-            return null;
-        }
-    }
-
     public static BooleanProperty STATE1 = BooleanProperty.create("state1");
-
 
     public Piston() {
         super(Properties.of().noOcclusion().strength(1));
@@ -82,10 +49,9 @@ public class Piston extends Block implements EntityBlock, ItemHammer.HammerInter
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.literal("Max Stress: " + PistonConfig.INSTANCE.maxStress));
-        tooltipComponents.add(Component.literal("Friction: " + PistonConfig.INSTANCE.baseResistance));
-        tooltipComponents.add(Component.literal("Friction per block: " + PistonConfig.INSTANCE.perBlockResistance));
-        tooltipComponents.add(Component.literal("Inertia: " + PistonConfig.INSTANCE.inertia));
+        tooltipComponents.add(Component.literal("Max Stress: " + Config.INSTANCE.Piston_Max_Stress));
+        tooltipComponents.add(Component.literal("Friction: " + Config.INSTANCE.Piston_Base_Resistance));
+        tooltipComponents.add(Component.literal("Friction per block: " + Config.INSTANCE.Piston_Per_Block_Resistance));
     }
 
     @Override
@@ -125,30 +91,62 @@ public class Piston extends Block implements EntityBlock, ItemHammer.HammerInter
         return EntityPiston::tick;
     }
 
-
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         Direction facing = state.getValue(SPECIALFACING).direction;
         return Shapes.create(
-                new AABB(0,0,0,1,1,1)
+                new AABB(0, 0, 0, 1, 1, 1)
                         .expandTowards(
-                                facing.getStepX()*0.5f,
-                                facing.getStepY()*0.5f,
-                                facing.getStepZ()*0.5f)
+                                facing.getStepX() * 0.5f,
+                                facing.getStepY() * 0.5f,
+                                facing.getStepZ() * 0.5f)
         );
     }
 
     @Override
     public InteractionResult onHammer(ItemStack itemStack, Level level, BlockPos blockPos, BlockState blockState, Player player, InteractionHand interactionHand) {
         SpecialFacing facing = blockState.getValue(SPECIALFACING);
-        if(facing == SpecialFacing.UP2)
-            level.setBlock(blockPos, blockState.setValue(SPECIALFACING, SpecialFacing.UP),3);
-        if(facing == SpecialFacing.UP)
-            level.setBlock(blockPos, blockState.setValue(SPECIALFACING, SpecialFacing.UP2),3);
-        if(facing == SpecialFacing.DOWN2)
-            level.setBlock(blockPos, blockState.setValue(SPECIALFACING, SpecialFacing.DOWN),3);
-        if(facing == SpecialFacing.DOWN)
-            level.setBlock(blockPos, blockState.setValue(SPECIALFACING, SpecialFacing.DOWN2),3);
+        if (facing == SpecialFacing.UP2)
+            level.setBlock(blockPos, blockState.setValue(SPECIALFACING, SpecialFacing.UP), 3);
+        if (facing == SpecialFacing.UP)
+            level.setBlock(blockPos, blockState.setValue(SPECIALFACING, SpecialFacing.UP2), 3);
+        if (facing == SpecialFacing.DOWN2)
+            level.setBlock(blockPos, blockState.setValue(SPECIALFACING, SpecialFacing.DOWN), 3);
+        if (facing == SpecialFacing.DOWN)
+            level.setBlock(blockPos, blockState.setValue(SPECIALFACING, SpecialFacing.DOWN2), 3);
         return InteractionResult.SUCCESS;
+    }
+
+    public enum SpecialFacing implements StringRepresentable {
+        UP(Direction.UP, "up"), UP2(Direction.UP, "up2"),
+        DOWN(Direction.DOWN, "down"), DOWN2(Direction.DOWN, "down2"),
+        EAST(Direction.EAST, "east"),
+        WEST(Direction.WEST, "west"),
+        NORTH(Direction.NORTH, "north"),
+        SOUTH(Direction.SOUTH, "south");
+
+
+        public Direction direction;
+        public String name;
+
+        SpecialFacing(Direction direction, String name) {
+            this.direction = direction;
+            this.name = name;
+        }
+
+        public static SpecialFacing fromDirection(Direction d) {
+            if (d == Direction.UP) return UP;
+            if (d == Direction.DOWN) return DOWN;
+            if (d == Direction.EAST) return EAST;
+            if (d == Direction.WEST) return WEST;
+            if (d == Direction.NORTH) return NORTH;
+            if (d == Direction.SOUTH) return SOUTH;
+            return null;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
     }
 }

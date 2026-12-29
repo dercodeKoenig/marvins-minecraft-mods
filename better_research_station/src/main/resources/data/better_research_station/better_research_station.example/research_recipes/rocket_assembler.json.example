@@ -1,0 +1,15 @@
+{
+  "id": "rocket_assembler",
+  "name": "Building a Rocket",
+  "dependencies": ["trade", "invention"],
+  "requirements": [
+    "c:dusts/redstone:32",
+    "minecraft:diamond:4"
+  ],
+  "required_advancements": [
+    "minecraft:story/mine_diamond",
+    "minecolonies:minecolonies/build_town_hall"
+  ],
+  "speed_factor": 0.3,
+  "requires_researcher": true
+}

@@ -2,7 +2,7 @@
     "type": "minecraft:crafting_shaped",
     "pattern": [
         "SAA",
-        " C ",
+        "PCP",
         "AAS"
     ],
     "key": {
@@ -13,7 +13,10 @@
             "tag": "c:stones"
         },
         "A": {
-            "tag": "c:axles"
+            "item": "age_of_steam:reinforced_axle"
+        },
+        "P": {
+            "item": "minecraft:piston"
         }
     },
     "result": {

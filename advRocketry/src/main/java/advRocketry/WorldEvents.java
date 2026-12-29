@@ -122,18 +122,7 @@ public class WorldEvents {
     }
 
     public static void onRenderStage(RenderLevelStageEvent event) {
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
-
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
-            //if(true)return;
-            Matrix4f proj = event.getProjectionMatrix();
-            Matrix4f view = event.getModelViewMatrix();
-            SkyRenderer.INSTANCE.renderSky(proj, view, partialTick);
-        }
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
-            // clouds will render next, disable stupid fog
-            FogRenderer.setupFog(Minecraft.getInstance().gameRenderer.getMainCamera(), FogRenderer.FogMode.FOG_SKY, 999990, false, 0);
-        }
+        
     }
 
     public static void CalculateDetachedCameraDistance(CalculateDetachedCameraDistanceEvent event) {

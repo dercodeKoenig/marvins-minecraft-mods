@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "trs_compat.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CraftingRecipeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

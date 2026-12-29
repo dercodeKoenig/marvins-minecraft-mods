@@ -32,11 +32,11 @@ public class RenderAxle implements BlockEntityRenderer<EntityAxleBase> {
     WavefrontObject model;
     ResourceLocation texture;
 
-    public RenderAxle(BlockEntityRendererProvider.Context c, ResourceLocation tex) {
+    public RenderAxle(BlockEntityRendererProvider.Context c, ResourceLocation tex, ResourceLocation model) {
         super();
         this.texture = tex;
         try {
-            model = new WavefrontObject(ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/rod_new.obj"));
+            this.model = new WavefrontObject(model);
         } catch (ModelFormatException ex) {
             throw new RuntimeException(ex);
         }
@@ -46,9 +46,8 @@ public class RenderAxle implements BlockEntityRenderer<EntityAxleBase> {
     @Override
     public void render(EntityAxleBase tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         BlockState axleState = tile.getBlockState();
-        if (!(axleState.getBlock() instanceof BlockAxleBase)) return;
 
-        // hide the block when it is part of multi-block-structure
+        // hide the block when it is part of multi-block-structure & should be hidden
         if (axleState.getValue(BlockMultiblockMaster.STATE_MULTIBLOCK_FORMED)) return;
 
         Direction.Axis facingAxis = axleState.getValue(BlockAxleBase.ROTATION_AXIS);
@@ -66,8 +65,6 @@ public class RenderAxle implements BlockEntityRenderer<EntityAxleBase> {
 
         VertexConsumer v = bufferSource.getBuffer(RenderType.entitySolid(texture));
 
-        for (Face i : model.groupObjects.get("Cube").faces) {
-            i.addFaceForRender(stack, v, packedLight, packedOverlay, 0xffffffff);
-        }
+        model.renderPart("axle", stack, v, packedLight, packedOverlay, 0xffffffff);
     }
 }

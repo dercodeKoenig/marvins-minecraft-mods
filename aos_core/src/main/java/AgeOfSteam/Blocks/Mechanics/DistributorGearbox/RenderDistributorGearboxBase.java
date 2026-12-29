@@ -30,11 +30,11 @@ public abstract class RenderDistributorGearboxBase implements BlockEntityRendere
     WavefrontObject model;
     ResourceLocation tex;
 
-    public RenderDistributorGearboxBase(BlockEntityRendererProvider.Context c, ResourceLocation texture) {
+    public RenderDistributorGearboxBase(BlockEntityRendererProvider.Context c, ResourceLocation texture, ResourceLocation model) {
         super();
         this.tex = texture;
         try {
-            model = new WavefrontObject(ResourceLocation.fromNamespaceAndPath(Main.MODID, "objmodels/distributor_gearbox.obj"));
+            this.model = new WavefrontObject(model);
         } catch (ModelFormatException ex) {
             throw new RuntimeException(ex);
         }
@@ -43,12 +43,15 @@ public abstract class RenderDistributorGearboxBase implements BlockEntityRendere
     @Override
     public void render(EntityDistributorGearboxBase tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 
+        if(tile.vertexBuffer == null || tile.vertexBuffer.isInvalid())
+            return;
+
         if (tile.lastLight != packedLight) {
             tile.lastLight = packedLight;
 
             ByteBufferBuilder byteBuffer = new ByteBufferBuilder(1024);
             BufferBuilder b = new BufferBuilder(byteBuffer, VertexFormat.Mode.TRIANGLES, POSITION_COLOR_TEXTURE_NORMAL_LIGHT);
-            for (Face i : model.groupObjects.get("Cube").faces) {
+            for (Face i : model.groupObjects.get("gear1").faces) {
                 i.addFaceForRender(new PoseStack(), b, packedLight, 0, 0xffffffff);
             }
             tile.mesh = b.build();
@@ -58,7 +61,6 @@ public abstract class RenderDistributorGearboxBase implements BlockEntityRendere
         }
 
         BlockState myState = tile.getBlockState();
-        if (!(myState.getBlock() instanceof BlockDistributorGearboxbase)) return;
         Direction.Axis normalAxis = myState.getValue(BlockDistributorGearboxbase.ROTATION_AXIS);
 
         Matrix4f modelMat = new Matrix4f();
@@ -81,7 +83,6 @@ public abstract class RenderDistributorGearboxBase implements BlockEntityRendere
         RenderSystem.setShaderTexture(0, tex);
 
         ShaderInstance shader = RenderSystem.getShader();
-        Uniform NormalMat = shader.getUniform("NormalMat");
 
         tile.vertexBuffer.bind();
 
@@ -92,19 +93,19 @@ public abstract class RenderDistributorGearboxBase implements BlockEntityRendere
             if (i == 0)
                 modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 0, 1.0f, (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
             if (i == 1)
-                modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 0, 1.0f, 14.7f - (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
+                modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 0, 1.0f, 15f - (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
             if (i == 2)
                 modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 0, 1.0f, (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
             if (i == 3)
-                modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 0, 1.0f, 14.7f - (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
+                modelMat2 = modelMat2.rotate(new Quaternionf().fromAxisAngleDeg((float) 0, (float) 0, 1.0f, 15f - (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
 
-            shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES,new Matrix4f(RenderSystem.getModelViewMatrix()).mul(modelMat2) , RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-            if(NormalMat != null)
+            shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(modelMat2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
+            Uniform NormalMat = shader.getUniform("NormalMat");
+            if (NormalMat != null)
                 NormalMat.set(Static.getNormalMat(modelMat2));
             shader.apply();
             tile.vertexBuffer.draw();
         }
-
 
         shader.clear();
         VertexBuffer.unbind();

@@ -198,25 +198,3 @@ idea {
     }
 }
 
-
-
-tasks.register('deobfJar', Jar) {
-    group = 'build'
-    description = 'Generates a deobfuscated jar'
-
-    // Define the output jar name
-    archiveClassifier.set('deobf')
-
-    // Include only the compiled classes and resources from the main source set
-    from sourceSets.main.output
-
-    // Handle duplicate entries
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-
-    // Enable ZIP64 in case the limit is still hit
-    zip64 = true
-}
-
-tasks.named('build') {
-    dependsOn tasks.named('deobfJar')
-}

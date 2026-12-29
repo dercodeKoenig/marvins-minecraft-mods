@@ -161,7 +161,7 @@ public abstract class EntityMultiblockMachineMaster extends EntityMultiblockMast
             String identifier = output.id;
             int totalToProduce = output.amount;
             if (totalToProduce > 0) {
-                InventoryUtils.createElements(fluidOutTiles.stream().map(x -> x.myTank).toList(), itemOutTiles.stream().map(x -> x.inventory).toList(), identifier, totalToProduce, level.registryAccess());
+                InventoryUtils.createElements(fluidOutTiles.stream().map(x -> x.myTank).toList(), itemOutTiles.stream().map(x -> x.inventory).toList(), identifier, totalToProduce);
             }
         }
     }
@@ -171,7 +171,7 @@ public abstract class EntityMultiblockMachineMaster extends EntityMultiblockMast
     }
 
     public boolean canFitOutputs(List<RecipePart> outputs, List<EntityFluidOutputBlock> fluidOutTiles, List<EntityItemOutputBlock> itemOutTiles) {
-        return InventoryUtils.canFitElements(itemOutTiles.stream().map(x -> x.inventory).toList(), fluidOutTiles.stream().map(x -> x.myTank).toList(), outputs, level.registryAccess());
+        return InventoryUtils.canFitElements(itemOutTiles.stream().map(x -> x.inventory).toList(), fluidOutTiles.stream().map(x -> x.myTank).toList(), outputs);
     }
 
 

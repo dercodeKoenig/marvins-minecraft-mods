@@ -1,0 +1,10 @@
+{
+  "inputItemId": "minecraft:mangrove_log",
+  "outputItems": [
+    {
+      "id": "minecraft:mangrove_planks",
+      "amount": 6
+    }
+  ],
+  "additionalResistance": 20.0
+}

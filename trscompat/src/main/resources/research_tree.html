@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Tree</title>
+<style>
+:root{--bg:#17130f;--card:#2a231b;--line:#6b5b45;--text:#f0e6d6;--dim:#a8997f;--accent:#e0a246;--next:#6fbf9f;--bad:#e0705a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,sans-serif;overflow:hidden}
+header{position:fixed;inset:0 0 auto 0;z-index:3;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#100d0ae6;border-bottom:1px solid var(--line)}
+input,button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit}
+input{width:260px}
+.dim{color:var(--dim)}
+#view{position:fixed;inset:0;cursor:grab;touch-action:none}
+#world{position:absolute;transform-origin:0 0}
+svg{position:absolute;overflow:visible}
+path{fill:none;stroke:var(--line);stroke-width:2}
+path.up{stroke:var(--accent);stroke-width:3}
+path.down{stroke:var(--next);stroke-width:3}
+.node{position:absolute;width:200px;height:62px;padding:10px 12px;background:var(--card);border:2px solid var(--line);border-radius:10px;cursor:pointer;user-select:none}
+.node b,.node span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node span{font-size:12px;color:var(--dim)}
+.node.researcher{padding-right:32px}
+.node.researcher::after{content:"R";position:absolute;top:-9px;right:-9px}
+.node.researcher::after,.badge{width:20px;height:20px;border-radius:50%;background:#8db4ff;color:#10151f;font:700 12px/20px system-ui,sans-serif;text-align:center}
+.badge{display:inline-block;margin-right:6px;vertical-align:middle}
+.need{margin-top:6px;color:#8db4ff}
+.node.missing{border-style:dashed;border-color:var(--bad)}
+.node.up{border-color:var(--accent)}
+.node.down{border-color:var(--next)}
+.node.sel{border-color:var(--text);background:#3b3124}
+.node.match{box-shadow:0 0 0 3px var(--accent)}
+.faded{opacity:.22}
+#tip{position:fixed;z-index:4;width:340px;max-height:70vh;overflow:auto;padding:12px 14px;background:#100d0a;border:1px solid var(--accent);border-radius:10px;box-shadow:0 8px 30px #000a}
+#tip h2{margin:0;font-size:16px}
+#tip h3{margin:12px 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+#tip ul{margin:0;padding-left:18px}
+#tip .item{margin:8px 0 2px;font-weight:600}
+#warn{position:fixed;left:14px;bottom:14px;z-index:3;max-width:520px;max-height:35vh;overflow:auto;background:#2c1712;border:1px solid var(--bad);border-radius:8px;padding:8px 12px}
+[hidden]{display:none!important}
+</style></head><body>
+<header>
+  <strong>Research Tree</strong>
+  <input id="search" type="search" placeholder="Search research or item">
+  <button id="fit">Fit to screen</button>
+  <span class="dim" id="stats"></span>
+  <span class="dim"><span class="badge">R</span>requires researcher</span>
+  <span class="dim">Hover for unlocks, click to pin. Drag to pan, scroll to zoom.</span>
+</header>
+<div id="view"><div id="world"><svg></svg></div></div>
+<div id="tip" hidden></div>
+<details id="warn" hidden><summary></summary><ul></ul></details>
+<script>
+const DATA = {"researches": [{"id": "armaments", "name": "Armaments", "dependencies": ["engineering"], "requirements": [], "speed": null, "researcher": false, "unlocks": [{"target": "immersiveengineering:chemthrower", "count": 1, "researcher": false, "dependency": "armaments", "requirements": [{"id": "minecraft:bucket", "count": 1}, {"id": "immersiveengineering:wooden_grip", "count": 2}, {"id": "immersiveengineering:heavy_engineering", "count": 1}, {"id": "immersiveengineering:fluid_pipe", "count": 1}, {"id": "immersiveengineering:toolupgrade_drill_waterproof", "count": 1}]}, {"target": "immersiveengineering:railgun", "count": 1, "researcher": false, "dependency": "armaments", "requirements": [{"id": "immersiveengineering:capacitor_hv", "count": 1}, {"id": "immersiveengineering:wooden_grip", "count": 1}, {"id": "c:ingots/steel", "count": 2}, {"id": "immersiveengineering:coil_mv", "count": 2}, {"id": "immersiveengineering:component_electronic_adv", "count": 1}]}, {"target": "immersiveengineering:revolver", "count": 1, "researcher": false, "dependency": "armaments", "requirements": [{"id": "immersiveengineering:gunpart_hammer", "count": 1}, {"id": "immersiveengineering:wooden_grip", "count": 1}, {"id": "immersiveengineering:gunpart_drum", "count": 1}, {"id": "immersiveengineering:component_steel", "count": 1}, {"id": "immersiveengineering:gunpart_barrel", "count": 1}]}], "missing": false, "level": 5}, {"id": "construction", "name": "Construction", "dependencies": ["the_wheel"], "requirements": [{"id": "minecraft:iron_pickaxe", "count": 1}, {"id": "c:strings", "count": 4}, {"id": "c:ingots/iron", "count": 4}, {"id": "minecraft:planks", "count": 16}, {"id": "minecraft:logs", "count": 4}], "speed": null, "researcher": false, "unlocks": [{"target": "age_of_steam:wooden_crankshaft_big", "count": 1, "researcher": false, "dependency": "construction", "requirements": [{"id": "age_of_steam:wooden_axle", "count": 1}, {"id": "c:rods/wooden", "count": 2}, {"id": "age_of_steam:casing_slab", "count": 1}]}, {"target": "age_of_steam:wooden_crankshaft_small", "count": 1, "researcher": false, "dependency": "construction", "requirements": [{"id": "age_of_steam:wooden_axle", "count": 1}, {"id": "c:rods/wooden", "count": 2}, {"id": "age_of_steam:casing_slab", "count": 1}]}, {"target": "aos_workshop_expansion:drill", "count": 1, "researcher": false, "dependency": "construction", "requirements": [{"id": "c:ingots/iron", "count": 3}, {"id": "immersiveengineering:drillhead_iron", "count": 1}, {"id": "age_of_steam:casing", "count": 1}, {"id": "age_of_steam:iron_gear", "count": 2}]}, {"target": "aos_workshop_expansion:millstone", "count": 1, "researcher": false, "dependency": "construction", "requirements": [{"id": "c:fences", "count": 4}, {"id": "age_of_steam:wooden_axle", "count": 1}, {"id": "age_of_steam:casing", "count": 1}]}, {"target": "aos_workshop_expansion:sieve", "count": 1, "researcher": false, "dependency": "construction", "requirements": [{"id": "age_of_steam:wooden_gear", "count": 2}, {"id": "age_of_steam:casing", "count": 1}, {"id": "minecraft:planks", "count": 4}]}, {"target": "aos_workshop_expansion:sieve_hopper_upgrade", "count": 1, "researcher": false, "dependency": "construction", "requirements": [{"id": "age_of_steam:wooden_gear", "count": 2}, {"id": "minecraft:hopper", "count": 1}, {"id": "minecraft:planks", "count": 2}]}, {"target": "aos_workshop_expansion:spinning_wheel", "count": 1, "researcher": false, "dependency": "construction", "requirements": [{"id": "age_of_steam:wooden_flywheel", "count": 1}, {"id": "age_of_steam:wooden_gear", "count": 2}, {"id": "age_of_steam:casing", "count": 1}]}, {"target": "aos_workshop_expansion:woodmill", "count": 1, "researcher": false, "dependency": "construction", "requirements": [{"id": "c:ingots/iron", "count": 4}, {"id": "minecraft:iron_axe", "count": 1}, {"id": "age_of_steam:casing", "count": 3}]}], "missing": false, "level": 2}, {"id": "defense", "name": "Defense", "dependencies": ["armaments"], "requirements": [], "speed": null, "researcher": false, "unlocks": [{"target": "immersive_mechanical:turret_laser", "count": 1, "researcher": false, "dependency": "defense", "requirements": [{"id": "immersiveengineering:toolupgrade_railgun_scope", "count": 1}, {"id": "immersiveengineering:tesla_coil", "count": 1}, {"id": "immersiveengineering:component_electronic_adv", "count": 1}, {"id": "immersiveengineering:capacitor_hv", "count": 1}, {"id": "immersiveengineering:turntable", "count": 1}, {"id": "immersiveengineering:rs_engineering", "count": 1}]}, {"target": "immersiveengineering:turret_chem", "count": 1, "researcher": false, "dependency": "defense", "requirements": [{"id": "immersiveengineering:toolupgrade_railgun_scope", "count": 1}, {"id": "immersiveengineering:chemthrower", "count": 1}, {"id": "immersiveengineering:component_electronic_adv", "count": 1}, {"id": "immersiveengineering:metal_barrel", "count": 1}, {"id": "immersiveengineering:turntable", "count": 1}, {"id": "immersiveengineering:rs_engineering", "count": 1}]}, {"target": "immersiveengineering:turret_gun", "count": 1, "researcher": false, "dependency": "defense", "requirements": [{"id": "immersiveengineering:toolupgrade_railgun_scope", "count": 1}, {"id": "immersiveengineering:revolver", "count": 1}, {"id": "immersiveengineering:component_electronic_adv", "count": 1}, {"id": "immersiveengineering:toolupgrade_revolver_magazine", "count": 1}, {"id": "immersiveengineering:turntable", "count": 1}, {"id": "immersiveengineering:rs_engineering", "count": 1}]}], "missing": false, "level": 6}, {"id": "engineering", "name": "Engineering", "dependencies": ["machinery", "mathematics"], "requirements": [{"id": "c:dusts/redstone", "count": 24}, {"id": "railcraft:iron_gear", "count": 8}, {"id": "immersiveengineering:wire_copper", "count": 24}, {"id": "minecraft:piston", "count": 12}, {"id": "c:leathers", "count": 4}, {"id": "immersiveengineering:basic_engineering", "count": 20}, {"id": "c:ingots/steel", "count": 8}], "speed": null, "researcher": true, "unlocks": [{"target": "age_of_steam:motor", "count": 1, "researcher": false, "dependency": "engineering", "requirements": [{"id": "age_of_steam:casing", "count": 2}, {"id": "immersiveengineering:wirecoil_copper", "count": 2}, {"id": "c:ingots/iron", "count": 4}]}, {"target": "immersiveengineering:blueprint", "count": 1, "researcher": false, "dependency": "engineering", "requirements": [{"id": "c:ingots/copper", "count": 1}, {"id": "c:ingots/lead", "count": 1}, {"id": "c:ingots/iron", "count": 1}, {"id": "c:dyes/blue", "count": 3}, {"id": "c:paper", "count": 3}]}, {"target": "immersiveengineering:conveyor_basic", "count": 3, "researcher": false, "dependency": "engineering", "requirements": [{"id": "railcraft:iron_gear", "count": 2}, {"id": "minecraft:redstone", "count": 1}, {"id": "c:leathers", "count": 3}]}, {"target": "immersiveengineering:electromagnet", "count": 1, "researcher": false, "dependency": "engineering", "requirements": [{"id": "c:rods/steel", "count": 4}, {"id": "c:ingots/iron", "count": 1}, {"id": "immersiveengineering:component_electronic", "count": 1}, {"id": "immersiveengineering:wirecoil_copper", "count": 2}]}, {"target": "immersiveengineering:fluid_pipe", "count": 1, "researcher": false, "dependency": "engineering", "requirements": [{"id": "c:plates/iron", "count": 2}]}, {"target": "immersiveengineering:fluid_sorter", "count": 1, "researcher": false, "dependency": "engineering", "requirements": [{"id": "immersiveengineering:component_iron", "count": 1}, {"id": "immersiveengineering:basic_engineering", "count": 1}, {"id": "immersiveengineering:fluid_pipe", "count": 1}]}, {"target": "immersiveengineering:item_batcher", "count": 1, "researcher": false, "dependency": "engineering", "requirements": [{"id": "immersiveengineering:component_iron", "count": 1}, {"id": "immersiveengineering:basic_engineering", "count": 1}, {"id": "immersiveengineering:component_electronic", "count": 1}]}, {"target": "immersiveengineering:sorter", "count": 1, "researcher": false, "dependency": "engineering", "requirements": [{"id": "immersiveengineering:component_iron", "count": 1}, {"id": "immersiveengineering:basic_engineering", "count": 1}, {"id": "immersiveengineering:conveyor_basic", "count": 1}]}], "missing": false, "level": 4}, {"id": "flight", "name": "Flight", "dependencies": ["navigation", "theory_of_gravity"], "requirements": [{"id": "minecraft:wool", "count": 16}, {"id": "minecraft:planks", "count": 20}, {"id": "c:paper", "count": 16}, {"id": "c:strings", "count": 12}], "speed": null, "researcher": false, "unlocks": [], "missing": false, "level": 3}, {"id": "geology", "name": "Geology", "dependencies": ["engineering", "mining"], "requirements": [], "speed": null, "researcher": false, "unlocks": [{"target": "immersiveengineering:sample_drill", "count": 1, "researcher": false, "dependency": "geology", "requirements": [{"id": "immersiveengineering:steel_scaffolding_standard", "count": 4}, {"id": "immersiveengineering:steel_fence", "count": 3}, {"id": "immersiveengineering:light_engineering", "count": 2}]}, {"target": "immersivepetroleum:seismic_survey", "count": 1, "researcher": false, "dependency": "geology", "requirements": [{"id": "immersiveengineering:steel_scaffolding_standard", "count": 4}, {"id": "immersiveengineering:gunpart_barrel", "count": 2}, {"id": "immersiveengineering:gunpart_hammer", "count": 1}, {"id": "immersiveengineering:component_iron", "count": 2}, {"id": "immersiveengineering:light_engineering", "count": 1}]}], "missing": false, "level": 5}, {"id": "invention", "name": "Invention", "dependencies": [], "requirements": [{"id": "minecraft:stick", "count": 12}, {"id": "minecraft:string", "count": 3}, {"id": "minecraft:torch", "count": 4}, {"id": "minecraft:coals", "count": 4}], "speed": null, "researcher": false, "unlocks": [], "missing": false, "level": 0}, {"id": "leadership", "name": "Leadership", "dependencies": [], "requirements": [{"id": "c:paper", "count": 10}, {"id": "c:rods/wooden", "count": 24}, {"id": "minecraft:torch", "count": 4}, {"id": "c:strings", "count": 3}, {"id": "c:ingots/gold", "count": 1}], "speed": null, "researcher": false, "unlocks": [{"target": "minecolonies:blockhuttownhall", "count": 1, "researcher": false, "dependency": "leadership", "requirements": [{"id": "minecraft:planks", "count": 7}, {"id": "structurize:sceptergold", "count": 2}]}, {"target": "minecolonies:supplycampdeployer", "count": 1, "researcher": false, "dependency": "leadership", "requirements": [{"id": "c:chests", "count": 5}]}, {"target": "minecolonies:supplychestdeployer", "count": 1, "researcher": false, "dependency": "leadership", "requirements": [{"id": "minecraft:boats", "count": 5}]}, {"target": "structurize:sceptergold", "count": 1, "researcher": false, "dependency": "leadership", "requirements": [{"id": "minecraft:stone_crafting_materials", "count": 1}, {"id": "c:rods/wooden", "count": 2}]}], "missing": false, "level": 0}, {"id": "machinery", "name": "Machinery", "dependencies": ["theory_of_gravity", "construction", "mechanics", "metallurgy"], "requirements": [{"id": "c:ingots/steel", "count": 12}, {"id": "c:ingots/iron", "count": 8}, {"id": "railcraft:bushing_gear", "count": 2}, {"id": "c:ingots/bronze", "count": 4}, {"id": "railcraft:iron_gear", "count": 2}, {"id": "age_of_steam:reinforced_gearbox", "count": 2}, {"id": "age_of_steam:reinforced_distributor_gearbox", "count": 2}, {"id": "age_of_steam:reinforced_tjunction", "count": 2}], "speed": null, "researcher": false, "unlocks": [{"target": "age_of_steam:reinforced_flywheel_large", "count": 1, "researcher": false, "dependency": "machinery", "requirements": [{"id": "age_of_steam:wooden_flywheel_large", "count": 1}, {"id": "c:ingots/iron", "count": 8}]}, {"target": "aos_steam_engine:boiler_tank", "count": 1, "researcher": false, "dependency": "machinery", "requirements": [{"id": "c:plates/iron", "count": 2}]}, {"target": "aos_steam_engine:fluid_firebox", "count": 1, "researcher": false, "dependency": "machinery", "requirements": [{"id": "minecraft:bucket", "count": 2}, {"id": "minecraft:iron_bars", "count": 2}, {"id": "minecraft:fire_charge", "count": 1}, {"id": "minecraft:furnace", "count": 1}, {"id": "minecraft:nether_brick", "count": 5}, {"id": "c:plates/iron", "count": 2}]}, {"target": "aos_steam_engine:solid_firebox", "count": 1, "researcher": false, "dependency": "machinery", "requirements": [{"id": "minecraft:nether_brick", "count": 7}, {"id": "minecraft:fire_charge", "count": 1}, {"id": "minecraft:furnace", "count": 1}]}, {"target": "aos_steam_engine:steam_engine", "count": 1, "researcher": false, "dependency": "machinery", "requirements": [{"id": "aos_steam_engine:valve_input", "count": 1}, {"id": "minecraft:piston", "count": 1}, {"id": "c:plates/brass", "count": 4}, {"id": "c:ingots/bronze", "count": 2}, {"id": "c:plates/iron", "count": 8}, {"id": "railcraft:iron_gear", "count": 1}]}, {"target": "aos_steam_engine:steam_engine_crankshaft", "count": 1, "researcher": false, "dependency": "machinery", "requirements": [{"id": "c:ingots/steel", "count": 4}, {"id": "railcraft:bushing_gear", "count": 1}]}, {"target": "aos_steam_engine:steam_engine_heavy_bearing", "count": 1, "researcher": false, "dependency": "machinery", "requirements": [{"id": "railcraft:bushing_gear", "count": 2}, {"id": "railcraft:steel_block", "count": 1}]}, {"target": "betterpipes:auto_pump_upgrade", "count": 1, "researcher": false, "dependency": "machinery", "requirements": [{"id": "c:ingots/iron", "count": 1}, {"id": "minecraft:buttons", "count": 1}, {"id": "minecraft:piston", "count": 1}]}], "missing": false, "level": 3}, {"id": "mathematics", "name": "Mathematics", "dependencies": ["theory_of_gravity", "mechanics", "trade"], "requirements": [{"id": "c:dusts/redstone", "count": 7}, {"id": "minecraft:book", "count": 3}, {"id": "minecraft:note_block", "count": 1}, {"id": "minecraft:coal", "count": 4}, {"id": "age_of_steam:wooden_gear", "count": 4}], "speed": null, "researcher": true, "unlocks": [{"target": "aos_quarry:capacity_upgrade", "count": 1, "researcher": false, "dependency": "mathematics", "requirements": [{"id": "age_of_steam:wooden_gear", "count": 4}, {"id": "minecraft:chest", "count": 1}]}, {"target": "aos_quarry:depth_upgrade", "count": 1, "researcher": false, "dependency": "mathematics", "requirements": [{"id": "immersiveengineering:wirecoil_structure_rope", "count": 2}, {"id": "age_of_steam:wooden_gear", "count": 2}]}, {"target": "aos_quarry:diamond_tools", "count": 1, "researcher": false, "dependency": "mathematics", "requirements": [{"id": "minecraft:diamond_pickaxe", "count": 1}, {"id": "minecraft:diamond_shovel", "count": 1}, {"id": "minecraft:diamond_axe", "count": 1}, {"id": "minecraft:string", "count": 1}]}, {"target": "aos_quarry:landmark", "count": 1, "researcher": false, "dependency": "mathematics", "requirements": [{"id": "minecraft:stick", "count": 1}, {"id": "minecraft:lapis_lazuli", "count": 1}]}, {"target": "chickenchunks:chunk_loader", "count": 1, "researcher": false, "dependency": "mathematics", "requirements": [{"id": "c:ingots/gold", "count": 5}, {"id": "c:ender_pearls", "count": 1}, {"id": "minecraft:enchanting_table", "count": 1}]}], "missing": false, "level": 3}, {"id": "mechanics", "name": "Mechanics", "dependencies": ["refining", "the_wheel"], "requirements": [{"id": "c:plates/iron", "count": 4}, {"id": "c:gears/iron", "count": 4}, {"id": "c:leathers", "count": 4}, {"id": "c:strings", "count": 4}, {"id": "age_of_steam:casing", "count": 4}, {"id": "minecraft:piston", "count": 2}], "speed": null, "researcher": false, "unlocks": [{"target": "age_of_steam:clutch", "count": 1, "researcher": false, "dependency": "mechanics", "requirements": [{"id": "age_of_steam:reinforced_axle", "count": 4}, {"id": "c:ingots/bronze", "count": 2}, {"id": "minecraft:piston", "count": 2}, {"id": "age_of_steam:casing", "count": 1}]}, {"target": "age_of_steam:reinforced_axle", "count": 1, "researcher": false, "dependency": "mechanics", "requirements": [{"id": "c:ingots/iron", "count": 2}, {"id": "age_of_steam:wooden_axle", "count": 1}]}, {"target": "age_of_steam:reinforced_distributor_gearbox", "count": 1, "researcher": false, "dependency": "mechanics", "requirements": [{"id": "age_of_steam:iron_gear", "count": 4}, {"id": "age_of_steam:reinforced_axle", "count": 4}, {"id": "age_of_steam:casing", "count": 1}]}, {"target": "age_of_steam:reinforced_gearbox", "count": 1, "researcher": false, "dependency": "mechanics", "requirements": [{"id": "age_of_steam:iron_gear", "count": 6}, {"id": "age_of_steam:reinforced_axle", "count": 2}, {"id": "age_of_steam:casing", "count": 1}]}, {"target": "age_of_steam:reinforced_tjunction", "count": 1, "researcher": false, "dependency": "mechanics", "requirements": [{"id": "age_of_steam:iron_gear", "count": 2}, {"id": "age_of_steam:casing", "count": 1}, {"id": "age_of_steam:reinforced_axle", "count": 2}]}, {"target": "aos_fluid_pump:pump", "count": 1, "researcher": false, "dependency": "mechanics", "requirements": [{"id": "c:axles", "count": 1}, {"id": "betterpipes:iron_pipe", "count": 2}, {"id": "c:fences", "count": 1}, {"id": "betterpipes:tank", "count": 1}, {"id": "c:barrels", "count": 1}, {"id": "age_of_steam:iron_gear", "count": 1}]}, {"target": "aos_workshop_expansion:conveyor_belt", "count": 4, "researcher": false, "dependency": "mechanics", "requirements": [{"id": "c:leathers", "count": 1}, {"id": "minecraft:paper", "count": 2}, {"id": "age_of_steam:wooden_gear", "count": 2}, {"id": "age_of_steam:casing_slab", "count": 1}]}, {"target": "aos_workshop_expansion:conveyor_engine", "count": 1, "researcher": false, "dependency": "mechanics", "requirements": [{"id": "age_of_steam:wooden_gear", "count": 2}, {"id": "age_of_steam:casing", "count": 1}, {"id": "c:ingots/iron", "count": 2}]}, {"target": "aos_workshop_expansion:piston", "count": 1, "researcher": false, "dependency": "mechanics", "requirements": [{"id": "c:ingots/iron", "count": 4}, {"id": "minecraft:redstone", "count": 1}, {"id": "minecraft:piston", "count": 1}, {"id": "age_of_steam:wooden_gear", "count": 2}, {"id": "age_of_steam:casing", "count": 1}]}, {"target": "aos_workshop_expansion:piston_extension", "count": 1, "researcher": false, "dependency": "mechanics", "requirements": [{"id": "c:ingots/iron", "count": 2}, {"id": "minecraft:planks", "count": 1}]}, {"target": "aos_workshop_expansion:piston_head", "count": 1, "researcher": false, "dependency": "mechanics", "requirements": [{"id": "c:ingots/iron", "count": 2}, {"id": "minecraft:planks", "count": 1}, {"id": "aos_workshop_expansion:piston_extension", "count": 1}]}], "missing": false, "level": 2}, {"id": "metallurgy", "name": "Metallurgy", "dependencies": ["refining"], "requirements": [{"id": "minecraft:charcoal", "count": 8}, {"id": "c:clay", "count": 8}, {"id": "minecraft:nether_brick", "count": 4}, {"id": "c:raw_materials/copper", "count": 6}, {"id": "c:buckets/lava", "count": 1}, {"id": "c:ingots/gold", "count": 4}], "speed": null, "researcher": false, "unlocks": [{"target": "immersiveengineering:blastbrick", "count": 1, "researcher": false, "dependency": "metallurgy", "requirements": [{"id": "c:bricks/nether", "count": 4}, {"id": "c:bricks", "count": 4}, {"id": "minecraft:magma_block", "count": 1}]}, {"target": "tinkersclassic:smeltery_controller", "count": 1, "researcher": false, "dependency": "metallurgy", "requirements": [{"id": "tinkersclassic:seared_brick", "count": 8}]}], "missing": false, "level": 2}, {"id": "mining", "name": "Mining", "dependencies": ["mechanics", "construction"], "requirements": [{"id": "minecraft:iron_pickaxe", "count": 1}, {"id": "minecraft:furnace_minecart", "count": 1}, {"id": "c:buckets/empty", "count": 1}, {"id": "minecraft:powered_rail", "count": 6}], "speed": null, "researcher": false, "unlocks": [{"target": "aos_quarry:iron_tools", "count": 1, "researcher": false, "dependency": "mining", "requirements": [{"id": "minecraft:iron_pickaxe", "count": 1}, {"id": "minecraft:iron_shovel", "count": 1}, {"id": "minecraft:iron_axe", "count": 1}, {"id": "minecraft:string", "count": 1}]}, {"target": "aos_quarry:quarry", "count": 1, "researcher": false, "dependency": "mining", "requirements": [{"id": "minecraft:piston", "count": 2}, {"id": "age_of_steam:iron_gear", "count": 2}, {"id": "aos_workshop_expansion:drill", "count": 1}, {"id": "minecraft:chest", "count": 1}, {"id": "age_of_steam:casing", "count": 1}, {"id": "age_of_steam:reinforced_gearbox", "count": 1}]}], "missing": false, "level": 3}, {"id": "navigation", "name": "Navigation", "dependencies": ["leadership"], "requirements": [{"id": "minecraft:compass", "count": 1}, {"id": "minecraft:coal", "count": 5}, {"id": "c:paper", "count": 12}, {"id": "minecraft:map", "count": 1}], "speed": null, "researcher": false, "unlocks": [{"target": "minecolonies:blockpostbox", "count": 1, "researcher": false, "dependency": "navigation", "requirements": [{"id": "minecraft:planks", "count": 5}, {"id": "c:chests", "count": 3}, {"id": "structurize:sceptergold", "count": 1}]}, {"target": "minecolonies:blockstash", "count": 1, "researcher": false, "dependency": "navigation", "requirements": [{"id": "minecraft:planks", "count": 6}, {"id": "c:chests", "count": 2}, {"id": "structurize:sceptergold", "count": 1}]}], "missing": false, "level": 1}, {"id": "refining", "name": "Refining", "dependencies": ["invention"], "requirements": [{"id": "c:ingots/iron", "count": 12}, {"id": "c:paper", "count": 10}, {"id": "minecraft:coals", "count": 12}, {"id": "c:ingots/gold", "count": 2}], "speed": null, "researcher": false, "unlocks": [{"target": "immersiveengineering:cokebrick", "count": 1, "researcher": false, "dependency": "refining", "requirements": [{"id": "c:clay", "count": 4}, {"id": "c:bricks", "count": 4}, {"id": "c:sandstone/blocks", "count": 1}]}, {"target": "tinkersclassiccomplement:alloy_tank", "count": 1, "researcher": false, "dependency": "refining", "requirements": [{"id": "tinkersclassic:faucet", "count": 2}, {"id": "tinkersclassic:seared_tank", "count": 1}]}, {"target": "tinkersclassiccomplement:heater", "count": 1, "researcher": false, "dependency": "refining", "requirements": [{"id": "tinkersclassic:seared_brick", "count": 6}, {"id": "minecraft:furnace", "count": 1}]}, {"target": "tinkersclassiccomplement:melter", "count": 1, "researcher": false, "dependency": "refining", "requirements": [{"id": "tinkersclassic:seared_brick", "count": 6}, {"id": "tinkersclassic:seared_tank", "count": 1}]}], "missing": false, "level": 1}, {"id": "the_wheel", "name": "The Wheel", "dependencies": ["invention"], "requirements": [{"id": "minecraft:planks", "count": 4}, {"id": "minecraft:stone", "count": 4}, {"id": "minecraft:dropper", "count": 1}, {"id": "minecraft:hopper", "count": 1}], "speed": null, "researcher": false, "unlocks": [{"target": "age_of_steam:hand_generator", "count": 1, "researcher": false, "dependency": "the_wheel", "requirements": [{"id": "age_of_steam:wooden_flywheel", "count": 1}, {"id": "age_of_steam:wooden_gear", "count": 2}, {"id": "age_of_steam:wooden_axle", "count": 1}, {"id": "minecraft:planks", "count": 3}]}, {"target": "age_of_steam:wooden_axle", "count": 1, "researcher": false, "dependency": "the_wheel", "requirements": [{"id": "minecraft:wooden_slabs", "count": 3}]}, {"target": "age_of_steam:wooden_distributor_gearbox", "count": 1, "researcher": false, "dependency": "the_wheel", "requirements": [{"id": "age_of_steam:wooden_gear", "count": 4}, {"id": "age_of_steam:wooden_axle", "count": 4}, {"id": "age_of_steam:casing", "count": 1}]}, {"target": "age_of_steam:wooden_flywheel", "count": 1, "researcher": false, "dependency": "the_wheel", "requirements": [{"id": "minecraft:planks", "count": 4}, {"id": "age_of_steam:wooden_axle", "count": 1}]}, {"target": "age_of_steam:wooden_gearbox", "count": 1, "researcher": false, "dependency": "the_wheel", "requirements": [{"id": "age_of_steam:wooden_gear", "count": 6}, {"id": "age_of_steam:wooden_axle", "count": 2}, {"id": "age_of_steam:casing", "count": 1}]}, {"target": "age_of_steam:wooden_tjunction", "count": 1, "researcher": false, "dependency": "the_wheel", "requirements": [{"id": "age_of_steam:wooden_gear", "count": 2}, {"id": "age_of_steam:wooden_axle", "count": 2}, {"id": "age_of_steam:casing", "count": 1}]}, {"target": "aw_generators:windmill_generator", "count": 1, "researcher": false, "dependency": "the_wheel", "requirements": [{"id": "minecraft:planks", "count": 5}, {"id": "age_of_steam:wooden_gear", "count": 2}, {"id": "age_of_steam:wooden_axle", "count": 1}, {"id": "age_of_steam:casing_slab", "count": 1}]}], "missing": false, "level": 1}, {"id": "theory_of_gravity", "name": "Theory of Gravity", "dependencies": ["the_wheel"], "requirements": [{"id": "c:ingots/iron", "count": 8}, {"id": "minecraft:apple", "count": 1}, {"id": "minecraft:book", "count": 1}, {"id": "c:strings", "count": 8}], "speed": null, "researcher": false, "unlocks": [{"target": "age_of_steam:wooden_flywheel_large", "count": 1, "researcher": false, "dependency": "theory_of_gravity", "requirements": [{"id": "minecraft:planks", "count": 8}, {"id": "age_of_steam:wooden_flywheel", "count": 1}]}, {"target": "aw_generators:waterwheel_generator", "count": 1, "researcher": false, "dependency": "theory_of_gravity", "requirements": [{"id": "minecraft:planks", "count": 4}, {"id": "minecraft:stick", "count": 4}, {"id": "age_of_steam:reinforced_axle_encased", "count": 1}]}], "missing": false, "level": 2}, {"id": "trade", "name": "Trade", "dependencies": ["navigation"], "requirements": [{"id": "c:ingots/gold", "count": 8}, {"id": "c:gems/diamond", "count": 3}, {"id": "minecraft:book", "count": 4}, {"id": "c:gems/emerald", "count": 1}], "speed": null, "researcher": false, "unlocks": [{"target": "better_research_station:spawn_researcher", "count": 1, "researcher": false, "dependency": "trade", "requirements": [{"id": "c:ingots/gold", "count": 2}, {"id": "c:foods/bread", "count": 1}]}, {"target": "minecraft:saddle", "count": 1, "researcher": false, "dependency": "trade", "requirements": [{"id": "c:leathers", "count": 3}, {"id": "c:ingots/iron", "count": 2}]}], "missing": false, "level": 2}], "warnings": []};
+const W = 200, H = 62, GX = 90, GY = 22;
+const $ = s => document.querySelector(s);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const pretty = id => id.split(":").pop().split("/").reverse().join(" ").replace(/_/g, " ");
+
+const nodes = new Map(DATA.researches.map(r => [r.id, {...r, children: []}]));
+nodes.forEach(n => n.dependencies.forEach(d => nodes.get(d).children.push(n.id)));
+
+// Layout: one column per level, then reorder to reduce line crossings.
+const columns = [];
+nodes.forEach(n => (columns[n.level] ||= []).push(n));
+columns.forEach(c => c.sort((a, b) => a.name.localeCompare(b.name)));
+const tallest = Math.max(1, ...columns.map(c => c.length));
+const place = () => columns.forEach((c, i) => c.forEach((n, j) => {
+  n.x = i * (W + GX); n.y = (j + (tallest - c.length) / 2) * (H + GY);
+}));
+place();
+for (let pass = 0; pass < 8; pass++) {
+  const forward = pass % 2 === 0;
+  (forward ? columns : [...columns].reverse()).forEach(c => {
+    c.forEach(n => {
+      const near = forward ? n.dependencies : n.children;
+      n.key = near.length ? near.reduce((s, id) => s + nodes.get(id).y, 0) / near.length : n.y;
+    });
+    c.sort((a, b) => a.key - b.key);
+    place();
+  });
+}
+
+const world = $("#world"), svg = $("svg"), view = $("#view"), tip = $("#tip");
+const edges = [];
+nodes.forEach(n => n.dependencies.forEach(d => {
+  const p = nodes.get(d), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  const x1 = p.x + W, y1 = p.y + H / 2, x2 = n.x, y2 = n.y + H / 2, bend = Math.max(GX / 2, (x2 - x1) / 2);
+  path.setAttribute("d", `M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}`);
+  svg.append(path);
+  edges.push({from: d, to: n.id, path});
+}));
+nodes.forEach(n => {
+  const box = el("div", null, "node" + (n.missing ? " missing" : "") + (n.researcher ? " researcher" : ""));
+  box.style.left = n.x + "px"; box.style.top = n.y + "px";
+  const count = n.unlocks.length;
+  const staffed = n.unlocks.filter(u => u.researcher).length;
+  box.append(el("b", n.name), el("span", n.missing ? "missing definition" : `${count} unlock${count === 1 ? "" : "s"}` + (staffed ? ` · ${staffed} need R` : "")));
+  box.addEventListener("pointerenter", e => { if (!pinned && e.pointerType === "mouse") show(n, box); });
+  box.addEventListener("pointerleave", e => { if (!pinned && e.pointerType === "mouse") clear(); });
+  box.addEventListener("click", e => { e.stopPropagation(); pinned = n.id; show(n, box); });
+  n.box = box;
+  world.append(box);
+});
+
+let pinned = null;
+function walk(id, key, seen = new Set()) {
+  for (const next of nodes.get(id)[key]) if (!seen.has(next)) { seen.add(next); walk(next, key, seen); }
+  return seen;
+}
+function stacks(list) {
+  const ul = el("ul");
+  list.forEach(s => { const li = el("li", `${s.count}× ${pretty(s.id)}`); li.title = s.id; ul.append(li); });
+  return ul;
+}
+function need(text) {
+  const div = el("div", null, "need");
+  div.append(el("span", "R", "badge"), text);
+  return div;
+}
+function show(n, box) {
+  const up = walk(n.id, "dependencies"), down = walk(n.id, "children");
+  nodes.forEach(m => {
+    m.box.classList.toggle("sel", m === n);
+    m.box.classList.toggle("up", up.has(m.id));
+    m.box.classList.toggle("down", down.has(m.id));
+    m.box.classList.toggle("faded", m !== n && !up.has(m.id) && !down.has(m.id));
+  });
+  edges.forEach(e => {
+    const isUp = up.has(e.from) && (up.has(e.to) || e.to === n.id);
+    const isDown = down.has(e.to) && (down.has(e.from) || e.from === n.id);
+    e.path.classList.toggle("up", isUp);
+    e.path.classList.toggle("down", isDown);
+    e.path.classList.toggle("faded", !isUp && !isDown);
+    if (isUp || isDown) svg.append(e.path);
+  });
+  tip.replaceChildren(el("h2", n.name), el("div", n.id + (n.speed != null ? ` · speed factor ${n.speed}` : ""), "dim"));
+  if (n.researcher) tip.append(need("Research requires a researcher"));
+  if (n.requirements.length) tip.append(el("h3", "Research cost"), stacks(n.requirements));
+  tip.append(el("h3", `Unlocks (${n.unlocks.length})`));
+  if (!n.unlocks.length) tip.append(el("div", "No crafting recipes", "dim"));
+  n.unlocks.forEach(u => {
+    const title = el("div", (u.count > 1 ? `${u.count}× ` : "") + pretty(u.target), "item"); title.title = u.target;
+    tip.append(title);
+    if (u.researcher) tip.append(need("Crafting requires a researcher"));
+    tip.append(stacks(u.requirements));
+  });
+  tip.hidden = false;
+  const r = box.getBoundingClientRect();
+  let left = r.right + 12;
+  if (left + 340 > innerWidth) left = r.left - 352;
+  tip.style.left = Math.max(8, left) + "px";
+  tip.style.top = Math.max(60, Math.min(r.top, innerHeight - tip.offsetHeight - 10)) + "px";
+}
+function clear() {
+  pinned = null; tip.hidden = true;
+  nodes.forEach(m => m.box.classList.remove("sel", "up", "down", "faded"));
+  edges.forEach(e => e.path.classList.remove("up", "down", "faded"));
+}
+
+let scale = 1, tx = 0, ty = 0;
+const apply = () => world.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
+function fit() {
+  clear();
+  const w = columns.length * (W + GX) - GX, h = tallest * (H + GY) - GY, top = $("header").offsetHeight;
+  scale = Math.max(.1, Math.min(1, (innerWidth - 60) / w, (innerHeight - top - 60) / h));
+  tx = (innerWidth - w * scale) / 2; ty = top + (innerHeight - top - h * scale) / 2;
+  apply();
+}
+view.addEventListener("wheel", e => {
+  e.preventDefault();
+  const next = Math.min(2.5, Math.max(.1, scale * Math.exp(-e.deltaY * .0012)));
+  tx = e.clientX - (e.clientX - tx) * next / scale; ty = e.clientY - (e.clientY - ty) * next / scale;
+  scale = next; if (!pinned) tip.hidden = true; apply();
+}, {passive: false});
+let drag = null;
+view.addEventListener("pointerdown", e => { if (!e.target.closest(".node")) drag = {x: e.clientX - tx, y: e.clientY - ty, sx: e.clientX, sy: e.clientY}; });
+addEventListener("pointermove", e => { if (drag) { tx = e.clientX - drag.x; ty = e.clientY - drag.y; apply(); } });
+addEventListener("pointerup", e => {
+  if (drag && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 4) clear();
+  drag = null;
+});
+addEventListener("keydown", e => { if (e.key === "Escape") clear(); });
+$("#fit").addEventListener("click", fit);
+$("#search").addEventListener("input", e => {
+  const q = e.target.value.trim().toLowerCase();
+  nodes.forEach(n => {
+    const text = [n.name, n.id, ...n.unlocks.flatMap(u => [u.target, pretty(u.target)])].join(" ").toLowerCase();
+    n.box.classList.toggle("match", !!q && text.includes(q));
+  });
+});
+$("#stats").textContent = `${nodes.size} researches · ${DATA.researches.reduce((s, r) => s + r.unlocks.length, 0)} recipes`;
+if (DATA.warnings.length) {
+  $("#warn").hidden = false;
+  $("#warn summary").textContent = `${DATA.warnings.length} warning(s)`;
+  DATA.warnings.forEach(w => $("#warn ul").append(el("li", w)));
+}
+fit();
+</script></body></html>

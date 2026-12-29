@@ -1,0 +1,8 @@
+{
+  "inputItemId": "c:gems/lapis",
+  "outputItem": {
+    "id": "minecraft:blue_dye",
+    "amount": 3
+  },
+  "timeRequired": 5
+}

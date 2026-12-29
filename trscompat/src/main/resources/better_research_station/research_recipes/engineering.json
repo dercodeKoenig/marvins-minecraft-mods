@@ -1,0 +1,16 @@
+{
+  "id": "engineering",
+  "name": "Engineering",
+  "dependencies": ["machinery", "mathematics"],
+  "requires_researcher": true,
+  "required_advancements": ["minecolonies:minecolonies/colony_population_10"],
+  "requirements": [
+    "c:dusts/redstone:24",
+    "railcraft:iron_gear:8",
+    "immersiveengineering:wire_copper:24",
+    "minecraft:piston:12",
+    "c:leathers:4",
+    "immersiveengineering:basic_engineering:20",
+    "c:ingots/steel:8"
+  ]
+}

@@ -1,6 +1,6 @@
 package AgeOfSteam.Blocks.Mechanics.CrankShaft;
 
-import AgeOfSteam.Items.Hammer.ItemHammer;
+import AgeOfSteam.Items.ItemHammer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -30,6 +30,7 @@ import java.util.HashSet;
 public abstract class BlockCrankShaftBase extends Block implements EntityBlock, ItemHammer.HammerInteractionBlock {
 
     public static EnumProperty<Direction.Axis> ROTATION_AXIS = BlockStateProperties.AXIS;
+    VoxelShape myShape = Shapes.create(1d / 16, 0, 1d / 16, 15d / 16, 0.75, 15d / 16);
 
     public BlockCrankShaftBase(Properties p) {
         super(p);
@@ -38,10 +39,10 @@ public abstract class BlockCrankShaftBase extends Block implements EntityBlock, 
         this.registerDefaultState(state);
     }
 
-    public InteractionResult onHammer(ItemStack hammer, Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand){
-        BlockEntity tile =level.getBlockEntity(pos);
-        if(tile instanceof EntityCrankShaftBase i) {
-            if(!level.isClientSide) {
+    public InteractionResult onHammer(ItemStack hammer, Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand) {
+        BlockEntity tile = level.getBlockEntity(pos);
+        if (tile instanceof EntityCrankShaftBase i) {
+            if (!level.isClientSide) {
                 i.incRotationOffset();
                 i.myMechanicalBlock.propagateResetRotation(0, null, new HashSet<>());
             }
@@ -49,7 +50,6 @@ public abstract class BlockCrankShaftBase extends Block implements EntityBlock, 
         }
         return InteractionResult.PASS;
     }
-
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -61,9 +61,9 @@ public abstract class BlockCrankShaftBase extends Block implements EntityBlock, 
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         if (placer != null) {
             Direction.Axis newAxis;
-            if(!placer.isShiftKeyDown())
+            if (!placer.isShiftKeyDown())
                 newAxis = placer.getDirection().getClockWise().getAxis();
-            else{
+            else {
                 newAxis = placer.getDirection().getAxis();
             }
             // Set the block state with the correct axis
@@ -74,7 +74,6 @@ public abstract class BlockCrankShaftBase extends Block implements EntityBlock, 
         level.setBlock(pos, updateFromNeighbourShapes(state, level, pos), 3);
     }
 
-    VoxelShape myShape = Shapes.create(0, 0, 0, 1, 0.75, 1);
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         return myShape;
@@ -84,7 +83,7 @@ public abstract class BlockCrankShaftBase extends Block implements EntityBlock, 
     protected boolean isPathfindable(BlockState state, PathComputationType pathComputationType) {
         return false;
     }
-    
+
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return EntityCrankShaftBase::tick;

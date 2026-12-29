@@ -49,7 +49,7 @@ public class SimpleFluidContainer implements IItemHandler, IFluidHandler {
         modules.add(new guiModuleItemHandlerSlot(startId + 2, this, 1, 1, 0, guiHandler, x + 20, y + 35));
 
         ResourceLocation arrow = ResourceLocation.fromNamespaceAndPath("arlib", "textures/gui/arrow_down.png");
-        modules.add(new guiModuleImage(guiHandler, 32, 28, 16, 16, arrow, 12, 16));
+        modules.add(new guiModuleImage(guiHandler, x + 20, 28, 16, 16, arrow, 12, 16));
 
         return modules;
     }

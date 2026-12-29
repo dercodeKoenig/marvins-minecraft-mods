@@ -1,0 +1,11 @@
+{
+  "target": "trs_blueprints:bullet",
+  "dependency": "engineering",
+  "requirements": [
+    "c:gunpowders:2",
+    "immersiveengineering:empty_casing:1",
+    "c:dyes/blue:3",
+    "c:paper:3"
+  ],
+  "group_id": 3
+}

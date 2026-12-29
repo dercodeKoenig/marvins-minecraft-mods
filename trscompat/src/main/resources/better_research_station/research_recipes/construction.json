@@ -1,0 +1,14 @@
+{
+  "id": "construction",
+  "name": "Construction",
+  "dependencies": [
+    "the_wheel"
+  ],
+  "requirements": [
+    "minecraft:iron_pickaxe:1",
+    "c:strings:4",
+    "c:ingots/iron:4",
+    "minecraft:planks:16",
+    "minecraft:logs:4"
+  ]
+}

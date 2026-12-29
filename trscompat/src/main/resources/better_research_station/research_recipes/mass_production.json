@@ -1,0 +1,15 @@
+{
+  "id": "mass_production",
+  "name": "Mass Production",
+  "dependencies": [
+    "engineering"
+  ],
+  "requirements": [
+    "c:ingots/iron:32",
+    "c:plates/iron:32",
+    "c:rods/iron:32",
+    "railcraft:iron_gear:16",
+    "immersiveengineering:component_steel:16"
+  ],
+  "hide_until_dependencies_filled": true
+}

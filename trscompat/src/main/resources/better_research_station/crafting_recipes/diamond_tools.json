@@ -1,0 +1,11 @@
+{
+  "target": "aos_quarry:diamond_tools",
+  "dependency": "mathematics",
+  "requirements": [
+    "minecraft:diamond_pickaxe:1",
+    "minecraft:diamond_shovel:1",
+    "minecraft:diamond_axe:1",
+    "minecraft:string:1"
+  ],
+  "group_id": 0
+}

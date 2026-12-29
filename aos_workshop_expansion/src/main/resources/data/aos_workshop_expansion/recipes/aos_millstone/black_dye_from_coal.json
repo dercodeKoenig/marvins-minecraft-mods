@@ -1,0 +1,7 @@
+{
+  "inputItemId": "minecraft:coals",
+  "outputItem": {
+    "id": "minecraft:black_dye",
+    "amount": 2
+  }
+}

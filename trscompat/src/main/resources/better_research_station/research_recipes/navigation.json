@@ -1,0 +1,11 @@
+{
+  "id": "navigation",
+  "name": "Navigation",
+  "dependencies": ["leadership"],
+  "requirements": [
+    "minecraft:compass:1",
+    "minecraft:coals:5",
+    "c:paper:12",
+    "minecraft:map:1"
+  ]
+}

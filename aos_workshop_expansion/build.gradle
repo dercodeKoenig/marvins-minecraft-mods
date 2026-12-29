@@ -115,14 +115,10 @@ configurations {
 }
 
 dependencies {
-    //implementation "curse.maven:library-for-ar-reworked-1038780:5942649"
-    implementation fileTree(dir: '../libs', include: ['*.jar'])
 
-
-    implementation 'com.google.code.gson:gson:2.10'
-
-    //compileOnly "curse.maven:jei-238222:5846880"
     implementation "curse.maven:jei-238222:5846880"
+    
+    implementation fileTree(dir: '../libs', include: ['*.jar'])
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
@@ -200,25 +196,3 @@ idea {
     }
 }
 
-
-
-tasks.register('deobfJar', Jar) {
-    group = 'build'
-    description = 'Generates a deobfuscated jar'
-
-    // Define the output jar name
-    archiveClassifier.set('deobf')
-
-    // Include only the compiled classes and resources from the main source set
-    from sourceSets.main.output
-
-    // Handle duplicate entries
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-
-    // Enable ZIP64 in case the limit is still hit
-    zip64 = true
-}
-
-tasks.named('build') {
-    dependsOn tasks.named('deobfJar')
-}

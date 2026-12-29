@@ -7,6 +7,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -17,17 +18,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import static AOSWorkshopExpansion.Registry.ENTITY_SPINNING_WHEEL;
 
 public class BlockSpinningWheel extends Block implements EntityBlock {
 
+    VoxelShape shape = Shapes.create(2d / 16, 0, 2d / 16, 14d / 16, 10d / 16, 14d / 16);
+
     public BlockSpinningWheel() {
         super(Properties.of().noOcclusion().strength(1.0f).noOcclusion());
-        BlockState state = this.stateDefinition.any();
-        state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
-        this.registerDefaultState(state);
     }
 
     @Override
@@ -52,7 +55,7 @@ public class BlockSpinningWheel extends Block implements EntityBlock {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (blockEntity instanceof EntitySpinningWheel s) {
+        if (blockEntity instanceof EntitySpinningWheel s && !s.isValidBlockState(newState)) {
             s.popInventory();
         }
         super.onRemove(state, level, pos, newState, isMoving);
@@ -61,6 +64,10 @@ public class BlockSpinningWheel extends Block implements EntityBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return stateDefinition.any().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shape;
     }
 
     @Override

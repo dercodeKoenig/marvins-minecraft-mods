@@ -1,0 +1,8 @@
+{
+  "block.better_research_station.research_station": "Research Station",
+  "item.better_research_station.research_book": "Research Book",
+  "block.better_research_station.engineering_station": "Engineering Station",
+  "item.better_research_station.engineering_station": "Engineering Station",
+  "item.better_research_station.spawn_researcher": "Summon Researcher",
+  "item.better_research_station.iron_quill": "Quill"
+}

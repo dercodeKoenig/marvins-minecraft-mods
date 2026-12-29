@@ -1,0 +1,7 @@
+{
+  "inputItemId": "c:crops/cocoa_bean",
+  "outputItem": {
+    "id": "minecraft:brown_dye",
+    "amount": 3
+  }
+}

@@ -90,15 +90,15 @@ public class EntityDistributorGearboxBase extends BlockEntity implements IMechan
             BlockState myState = getBlockState();
             if(myState.getValue(BlockDistributorGearboxbase.ROTATION_AXIS) == Direction.Axis.Y) {
                 if(face.getAxis() == Direction.Axis.X)
-                    return 14.7f;
+                    return 15f;
             }
             if(myState.getValue(BlockDistributorGearboxbase.ROTATION_AXIS) == Direction.Axis.X) {
                 if(face.getAxis() == Direction.Axis.Y)
-                    return 14.7f;
+                    return 15f;
             }
             if(myState.getValue(BlockDistributorGearboxbase.ROTATION_AXIS) == Direction.Axis.Z) {
                 if(face.getAxis() == Direction.Axis.Y)
-                    return 14.7f;
+                    return 15f;
             }
 
             return 0;

@@ -61,14 +61,9 @@ public class ARLibRegistry {
     public static final Supplier<Block> BLOCK_PLACEHOLDER = BLOCKS.register("block_placeholder", () -> new BlockMultiblockPlaceholder(BlockBehaviour.Properties.of().strength(0.5f,2)));
     public static final Supplier<BlockEntityType<EntityMultiblockPlaceholder>> ENTITY_PLACEHOLDER = BLOCK_ENTITIES.register("entity_placeholder", () -> BlockEntityType.Builder.of(EntityMultiblockPlaceholder::new, BLOCK_PLACEHOLDER.get()).build(null));
 
-    public static final Supplier<Block> BLOCK_MOTOR = BLOCKS.register("block_motor_block", () -> new BlockMotor(BlockBehaviour.Properties.of().strength(2,2).noOcclusion()));
-
     public static final Supplier<Block> BLOCK_STRUCTURE = BLOCKS.register("block_structure_block", () -> new Block(BlockBehaviour.Properties.of().strength(2,2)));
 
     public static final Supplier<Block> BLOCK_ADVANCED_STRUCTURE = BLOCKS.register("block_advanced_structure_block", () -> new Block(BlockBehaviour.Properties.of().strength(2,2)));
-
-    public static final Supplier<Block> BLOCK_COIL_COPPER = BLOCKS.register("block_coilcopper", () -> new Block(BlockBehaviour.Properties.of().strength(2,2)));
-
 
     public static final DeferredHolder<Item, Item> ITEM_HOLOPROJECTOR = ITEMS.register("item_holo_projector",
             () -> new itemHoloProjector(new Item.Properties()));
@@ -98,10 +93,8 @@ public class ARLibRegistry {
         registerBlockItem("block_item_output_block", BLOCK_ITEM_OUTPUT_BLOCK);
         registerBlockItem("block_fluid_input_block", BLOCK_FLUID_INPUT_BLOCK);
         registerBlockItem("block_fluid_output_block", BLOCK_FLUID_OUTPUT_BLOCK);
-        registerBlockItem("block_motor_block", BLOCK_MOTOR);
         registerBlockItem("block_structure_block", BLOCK_STRUCTURE);
         registerBlockItem("block_advanced_structure_block", BLOCK_ADVANCED_STRUCTURE);
-        registerBlockItem("block_coilcopper", BLOCK_COIL_COPPER);
 
         BLOCKS.register(modBus);
         ITEMS.register(modBus);

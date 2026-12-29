@@ -38,9 +38,7 @@ public class RenderConveyorBelt implements BlockEntityRenderer<EntityConveyorBel
     @Override
     public void render(EntityConveyorBelt tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 
-
         BlockState state = tile.getBlockState();
-        if (!(state.getBlock() instanceof ConveyorBelt)) return;
 
         Direction facing = state.getValue(ConveyorBelt.FACING);
         Direction.Axis axis = facing.getAxis();
@@ -76,14 +74,14 @@ public class RenderConveyorBelt implements BlockEntityRenderer<EntityConveyorBel
         v.addVertex(stack.last(), new Vector3f(-0.5f, y1, -0.5f)).setNormal(0, 1, 0).setColor(0xffffffff).setUv(0, 0 + vOffset).setOverlay(packedOverlay).setLight(packedLight);
 
 
-        for (ItemStack itemStack : tile.items_progress.keySet()) {
-            float progress = tile.items_progress.get(itemStack) + partialRotation / 360f;
+        for (long id : tile.items.keySet()) {
+            float progress = tile.items.get(id).progress + partialRotation / 360f;
             float yOffset = progress * y1 + (1 - progress) * y0;
             stack.pushPose();
             stack.translate(0, 0.1 + yOffset, -progress + 0.5f);
             float scale = 0.6f;
             stack.scale(scale, scale, scale);
-            Minecraft.getInstance().getItemRenderer().renderStatic(itemStack, ItemDisplayContext.FIXED, packedLight, packedOverlay, stack, bufferSource, null, 0);
+            Minecraft.getInstance().getItemRenderer().renderStatic(tile.items.get(id).stack, ItemDisplayContext.FIXED, packedLight, packedOverlay, stack, bufferSource, null, 0);
 
             stack.popPose();
         }

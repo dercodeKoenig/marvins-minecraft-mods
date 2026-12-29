@@ -1,0 +1,9 @@
+{
+  "target": "tinkersclassiccomplement:melter",
+  "dependency": "refining",
+  "requirements": [
+    "tinkersclassic:seared_brick:6",
+    "tinkersclassic:seared_tank:1"
+  ],
+  "group_id": 2
+}

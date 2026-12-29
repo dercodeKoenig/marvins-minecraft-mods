@@ -47,10 +47,10 @@ public class RenderDrill implements BlockEntityRenderer<EntityDrill> {
     @Override
     public void render(EntityDrill tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 
-        if (tile.vertexBuffer.isInvalid()) return;
-        BlockState state = tile.getBlockState();
-        if (!(state.getBlock() instanceof Drill)) return;
+        if (tile.vertexBuffer == null || tile.vertexBuffer.isInvalid())
+            return;
 
+        BlockState state = tile.getBlockState();
         Direction facing = state.getValue(FACING);
 
         if (tile.lastLight != packedLight) {

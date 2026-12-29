@@ -7,7 +7,7 @@ import advRocketry.GlobalTime;
 import advRocketry.Items.ItemGalaxyDatabase;
 import advRocketry.Registry.GasRegistry;
 import advRocketry.Render.SkyRenderer;
-import advRocketry.Render.shaderUtils;
+import advRocketry.Render.Static;
 import advRocketry.Utils.CelestialUtils;
 import advRocketry.Utils.ClientUtils;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -553,7 +553,7 @@ public class SpaceMapScreen extends Screen {
         ShaderInstance shader;
 
         // render star background
-        RenderSystem.setShader(shaderUtils::getstarBackgroundShader);
+        RenderSystem.setShader(Static::getstarBackgroundShader);
         shader = RenderSystem.getShader();
         shader.getUniform("ViewMat").set(new Matrix4f());
         shader.getUniform("WorldMat").set(new Matrix4f());

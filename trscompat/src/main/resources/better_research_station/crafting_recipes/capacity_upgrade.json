@@ -1,0 +1,9 @@
+{
+  "target": "aos_quarry:capacity_upgrade",
+  "dependency": "mathematics",
+  "requirements": [
+    "age_of_steam:wooden_gear:4",
+    "minecraft:chest:1"
+  ],
+  "group_id": 0
+}

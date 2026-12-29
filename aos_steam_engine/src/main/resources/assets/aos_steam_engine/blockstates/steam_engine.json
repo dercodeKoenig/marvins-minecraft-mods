@@ -1,0 +1,37 @@
+{
+  "multipart": [
+    {
+      "when": { "facing": "north", "state": "true" },
+      "apply": { "model": "aos_steam_engine:block/steam_engine_frame", "y": 90 }
+    },
+    {
+      "when": { "facing": "south" , "state": "true"},
+      "apply": { "model": "aos_steam_engine:block/steam_engine_frame", "y": 270 }
+    },
+    {
+      "when": { "facing": "west" , "state": "true"},
+      "apply": { "model": "aos_steam_engine:block/steam_engine_frame", "y": 0 }
+    },
+    {
+      "when": { "facing": "east" , "state": "true"},
+      "apply": { "model": "aos_steam_engine:block/steam_engine_frame", "y": 180 }
+    },
+
+    {
+      "when": { "facing": "north", "state": "false" },
+      "apply": { "model": "aos_steam_engine:block/steam_engine_block", "y": 90 }
+    },
+    {
+      "when": { "facing": "south" , "state": "false"},
+      "apply": { "model": "aos_steam_engine:block/steam_engine_block", "y": 270 }
+    },
+    {
+      "when": { "facing": "west" , "state": "false"},
+      "apply": { "model": "aos_steam_engine:block/steam_engine_block", "y": 0 }
+    },
+    {
+      "when": { "facing": "east" , "state": "false"},
+      "apply": { "model": "aos_steam_engine:block/steam_engine_block", "y": 180 }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "machinery",
+  "name": "Machinery",
+  "dependencies": ["theory_of_gravity", "construction", "mechanics", "metallurgy"],
+  "requirements": [
+    "c:ingots/steel:12",
+    "c:ingots/iron:8",
+    "railcraft:bushing_gear:2",
+    "c:ingots/bronze:4",
+    "railcraft:iron_gear:2",
+    "age_of_steam:reinforced_gearbox:2",
+    "age_of_steam:reinforced_distributor_gearbox:2",
+    "age_of_steam:reinforced_tjunction:2"
+  ]
+}

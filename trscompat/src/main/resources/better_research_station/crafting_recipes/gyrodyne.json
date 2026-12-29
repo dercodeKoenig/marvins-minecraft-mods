@@ -1,0 +1,10 @@
+{
+  "target": "immersive_aircraft:gyrodyne",
+  "dependency": "flight",
+  "requirements": [
+    "immersive_aircraft:sail:2",
+    "immersive_aircraft:hull:2",
+    "immersive_aircraft:propeller:1"
+  ],
+  "group_id": 5
+}

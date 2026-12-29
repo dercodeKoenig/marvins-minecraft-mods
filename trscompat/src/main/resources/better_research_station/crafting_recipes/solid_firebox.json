@@ -1,0 +1,10 @@
+{
+  "target": "aos_steam_engine:solid_firebox",
+  "dependency": "machinery",
+  "requirements": [
+    "minecraft:nether_brick:7",
+    "minecraft:fire_charge:1",
+    "minecraft:furnace:1"
+  ],
+  "group_id": 0
+}

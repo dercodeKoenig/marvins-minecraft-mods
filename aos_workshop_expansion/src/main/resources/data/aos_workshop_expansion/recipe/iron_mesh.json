@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "i": {
+      "tag": "c:ingots/iron"
+    },
+    "m": {
+      "item": "aos_workshop_expansion:string_mesh"
+    }
+  },
+  "pattern": [
+    "iii",
+    "imi",
+    "iii"
+  ],
+  "result": {
+    "count": 1,
+    "id": "aos_workshop_expansion:iron_mesh"
+  }
+}

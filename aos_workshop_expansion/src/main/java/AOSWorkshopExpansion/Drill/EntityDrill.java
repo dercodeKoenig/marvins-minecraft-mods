@@ -1,5 +1,6 @@
 package AOSWorkshopExpansion.Drill;
 
+import AOSWorkshopExpansion.Config;
 import ARLib.network.INetworkTagReceiver;
 import ARLib.utils.VertexBufferCleaner;
 import AgeOfSteam.Core.AbstractMechanicalBlock;
@@ -19,6 +20,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 
 import static AOSWorkshopExpansion.Drill.Drill.FACING;
+import static AOSWorkshopExpansion.Registry.CONVEYOR_BELT;
 import static AOSWorkshopExpansion.Registry.ENTITY_DRILL;
 
 public class EntityDrill extends BlockEntity implements IMechanicalBlockProvider, INetworkTagReceiver {
@@ -34,17 +36,17 @@ public class EntityDrill extends BlockEntity implements IMechanicalBlockProvider
     public AbstractMechanicalBlock myMechanicalBlock = new AbstractMechanicalBlock(0, this) {
         @Override
         public double getMaxStress() {
-            return DrillConfig.INSTANCE.maxStress;
+            return Config.INSTANCE.Drill_Max_Stress;
         }
 
         @Override
         public double getInertia(Direction face) {
-            return DrillConfig.INSTANCE.inertia;
+            return Config.INSTANCE.Drill_Inertia;
         }
 
         @Override
         public double getTorqueResistance(Direction face) {
-            return DrillConfig.INSTANCE.baseResistance + extraResistance;
+            return Config.INSTANCE.Drill_Base_Resistance + extraResistance;
         }
 
         @Override
@@ -92,7 +94,7 @@ public class EntityDrill extends BlockEntity implements IMechanicalBlockProvider
                     int mySpecialId = getBlockPos().hashCode();
                     level.destroyBlockProgress(mySpecialId, infrontPos, renderDestroyProgress);
                 }
-                extraResistance = DrillConfig.INSTANCE.miningResistance;
+                extraResistance = Config.INSTANCE.Drill_Mining_Resistance;
             } else {
                 currentDestroyProgress = 0;
                 extraResistance = 0;

@@ -71,12 +71,9 @@ public class EntityAxleBase extends BlockEntity implements IMechanicalBlockProvi
 
     @Override
     public AbstractMechanicalBlock getMechanicalBlock(Direction side) {
-        BlockState myState = getBlockState();
-        if (myState.getBlock() instanceof BlockAxleBase) {
-            Direction.Axis blockAxis = myState.getValue(ROTATION_AXIS);
-            if (side.getAxis() == blockAxis) {
-                return myMechanicalBlock;
-            }
+        Direction.Axis blockAxis = getBlockState().getValue(ROTATION_AXIS);
+        if (side.getAxis() == blockAxis) {
+            return myMechanicalBlock;
         }
         return null;
     }
@@ -91,7 +88,6 @@ public class EntityAxleBase extends BlockEntity implements IMechanicalBlockProvi
         super.onLoad();
         myMechanicalBlock.mechanicalOnload();
     }
-
 
     @Override
     public void readClient(CompoundTag tag) {

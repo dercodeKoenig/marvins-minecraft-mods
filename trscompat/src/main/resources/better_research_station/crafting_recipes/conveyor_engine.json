@@ -1,0 +1,10 @@
+{
+  "target": "aos_workshop_expansion:conveyor_engine",
+  "dependency": "mechanics",
+  "requirements": [
+    "age_of_steam:wooden_gear:2",
+    "age_of_steam:casing:1",
+    "c:ingots/iron:2"
+  ],
+  "group_id": 0
+}

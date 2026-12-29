@@ -5,6 +5,7 @@ import ARLib.obj.ModelFormatException;
 import ARLib.obj.WavefrontObject;
 import AWGenerators.Main;
 import AgeOfSteam.Static;
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
@@ -50,6 +51,9 @@ public class RenderWaterWheelGenerator implements BlockEntityRenderer<EntityWate
 
     @Override
     public void render(EntityWaterWheelGenerator tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+
+        if (tile.vertexBuffer == null || tile.vertexBuffer.isInvalid())
+            return;
 
         if (tile.lastLight != packedLight) {
             tile.lastLight = packedLight;
@@ -100,12 +104,13 @@ public class RenderWaterWheelGenerator implements BlockEntityRenderer<EntityWate
         RenderSystem.setShader(GameRenderer::getRendertypeEntitySolidShader);
         ShaderInstance shader = RenderSystem.getShader();
         RenderSystem.setShaderTexture(0, tex);
+        Uniform normalMat = shader.getUniform("NormalMat");
 
         Matrix4f m2 = new Matrix4f(m1);
         m2 = m2.translate(0, 0, -0.2f);
         m2 = m2.rotate(new Quaternionf().fromAxisAngleDeg(0f, 0f, rotationMultiplier, (float) (tile.myMechanicalBlock.currentRotation + rad_to_degree(tile.myMechanicalBlock.internalVelocity) / TPS * partialTick)));
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m2), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-        shader.getUniform("NormalMat").set(Static.getNormalMat(m2));
+        if (normalMat != null) normalMat.set(Static.getNormalMat(m2));
         shader.apply();
         tile.vertexBuffer.bind();
         tile.vertexBuffer.draw();

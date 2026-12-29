@@ -1,0 +1,68 @@
+{
+  "textures": {
+    "valve": "aos_steam_engine:block/valve_input",
+    "particle": "aos_steam_engine:block/valve_input"
+  },
+  "elements": [
+    {
+      "from": [
+        3.99,
+        3.99,
+        0
+      ],
+      "to": [
+        12.01,
+        12.01,
+        1
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            8,
+            8,
+            9
+          ],
+          "texture": "#valve"
+        },
+        "down": {
+          "uv": [
+            0,
+            8,
+            8,
+            9
+          ],
+          "texture": "#valve"
+        },
+        "east": {
+          "uv": [
+            0,
+            8,
+            8,
+            9
+          ],
+          "texture": "#valve"
+        },
+        "west": {
+          "uv": [
+            0,
+            8,
+            8,
+            9
+          ],
+          "texture": "#valve"
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#valve",
+          "cullface": "north"
+        }
+      }
+    }
+  ]
+}

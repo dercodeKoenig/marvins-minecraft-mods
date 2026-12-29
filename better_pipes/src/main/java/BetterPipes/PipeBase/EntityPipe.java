@@ -53,9 +53,7 @@ public class EntityPipe extends BlockEntity implements INetworkTagReceiver, IMec
     public int flowRate;
     public FluidRenderData renderData = new FluidRenderData();
     public VertexBuffer vertexBuffer; // using vbo for the fluid is faster. trading less mesh building for more render calls
-    public MeshData fluidMesh;
-    public VertexBuffer vertexBufferPumpArm;
-    public VertexBuffer vertexBufferPumpCube;
+    public boolean hasFluidMesh;   //
     public boolean requiresMeshUpdate = false;
     public boolean requiresMeshUpdate2 = false;
     public int lastLight;
@@ -97,12 +95,7 @@ public class EntityPipe extends BlockEntity implements INetworkTagReceiver, IMec
         if (FMLEnvironment.dist == Dist.CLIENT) {
             RenderSystem.recordRenderCall(() -> {
                 vertexBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-                vertexBufferPumpArm = new VertexBuffer(VertexBuffer.Usage.STATIC);
-                vertexBufferPumpCube = new VertexBuffer(VertexBuffer.Usage.STATIC);
-
                 VertexBufferCleaner.register(this, vertexBuffer);
-                VertexBufferCleaner.register(this, vertexBufferPumpArm);
-                VertexBufferCleaner.register(this, vertexBufferPumpCube);
             });
         }
     }

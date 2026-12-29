@@ -19,6 +19,8 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -37,9 +39,22 @@ public class RenderPiston implements BlockEntityRenderer<EntityPiston> {
     }
 
     @Override
-    // to avoid messing around with trying to calculate render box, just render always. we skip render anyway if no blocks
     public boolean shouldRenderOffScreen(EntityPiston piston) {
         return true;
+    }
+
+    @Override
+    public boolean shouldRender(EntityPiston piston, Vec3 cameraPos) {
+        return piston.currentAction != 0;
+    }
+
+    @Override
+    public AABB getRenderBoundingBox(EntityPiston tile) {
+        AABB box = new AABB(tile.getBlockPos());
+        for (BlockPos p : tile.movingBlocks.keySet()) {
+            box = box.minmax(new AABB(p));
+        }
+        return box.inflate(1);
     }
 
     @Override
@@ -49,10 +64,6 @@ public class RenderPiston implements BlockEntityRenderer<EntityPiston> {
 
         // i use .tocenter to get the vector3f quickly so offset
         stack.translate(-0.5f, -0.5f, -0.5f);
-
-        LIGHTMAP.setupRenderState();
-        LEQUAL_DEPTH_TEST.setupRenderState();
-        NO_TRANSPARENCY.setupRenderState();
 
         Direction travelDirection = tile.getBlockState().getValue(Piston.SPECIALFACING).direction;
         if (tile.currentAction == -1)
@@ -69,15 +80,16 @@ public class RenderPiston implements BlockEntityRenderer<EntityPiston> {
         }
         // add the pistons extension to render (this block is the pistons position but there is no extension)
         movingBlocks.put(
-                new BlockPos(0,0,0),
+                new BlockPos(0, 0, 0),
                 Registry.PISTON_EXTENSION.get().defaultBlockState().setValue(PistonExtension.AXIS, tile.getBlockState().getValue(Piston.SPECIALFACING).direction.getAxis())
         );
+
         for (BlockPos p : movingBlocks.keySet()) {
             Vector3f start = p.relative(travelDirection.getOpposite()).getCenter().toVector3f();
             Vector3f end = p.getCenter().toVector3f();
             Vector3f direction = end.sub(start);
             float progress = (float) tile.movingTicks / tile.moveTicksMax + partialTick / tile.moveTicksMax;
-            progress = Math.min(1,progress);
+            progress = Math.min(1, progress);
             Vector3f position = start.add(direction.mul(progress));
             BlockState state = movingBlocks.get(p);
             stack.pushPose();
@@ -85,11 +97,5 @@ public class RenderPiston implements BlockEntityRenderer<EntityPiston> {
             Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, stack, bufferSource, packedLight, packedOverlay, ModelData.EMPTY, null);
             stack.popPose();
         }
-
-
-        LIGHTMAP.clearRenderState();
-        LEQUAL_DEPTH_TEST.clearRenderState();
-        NO_TRANSPARENCY.clearRenderState();
-
     }
 }

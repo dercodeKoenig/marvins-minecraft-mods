@@ -1,0 +1,10 @@
+{
+  "target": "immersiveengineering:cokebrick",
+  "dependency": "refining",
+  "requirements": [
+    "c:clay:4",
+    "c:bricks:4",
+    "c:sandstone/blocks:1"
+  ],
+  "group_id": 2
+}

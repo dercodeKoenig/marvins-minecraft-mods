@@ -1,22 +1,12 @@
-# Blender 4.2.3 LTS MTL File: 'motor.blend'
+# Blender 5.3.1 MTL File: 'motor.blend'
 # www.blender.org
 
 newmtl Material
-Ns 0.000000
+Ns 250.000000
 Ka 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000
 Ke 0.000000 0.000000 0.000000
-Ni 1.000000
+Ni 1.450000
 d 1.000000
-illum 3
-map_Kd age_of_steam:block/motor
-
-newmtl Material.002
-Ns 0.000000
-Ka 1.000000 1.000000 1.000000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.000000
-d 1.000000
-illum 3
+illum 2
 map_Kd age_of_steam:block/motor

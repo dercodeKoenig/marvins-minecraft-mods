@@ -45,7 +45,6 @@ public abstract class EntityMultiblockMaster extends BlockEntity implements INet
     // when structure is assembled it sets all blockstates new because it changes the STATE_MULTIBLOCK_FORMED
     // this triggers re-scan and messes up tiles so block scanning while scanning
     boolean isScanning = false;
-    Direction directionFallbackWhenAfterDestroy;
 
     public EntityMultiblockMaster(BlockEntityType<?> p_155228_, BlockPos p_155229_, BlockState p_155230_) {
         super(p_155228_, p_155229_, p_155230_);
@@ -112,7 +111,6 @@ public abstract class EntityMultiblockMaster extends BlockEntity implements INet
         Object[][][] structure = getStructure();
 
         Direction front = getFront();
-        if (front == null) return;
 
         Vec3i offset = getControllerOffset(structure);
 
@@ -157,7 +155,6 @@ public abstract class EntityMultiblockMaster extends BlockEntity implements INet
     void replace_blocks() {
         Object[][][] structure = getStructure();
         Direction front = getFront();
-        if (front == null) return;
 
         Vec3i offset = getControllerOffset(structure);
 
@@ -237,28 +234,13 @@ public abstract class EntityMultiblockMaster extends BlockEntity implements INet
     }
 
     public Direction getFront() {
-        BlockState state = level.getBlockState(getBlockPos());
-        Direction front;
-        if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
-            front = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
-            directionFallbackWhenAfterDestroy = front;
-            return front;
-        } else {
-            if (directionFallbackWhenAfterDestroy != null) {
-                front = directionFallbackWhenAfterDestroy;
-                return front;
-            } else {
-                return null;
-            }
-        }
+        return getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
     }
 
     public boolean canCompleteStructure() {
         Object[][][] structure = getStructure();
 
         Direction front = getFront();
-        if (front == null) return false;
-
 
         Vec3i offset = getControllerOffset(structure);
 

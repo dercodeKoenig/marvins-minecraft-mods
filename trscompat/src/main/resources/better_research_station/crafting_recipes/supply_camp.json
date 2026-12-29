@@ -1,0 +1,8 @@
+{
+  "target": "minecolonies:supplycampdeployer",
+  "dependency": "leadership",
+  "requirements": [
+    "c:chests:5"
+  ],
+  "group_id": 1
+}

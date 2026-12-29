@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    " A ",
+    "   "
+  ],
+  "key": {
+    "A": {
+      "item": "age_of_steam:reinforced_axle"
+    },
+    "C": {
+      "item": "age_of_steam:casing"
+    }
+  },
+  "result": {
+    "id": "age_of_steam:reinforced_axle_encased",
+    "count": 1
+  }
+}

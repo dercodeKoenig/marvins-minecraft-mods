@@ -1,0 +1,10 @@
+{
+  "target": "immersiveengineering:glider",
+  "dependency": "flight",
+  "requirements": [
+    "minecraft:leather_chestplate:1",
+    "c:fabric_hemp:3",
+    "c:rods/aluminum:2"
+  ],
+  "group_id": 5
+}

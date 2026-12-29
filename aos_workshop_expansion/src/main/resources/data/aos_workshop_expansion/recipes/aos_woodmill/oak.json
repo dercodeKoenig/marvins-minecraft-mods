@@ -1,0 +1,10 @@
+{
+  "inputItemId": "minecraft:oak_log",
+  "outputItems": [
+    {
+      "id": "minecraft:oak_planks",
+      "amount": 6
+    }
+  ],
+  "additionalResistance": 30.0
+}

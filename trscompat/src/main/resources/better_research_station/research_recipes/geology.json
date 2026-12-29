@@ -1,0 +1,17 @@
+{
+  "id": "geology",
+  "name": "Geology",
+  "dependencies": [
+    "engineering",
+    "mining"
+  ],
+  "requirements": [
+    "minecraft:coal:32",
+    "minecraft:deepslate:12",
+    "c:raw_materials/copper:6",
+    "minecraft:diorite:32",
+    "minecraft:granite:32"
+  ],
+  "requires_researcher": true,
+  "hide_until_dependencies_filled": true
+}

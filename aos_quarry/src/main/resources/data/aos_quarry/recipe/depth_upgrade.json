@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "GRG",
+    " R "
+  ],
+  "key": {
+    "R": {
+      "item": "immersiveengineering:wirecoil_structure_rope"
+    },
+    "G": {
+      "item": "age_of_steam:wooden_gear"
+    }
+  },
+  "result": {
+    "id": "aos_quarry:depth_upgrade",
+    "count": 1
+  }
+}

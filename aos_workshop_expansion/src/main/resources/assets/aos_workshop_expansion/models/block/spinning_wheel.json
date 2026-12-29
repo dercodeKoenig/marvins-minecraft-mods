@@ -1,4 +1,5 @@
 {
+    "parent": "minecraft:block/cube",
     "loader": "neoforge:obj",
     "model": "aos_workshop_expansion:models/block/spinning_wheel.obj",
     "mtl_override": "aos_workshop_expansion:models/block/spinning_wheel.mtl",

@@ -10,19 +10,19 @@ os.environ["JAVA_HOME"] = str(Path.home() / ".jdks" / "ms-21.0.10")
 MOD_FOLDERS = [
     "ARLib",
     "advRocketry",
-    "aos_basic_fluid",
     "aos_core",
-    #"ar_machines",
     "aos_workshop_expansion",
     "aw_generators",
-    #"aw_npc",
+    "aos_fluid_pump",
+    "aos_quarry",
+    "aos_steam_engine",
     "aw_vehicles",
-    #"aw_worksite",
     "better_pipes",
     "finite_water",
-    #"research_station",
+    "better_research_station",
+    "extra_mineral_indicators",
+    "oil_springs"
 ]
-
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 os.chdir(PROJECT_ROOT)
@@ -47,6 +47,7 @@ def build_one(mod: str):
     print(f"[-] {mod} build failed (exit code {result.returncode})")
     return False
 
+
 def build_all_mods():
     print(f"Project root: {PROJECT_ROOT}")
     print(f"Building {len(MOD_FOLDERS)} mod(s): {', '.join(MOD_FOLDERS)}\n")
@@ -63,6 +64,7 @@ def build_all_mods():
     else:
         print(f"All {len(MOD_FOLDERS)} mods built successfully!")
     return len(failures) == 0
+
 
 if __name__ == "__main__":
     success = build_all_mods()

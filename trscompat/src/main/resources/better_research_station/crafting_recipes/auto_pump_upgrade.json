@@ -1,0 +1,10 @@
+{
+  "target": "betterpipes:auto_pump_upgrade",
+  "dependency": "machinery",
+  "requirements": [
+    "c:ingots/iron:1",
+    "minecraft:buttons:1",
+    "minecraft:piston:1"
+  ],
+  "group_id": 0
+}

@@ -42,6 +42,9 @@ public class RenderHandGenerator implements BlockEntityRenderer<EntityHandGenera
     @Override
     public void render(EntityHandGenerator tile, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 
+        if(tile.vertexBuffer == null || tile.vertexBuffer.isInvalid())
+            return;
+
         if (tile.lastLight != packedLight) {
             tile.lastLight = packedLight;
 

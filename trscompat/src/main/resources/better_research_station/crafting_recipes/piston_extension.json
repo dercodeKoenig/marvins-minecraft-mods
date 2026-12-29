@@ -1,0 +1,9 @@
+{
+  "target": "aos_workshop_expansion:piston_extension",
+  "dependency": "mechanics",
+  "requirements": [
+    "c:ingots/iron:2",
+    "minecraft:planks:1"
+  ],
+  "group_id": 0
+}

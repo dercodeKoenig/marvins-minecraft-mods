@@ -1,0 +1,9 @@
+{
+  "target": "aos_quarry:landmark",
+  "dependency": "mathematics",
+  "requirements": [
+    "minecraft:stick:1",
+    "minecraft:lapis_lazuli:1"
+  ],
+  "group_id": 0
+}

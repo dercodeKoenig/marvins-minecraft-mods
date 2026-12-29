@@ -2,36 +2,36 @@
     "multipart": [
         {
             "when": { "facing": "north", "state": "true" },
-            "apply": { "model": "aos_workshop_expansion:block/woodmill", "y": 90 }
+            "apply": { "model": "aos_workshop_expansion:block/woodmill_multiblock", "y": 90 }
         },
         {
             "when": { "facing": "south" , "state": "true"},
-            "apply": { "model": "aos_workshop_expansion:block/woodmill", "y": 270 }
+            "apply": { "model": "aos_workshop_expansion:block/woodmill_multiblock", "y": 270 }
         },
         {
             "when": { "facing": "west" , "state": "true"},
-            "apply": { "model": "aos_workshop_expansion:block/woodmill", "y": 0 }
+            "apply": { "model": "aos_workshop_expansion:block/woodmill_multiblock", "y": 0 }
         },
         {
             "when": { "facing": "east" , "state": "true"},
-            "apply": { "model": "aos_workshop_expansion:block/woodmill", "y": 180 }
+            "apply": { "model": "aos_workshop_expansion:block/woodmill_multiblock", "y": 180 }
         },
 
         {
             "when": { "facing": "north", "state": "false" },
-            "apply": { "model": "aos_workshop_expansion:block/woodmill_master", "y": 90 }
+            "apply": { "model": "aos_workshop_expansion:block/woodmill_block", "y": 90 }
         },
         {
             "when": { "facing": "south" , "state": "false"},
-            "apply": { "model": "aos_workshop_expansion:block/woodmill_master", "y": 270 }
+            "apply": { "model": "aos_workshop_expansion:block/woodmill_block", "y": 270 }
         },
         {
             "when": { "facing": "west" , "state": "false"},
-            "apply": { "model": "aos_workshop_expansion:block/woodmill_master", "y": 0 }
+            "apply": { "model": "aos_workshop_expansion:block/woodmill_block", "y": 0 }
         },
         {
             "when": { "facing": "east" , "state": "false"},
-            "apply": { "model": "aos_workshop_expansion:block/woodmill_master", "y": 180 }
+            "apply": { "model": "aos_workshop_expansion:block/woodmill_block", "y": 180 }
         }
     ]
 }

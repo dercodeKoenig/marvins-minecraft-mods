@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "   ",
+    "IaI",
+    "   "
+  ],
+  "key": {
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "a": {
+      "item": "age_of_steam:wooden_axle"
+    }
+  },
+  "result": {
+    "id": "age_of_steam:reinforced_axle",
+    "count": 1
+  }
+}

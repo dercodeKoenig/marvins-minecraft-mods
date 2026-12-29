@@ -1,10 +1,10 @@
 import os
 
 def count_lines_in_file(file_path):
-    """Counts the number of lines in a file."""
+    """Counts the number of non-empty lines in a file."""
     try:
         with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
-            return sum(1 for _ in f)
+            return sum(1 for line in f if line.strip())
     except Exception as e:
         print(f"Error reading {file_path}: {e}")
         return 0

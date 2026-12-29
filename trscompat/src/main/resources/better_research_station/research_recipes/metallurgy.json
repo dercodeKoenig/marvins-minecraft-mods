@@ -1,0 +1,15 @@
+{
+  "id": "metallurgy",
+  "name": "Metallurgy",
+  "dependencies": [
+    "refining"
+  ],
+  "requirements": [
+    "minecraft:charcoal:8",
+    "c:clay:8",
+    "minecraft:nether_brick:4",
+    "c:raw_materials/copper:6",
+    "c:buckets/lava:1",
+    "c:ingots/gold:4"
+  ]
+}

@@ -1,5 +1,8 @@
 package advRocketry.Render.Particles;
 
+import advRocketry.Dimension.DimensionManager;
+import advRocketry.Dimension.PlanetDimension;
+import advRocketry.Dimension.SpaceStationDimension;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.LargeSmokeParticle;
 import net.minecraft.client.particle.Particle;
@@ -15,7 +18,10 @@ public class RocketSmokeParticle extends LargeSmokeParticle {
         super(level, x, y, z, dx, dy, dz, sprites);
         this.lifetime = this.lifetime * 3;
         this.friction = 0.98f;
-        this.gravity = -0.05f;
+        if (DimensionManager.INSTANCE_CLIENT.get(level.dimension().location()) instanceof PlanetDimension)
+            this.gravity = -0.05f;
+        else
+            this.gravity = 0f;
     }
 
     @Override

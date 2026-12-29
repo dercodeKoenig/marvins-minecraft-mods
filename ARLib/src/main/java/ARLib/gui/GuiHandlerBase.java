@@ -1,0 +1,171 @@
+package ARLib.gui;
+
+import ARLib.gui.modules.GuiModuleBase;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+
+import java.util.*;
+
+public abstract class GuiHandlerBase implements IGuiHandler {
+
+    public Map<UUID, Integer> playersTrackingGui;
+    public List<GuiModuleBase> modules;
+    public int last_ping = 0;
+    public Object screen; // this will hold modularScreen in case you need to access it but server shits itself when loading the class so i use object
+
+    public GuiHandlerBase() {
+        this.playersTrackingGui = new HashMap<>();
+        this.modules = new ArrayList<>();
+    }
+
+    @Override
+    public List<GuiModuleBase> getModules() {
+        return modules;
+    }
+
+    @Override
+    public Object getScreen(){
+        return screen;
+    }
+
+    @Override
+    public void broadcastUpdate(CompoundTag tag) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            for (UUID uid : playersTrackingGui.keySet()) {
+                ServerPlayer p = server.getPlayerList().getPlayer(uid);
+                if (p != null) {
+                    sendToPlayer(p, tag);
+                }
+            }
+        }
+    }
+
+    public void readServer(CompoundTag tag) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (tag.contains("guiPing")) {
+            UUID uid = tag.getUUID("guiPing");
+            CompoundTag guiData = new CompoundTag();
+            for (GuiModuleBase guiModule : getModules()) {
+                guiModule.server_writeDataToSyncToClient(guiData);
+            }
+            ServerPlayer p = server.getPlayerList().getPlayer(uid);
+            if (p != null) {
+                sendToPlayer(p, guiData);
+            }
+            playersTrackingGui.put(uid, 0);
+        }
+        if (tag.contains("closeGui")) {
+            UUID uid = tag.getUUID("closeGui");
+            onGuiCloseServer(uid);
+        }
+        if (tag.contains("dropItem")) {
+            CompoundTag myTag = tag.getCompound("dropItem");
+            boolean dropAll = myTag.getBoolean("dropAll");
+            UUID playerid = myTag.getUUID("uuid_from");
+            Player player = server.getPlayerList().getPlayer(playerid);
+            if (dropAll)
+                dropPlayersCarriedItem(player);
+            else
+                dropSinglePlayersCarriedItem(player);
+        }
+        for (int i = 0; i < getModules().size(); i++) {
+            if (!(i < getModules().size())) break;
+            GuiModuleBase m = getModules().get(i);
+            m.server_readNetworkData(tag);
+        }
+    }
+
+    public void readClient(CompoundTag tag) {
+        if (tag.contains("guiHandler_closeGui"))
+            if(screen instanceof Screen)
+                ((Screen) screen).onClose();
+        if(tag.contains("guiHandler_openGui")){
+            CompoundTag openGuiTag = tag.getCompound("guiHandler_openGui");
+            int w = openGuiTag.getInt("w");
+            int h = openGuiTag.getInt("h");
+            boolean renderBackground = openGuiTag.getBoolean("renderBackground");
+            openGui(w,h,renderBackground);
+        }
+        for (GuiModuleBase m : getModules()) {
+            m.client_handleDataSyncedToClient(tag);
+        }
+    }
+
+    public void signalCloseGui(ServerPlayer player){
+        CompoundTag closeGuiTag = new CompoundTag();
+        closeGuiTag.putInt("guiHandler_closeGui", 0);
+        sendToPlayer(player, closeGuiTag);
+    }
+
+    public void signalOpenGui(ServerPlayer player,  int w, int h, boolean renderBackground) {{
+        CompoundTag openGuiTag = new CompoundTag();
+        openGuiTag.putInt("w", w);
+        openGuiTag.putInt("h", h);
+        openGuiTag.putBoolean("renderBackground", renderBackground);
+        CompoundTag infoTag = new CompoundTag();
+        infoTag.put("guiHandler_openGui", openGuiTag);
+        sendToPlayer(player, infoTag);
+    }}
+
+    public void serverTick() {
+        if (!playersTrackingGui.isEmpty()) {
+            for (GuiModuleBase m : getModules()) {
+                m.serverTick();
+            }
+            // if a player has not sent a gui ping for 10 seconds, he no longer has the gui open
+            // this should usually not happen because the client will unregister itself on gui close but just to be safe....
+            for (UUID uid : playersTrackingGui.keySet()) {
+                playersTrackingGui.put(uid, playersTrackingGui.get(uid) + 1);
+                if (playersTrackingGui.get(uid) > 200) {
+                    onGuiCloseServer(uid);
+                }
+            }
+        }
+    }
+
+    @Override
+    public void onGuiClientTick(Player player) {
+        last_ping += 1;
+        if (last_ping > 20) {
+            last_ping = 0;
+            sendPing();
+        }
+    }
+
+    @Override
+    public void onGuiClose() {
+        CompoundTag tag = new CompoundTag();
+        tag.putUUID("closeGui", Minecraft.getInstance().player.getUUID());
+        sendToServer(tag);
+    }
+
+    public void openGui(int w, int h, boolean renderBackground) {
+        sendPing();
+        // fix for not syncing in creative mode, player should never be null bc this is called on client
+        if (Minecraft.getInstance().player != null)
+            Minecraft.getInstance().player.inventoryMenu.setCarried(ItemStack.EMPTY);
+        screen = new ModularScreen(this, w, h, renderBackground);
+        Minecraft.getInstance().setScreen((Screen) screen);
+    }
+
+    public void sendPing() {
+        CompoundTag tag = new CompoundTag();
+        tag.putUUID("guiPing", Minecraft.getInstance().player.getUUID());
+        sendToServer(tag);
+    }
+
+    void onGuiCloseServer(UUID uid) {
+        playersTrackingGui.remove(uid);
+        Player p = ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayer(uid);
+        if (p != null) {
+            dropPlayersCarriedItem(p);
+        }
+    }
+}

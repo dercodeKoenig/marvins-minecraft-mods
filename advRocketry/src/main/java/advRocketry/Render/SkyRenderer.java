@@ -8,10 +8,7 @@ import advRocketry.ClientConfig;
 import advRocketry.Dimension.*;
 import advRocketry.Main;
 import advRocketry.Rocket.EntityRocket;
-import advRocketry.Utils.AxisDirections;
-import advRocketry.Utils.CelestialUtils;
-import advRocketry.Utils.ClientUtils;
-import advRocketry.Utils.RenderUtils;
+import advRocketry.Utils.*;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -27,7 +24,7 @@ import org.lwjgl.opengl.GL30;
 
 import java.lang.Math;
 
-import static advRocketry.Render.shaderUtils.*;
+import static advRocketry.Render.Static.*;
 import static net.minecraft.client.renderer.RenderStateShard.*;
 
 public class SkyRenderer {
@@ -74,7 +71,7 @@ public class SkyRenderer {
             Vector3f eyePos,
             float partialtick
     ) {
-        RenderSystem.setShader(shaderUtils::getPlanetAtmShader);
+        RenderSystem.setShader(Static::getPlanetAtmShader);
         ShaderInstance shader = RenderSystem.getShader();
 
         shader.getUniform("ProjMat").set(proj);
@@ -127,7 +124,7 @@ public class SkyRenderer {
             float brightnessModifider,
             float partialtick
     ) {
-        RenderSystem.setShader(shaderUtils::getPlanetShader);
+        RenderSystem.setShader(Static::getPlanetShader);
         ShaderInstance shader = RenderSystem.getShader();
 
         RenderSystem.setShaderTexture(0, planetDimension.getTexture());
@@ -226,7 +223,7 @@ public class SkyRenderer {
             float partialtick
     ) {
         // nice thing, the planet matrix is already transformed
-        RenderSystem.setShader(shaderUtils::getRingSystemShader);
+        RenderSystem.setShader(Static::getRingSystemShader);
         ShaderInstance shader = RenderSystem.getShader();
 
         ResourceLocation tex = ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/planet/8k_saturn_ring_alpha.png");
@@ -455,7 +452,7 @@ public class SkyRenderer {
             Matrix4f modelMat = new Matrix4f();
             modelMat.scale(Minecraft.getInstance().gameRenderer.getRenderDistance()); // this prevents bobbing by zooming out
 
-            RenderSystem.setShader(shaderUtils::getWarpTravelShader);
+            RenderSystem.setShader(Static::getWarpTravelShader);
             ShaderInstance shader = RenderSystem.getShader();
 
             shader.getUniform("WorldMat").set(worldMatrix);
@@ -481,7 +478,7 @@ public class SkyRenderer {
         Matrix4f atmMatrix = new Matrix4f();
         atmMatrix.scale(Minecraft.getInstance().gameRenderer.getRenderDistance()); // this prevents bobbing by zooming out
 
-        RenderSystem.setShader(shaderUtils::getLocalAtmosphereShader);
+        RenderSystem.setShader(Static::getLocalAtmosphereShader);
         ShaderInstance shader = RenderSystem.getShader();
 
 
@@ -552,7 +549,7 @@ public class SkyRenderer {
         Matrix4f starBackgroundModelMat = new Matrix4f();
         starBackgroundModelMat.translate(myDimensionPositionInSpace.toVector3f().mul(-1));
 
-        RenderSystem.setShader(shaderUtils::getstarBackgroundShader);
+        RenderSystem.setShader(Static::getstarBackgroundShader);
         ShaderInstance shader = RenderSystem.getShader();
         shader.getUniform("ViewMat").set(viewMatrix);
         shader.getUniform("WorldMat").set(worldMatrix);
@@ -728,7 +725,7 @@ public class SkyRenderer {
         // add atmosphere and stars/planets together
         PlanetsStarsAndAtmosphereTarget.bindWrite(true);
         RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT | GL30.GL_DEPTH_BUFFER_BIT, false);
-        RenderSystem.setShader(shaderUtils::getBlitShader);
+        RenderSystem.setShader(Static::getBlitShader);
         shader = RenderSystem.getShader();
 
         // render planets / stars background first
@@ -749,7 +746,7 @@ public class SkyRenderer {
         // blit extract bright regions
         bloomExtractBrightTarget.bindWrite(true);
         RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT | GL30.GL_DEPTH_BUFFER_BIT, false);
-        RenderSystem.setShader(shaderUtils::getBlitExtractBrightShader);
+        RenderSystem.setShader(Static::getBlitExtractBrightShader);
         shader = RenderSystem.getShader();
         shader.setSampler("frame", PlanetsStarsAndAtmosphereTarget.getColorTextureId());
         shader.getUniform("threshold").set(1f);
@@ -759,7 +756,7 @@ public class SkyRenderer {
         shader.clear();
 
         // blit blur
-        RenderSystem.setShader(shaderUtils::getBlitBlurShader);
+        RenderSystem.setShader(Static::getBlitBlurShader);
         shader = RenderSystem.getShader();
 
         bloomBlurHorizontal.bindWrite(true);
@@ -783,7 +780,7 @@ public class SkyRenderer {
         // Switch back to main render target, clear & combine framebuffers
         Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
         RenderSystem.clear(GL30.GL_DEPTH_BUFFER_BIT, false); // always render on top
-        RenderSystem.setShader(shaderUtils::getBlitPostProcessingShader);
+        RenderSystem.setShader(Static::getBlitPostProcessingShader);
         shader = RenderSystem.getShader();
         shader.setSampler("Frame", PlanetsStarsAndAtmosphereTarget.getColorTextureId());
         shader.setSampler("Bloom", bloomBlurVertical.getColorTextureId());

@@ -1,0 +1,9 @@
+{
+  "target": "minecraft:iron_ingot:32",
+  "dependency": "invention",
+  "requirements": [
+    "minecraft:planks:8"
+  ],
+  "steps_required": 5,
+  "requires_researcher": false
+}
