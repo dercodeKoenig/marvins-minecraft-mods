@@ -11,12 +11,20 @@ def write(ns, subdir, name, data):
 
 def wood_recipes(ns, wood, log_tag, subdir=""):
     # 1 log + any axe -> 3 planks (axe takes 1 damage)
-    write(ns, subdir, f"{wood}_planks", {
+    write(ns, subdir, f"{wood}_planks_axed", {
         "type": f"{MODID}:axe_shapeless",
         "category": "building",
         "group": "planks",
         "ingredients": [{"tag": f"{ns}:{log_tag}"}, {"tag": "minecraft:axes"}],
         "result": {"id": f"{ns}:{wood}_planks", "count": 3}
+    })
+    # 1 log -> 2 planks (you need to make planks, or you can not progress (unless you have like flint tools))
+    write(ns, subdir, f"{wood}_planks", {
+        "type": f"{MODID}:axe_shapeless",
+        "category": "building",
+        "group": "planks",
+        "ingredients": [{"tag": f"{ns}:{log_tag}"}],
+        "result": {"id": f"{ns}:{wood}_planks", "count": 2}
     })
     # 1 plank + any axe -> 2 slabs (axe takes 1 damage)
     write(ns, subdir, f"{wood}_slab", {
