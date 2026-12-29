@@ -110,6 +110,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
     @Override
     public void onLoad() {
+        super.onLoad();
         if (level.isClientSide) {
             CompoundTag info = new CompoundTag();
             info.put("client_onLoad", new CompoundTag());
@@ -427,7 +428,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
             else if (researchBook.isEmpty()) infoText.setTextAndSync("missing research book");
             else if (!currentCraftingQueue.isEmpty()) {
                 ItemStack target = CraftingRecipeManager.get(currentCraftingQueue.getFirst().id).getItem().copyWithCount(1);
-                infoText.setTextAndSync(target.getItem().toString());
+                infoText.setTextAndSync(target.getItem().getName(target).getString());
             } else infoText.setTextAndSync("idle");
         }
     }
