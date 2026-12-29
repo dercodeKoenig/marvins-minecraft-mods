@@ -21,11 +21,12 @@ MOD_FOLDERS = [
     "finite_water",
     "better_research_station",
     "extra_mineral_indicators",
+    "oil_springs"
 ]
-
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 os.chdir(PROJECT_ROOT)
+
 
 def build_one(mod: str):
     wrapper_name = "gradlew.bat" if os.name == "nt" else "gradlew"
@@ -34,11 +35,13 @@ def build_one(mod: str):
     print(f"\n=== Cleaning {mod} ===")
     result = subprocess.run(cmd, cwd=mod)
 
+
 def build_all_mods():
     print(f"Project root: {PROJECT_ROOT}")
     print(f"Cleaning {len(MOD_FOLDERS)} mod(s): {', '.join(MOD_FOLDERS)}\n")
     for mod in MOD_FOLDERS:
         build_one(mod)
+
 
 if __name__ == "__main__":
     build_all_mods()

@@ -17,24 +17,25 @@ MOD_FOLDERS = [
     "finite_water",
     "better_research_station",
     "extra_mineral_indicators",
-
+    "oil_springs"
 ]
 TARGET_DIR = Path("./libs")
+
 
 def clean_and_copy():
     # Ensure the root destination exists
     TARGET_DIR.mkdir(exist_ok=True)
-    
+
     for mod in MOD_FOLDERS:
         source_path = Path(mod) / "build" / "libs"
-        
+
         if not source_path.exists():
             print(f"[-] Skipping {mod}: Path not found.")
             continue
 
         # 1. Get all .jar files in the source, sorted by modification time (oldest first)
         jars = sorted(
-            source_path.glob("*.jar"), 
+            source_path.glob("*.jar"),
             key=os.path.getmtime
         )
 
@@ -48,7 +49,7 @@ def clean_and_copy():
             for old_jar in files_to_delete:
                 print(f"    [Deleting old] {old_jar.name}")
                 old_jar.unlink()
-            
+
             # Refresh the list after deletion for the copy step
             jars = jars[-1:]
 
@@ -58,6 +59,7 @@ def clean_and_copy():
             shutil.copy2(jar, TARGET_DIR / jar.name)
 
     print("\n--- Cleanup and Copy Complete ---")
+
 
 if __name__ == "__main__":
     clean_and_copy()
