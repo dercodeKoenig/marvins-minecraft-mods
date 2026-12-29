@@ -4,6 +4,7 @@ import ARLib.network.SimpleNetworkPacket;
 import BetterResearchStation.RecipeManagement.CraftingRecipeManager;
 import BetterResearchStation.RecipeManagement.ResearchRecipeManager;
 import BetterResearchStation.Render.NPCRenderer;
+import BetterResearchStation.Render.RenderEngineeringStation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -60,6 +61,7 @@ public class Main {
 
     public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ENTITY_RESEARCHER.get(), NPCRenderer::new);
+        event.registerBlockEntityRenderer(ENTITY_ENGINEERING_STATION.get(), RenderEngineeringStation::new);
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {

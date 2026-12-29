@@ -20,12 +20,14 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -83,6 +85,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
             @Override
             public void onContentsChanged(int slot) {
                 setChanged();
+                sendUpdateTag(null);
             }
         };
 
@@ -103,6 +106,15 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
     public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T t) {
         ((EntityEngineeringStation) t).tick();
+    }
+
+    @Override
+    public void onLoad() {
+        if (level.isClientSide) {
+            CompoundTag info = new CompoundTag();
+            info.put("client_onLoad", new CompoundTag());
+            PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(this, info));
+        }
     }
 
     void requestOrderAmountForCraftingGui(String id) {
@@ -423,7 +435,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     @Override
     public boolean hasWorkForNpc() {
         for (int i = 0; i < inventory.getSlots(); i++) {
-            if(!inventory.getStackInSlot(i).isEmpty())
+            if (!inventory.getStackInSlot(i).isEmpty())
                 return true;
         }
         return !currentCraftingQueue.isEmpty();
@@ -438,9 +450,30 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         }
     }
 
+    public CompoundTag getUpdateTag() {
+        CompoundTag tag = new CompoundTag();
+        tag.put("inventory", inventory.serializeNBT(level.registryAccess()));
+        return tag;
+    }
+
+    public void readUpdateTag(CompoundTag tag) {
+        if (tag.contains("inventory"))
+            inventory.deserializeNBT(level.registryAccess(), tag.getCompound("inventory"));
+    }
+
+    public void sendUpdateTag(@Nullable ServerPlayer p) {
+        if (p == null)
+            PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(getBlockPos()), PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
+        else
+            PacketDistributor.sendToPlayer(p, PacketBlockEntity.getBlockEntityPacket(this, getUpdateTag()));
+    }
+
     @Override
     public void readServer(CompoundTag tag, ServerPlayer player) {
         guiHandler.readServer(tag);
+        if (tag.contains("client_onLoad")) {
+            sendUpdateTag(player);
+        }
         if (tag.contains("request_order_amount")) {
             String id = tag.getString("request_order_amount");
             int n = 0;
@@ -474,6 +507,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     @Override
     public void readClient(CompoundTag tag) {
         guiHandler.readClient(tag);
+        readUpdateTag(tag);
         if (tag.contains("order_amount")) {
             int amount = tag.getInt("order_amount");
             pendingOrdersText.text = "Pending Orders: " + amount;
