@@ -26,7 +26,7 @@ public class OilConfig {
     public List<String> biomes = new ArrayList<>();
 
     // 1 in x chunks
-    public int defaultChance = 128;
+    public int defaultChance = 512;
     public Map<String, Integer> biomeChances = new LinkedHashMap<>();
 
     public OilConfig() {

@@ -9,6 +9,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 public class OilSpringBlock extends Block {
 
     private static final int CHAMBER_MIN_Y = -20;
@@ -107,6 +110,12 @@ public class OilSpringBlock extends Block {
                 if (Math.sqrt(dx * dx + dz * dz) > radius + 0.5)
                     continue;
                 int top = ground[dx + rim][dz + rim];
+                // remove trees standing where the lake goes
+                for (int y = min + 1; y <= top + 2; y++) {
+                    p.set(pos.getX() + dx, y, pos.getZ() + dz);
+                    if (level.getBlockState(p).is(BlockTags.LOGS))
+                        fellTree(level, p);
+                }
                 // clear terrain above the oil, plus any plant or snow on top
                 for (int y = min + 1; y <= top + 1; y++) {
                     p.set(pos.getX() + dx, y, pos.getZ() + dz);
@@ -143,5 +152,25 @@ public class OilSpringBlock extends Block {
             level.setBlock(p, oil, 3);
         }
         level.setBlock(pos, oil, 3);
+    }
+
+    private void fellTree(ServerLevel level, BlockPos start) {
+        Deque<BlockPos> queue = new ArrayDeque<>();
+        queue.add(start.immutable());
+        int removed = 0;
+
+        while (!queue.isEmpty() && removed < 256) {
+            BlockPos p = queue.poll();
+            if (!level.getBlockState(p).is(BlockTags.LOGS))
+                continue;
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            removed++;
+
+            // includes diagonals, for branches
+            for (BlockPos next : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 1, 1))) {
+                if (level.getBlockState(next).is(BlockTags.LOGS))
+                    queue.add(next.immutable());
+            }
+        }
     }
 }
