@@ -6,8 +6,8 @@
     "mining"
   ],
   "requirements": [
-    "minecraft:spyglass:1",
-    "minecraft:deepslate:8",
+    "minecraft:coal:32",
+    "minecraft:deepslate:12",
     "c:raw_materials/copper:6",
     "minecraft:diorite:32",
     "minecraft:granite:32"
