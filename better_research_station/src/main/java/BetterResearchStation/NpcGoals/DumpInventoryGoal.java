@@ -42,9 +42,12 @@ public class DumpInventoryGoal extends Goal {
     public boolean canUse() {
         if (npc.level().getGameTime() < lastAbortTime + abortTimeout)
             return false;
-        npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory); // make it hold the item no matter if it can dump or not so player sees where the item is
         if (npc.inventory.isEmpty()) return false;
-        if (npc.getStation() == null) return false;
+        npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory); // make it hold the item no matter if it can dump or not so player sees where the item is
+        if (npc.getStation() == null){
+            abort();
+            return false;
+        }
         return true;
     }
 
