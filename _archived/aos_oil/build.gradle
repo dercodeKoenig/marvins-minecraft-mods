@@ -117,9 +117,8 @@ configurations {
 dependencies {
 
     implementation "curse.maven:jei-238222:5846880"
-    runtimeOnly "curse.maven:immersive-engineering-231951:6733669"
-    runtimeOnly "curse.maven:immersive-petroleum-268250:8420142"
-
+    implementation "curse.maven:immersive-engineering-231951:6733669"
+    implementation "curse.maven:immersive-petroleum-268250:8420142"
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime

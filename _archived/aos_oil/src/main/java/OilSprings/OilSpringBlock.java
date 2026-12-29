@@ -1,4 +1,4 @@
-package AOSOil;
+package OilSprings;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -6,18 +6,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluid;
 
-/**
- * Placeholder block for oil spring world generation.
- * <p>
- * The oil spring feature places this block on the surface (on land only) and schedules
- * a tick for it. On that scheduled tick ({@link #tick}) the block expands into the full
- * oil formation (underground chamber + column + surface lake) and replaces itself with
- * oil, so the placeholder only exists for a single tick. No block entity is needed:
- * scheduled block ticks are persisted with the chunk, so the spring can never be
- * stranded by a chunk unload.
- */
 public class OilSpringBlock extends Block {
 
     /** the oil chamber spans these y levels (dimension independent, by design) */
@@ -33,15 +24,20 @@ public class OilSpringBlock extends Block {
     private static final double NOISE_Y_WOBBLE = 4.0;
 
     public OilSpringBlock() {
-        super(Properties.of().noOcclusion().destroyTime(1.0F).noLootTable());
+        super(Properties.of());
     }
 
     /**
-     * Scheduled tick handler: expands this placeholder into the oil formation and
-     * replaces itself with oil. Called once per scheduled tick (the feature schedules
-     * it when the block is placed); after the replacement the block is oil, so no
-     * further tick fires for it.
+     * Smooth multi octave sine noise in [-1, 1]. Low frequency so the chamber
+     * boundary stays continuous (single connected cavity, no holes).
      */
+    private static double smoothNoise(double x, double y, double z) {
+        double a = Math.sin(x * 0.13 + y * 0.07) * Math.cos(z * 0.11 + x * 0.05);
+        double b = Math.sin(y * 0.17 + z * 0.09) * Math.cos(x * 0.06 + y * 0.04);
+        double c = Math.sin(z * 0.15 + x * 0.10) * Math.cos(y * 0.05 + z * 0.08);
+        return (a + b + c) / 3.0;
+    }
+
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         Fluid oilFluid = Registry.getOilFluid();
@@ -71,50 +67,33 @@ public class OilSpringBlock extends Block {
                     double bottomAtXZ = CHAMBER_MIN_Y + NOISE_Y_WOBBLE * n;
 
                     if (horizontal < radiusAtY && y >= bottomAtXZ && y <= topAtXZ) {
-                        level.setBlock(p, oilState, 2);
+                        level.setBlock(p, oilState, 3);
                     }
                 }
             }
         }
 
         // ---- 2. surface level at the spring ----
-        int surfaceY = Utils.findSurfaceY(level, cx, cz);
+        int surfaceY = level.getHeight(Heightmap.Types.OCEAN_FLOOR, cx, cz) - 1;
 
         // ---- 3. 1 block wide oil column from the chamber up to the surface ----
-        if (surfaceY > CHAMBER_MAX_Y) {
-            for (int y = CHAMBER_MAX_Y; y <= surfaceY+5; y++) {
-                level.setBlock(new BlockPos(cx, y, cz), oilState, 2);
-            }
+        for (int y = CHAMBER_MAX_Y; y <= surfaceY + random.nextIntBetweenInclusive(5, 15); y++) {
+            level.setBlock(new BlockPos(cx, y, cz), oilState, 3);
         }
 
         // ---- 4. small oil lake on the surface around the spring ----
-        if (surfaceY != Integer.MIN_VALUE) {
-            int lakeRadius = 2 + random.nextInt(3); // 2-4
-            for (int dx = -lakeRadius; dx <= lakeRadius; dx++) {
-                for (int dz = -lakeRadius; dz <= lakeRadius; dz++) {
-                    double d = Math.sqrt(dx * dx + dz * dz);
-                    if (d > lakeRadius + 0.5)
-                        continue;
-                    int sy = Utils.findSurfaceY(level, cx + dx, cz + dz);
-                    if (sy != Integer.MIN_VALUE) {
-                        level.setBlock(new BlockPos(cx + dx, sy, cz + dz), oilState, 2);
-                    }
-                }
+        int lakeRadius = 2 + random.nextInt(3); // 2-4
+        for (int dx = -lakeRadius; dx <= lakeRadius; dx++) {
+            for (int dz = -lakeRadius; dz <= lakeRadius; dz++) {
+                double d = Math.sqrt(dx * dx + dz * dz);
+                if (d > lakeRadius + 0.5)
+                    continue;
+                int sy = level.getHeight(Heightmap.Types.OCEAN_FLOOR, cx + dx, cz + dz) - 1;
+                level.setBlock(new BlockPos(cx + dx, sy, cz + dz), oilState, 3);
             }
         }
 
         // ---- 5. guarantee: this placeholder block becomes oil (never left behind) ----
-        level.setBlock(pos, oilState, 2);
-    }
-
-    /**
-     * Smooth multi octave sine noise in [-1, 1]. Low frequency so the chamber
-     * boundary stays continuous (single connected cavity, no holes).
-     */
-    private static double smoothNoise(double x, double y, double z) {
-        double a = Math.sin(x * 0.13 + y * 0.07) * Math.cos(z * 0.11 + x * 0.05);
-        double b = Math.sin(y * 0.17 + z * 0.09) * Math.cos(x * 0.06 + y * 0.04);
-        double c = Math.sin(z * 0.15 + x * 0.10) * Math.cos(y * 0.05 + z * 0.08);
-        return (a + b + c) / 3.0;
+        level.setBlock(pos, oilState, 3);
     }
 }
