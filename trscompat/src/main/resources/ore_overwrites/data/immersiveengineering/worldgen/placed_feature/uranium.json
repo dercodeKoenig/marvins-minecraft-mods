@@ -1,0 +1,20 @@
+{
+  "feature": "immersiveengineering:uranium",
+  "placement": [
+    { "type": "minecraft:count", "count": 4 },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "immersiveengineering:ie_range",
+        "veinType": "URANIUM"
+      }
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "immersiveengineering:ie_count",
+      "veinType": "URANIUM"
+    }
+  ]
+}

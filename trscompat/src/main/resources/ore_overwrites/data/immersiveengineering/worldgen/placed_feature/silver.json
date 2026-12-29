@@ -1,0 +1,20 @@
+{
+  "feature": "immersiveengineering:silver",
+  "placement": [
+    { "type": "minecraft:count", "count": 4 },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "immersiveengineering:ie_range",
+        "veinType": "SILVER"
+      }
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "immersiveengineering:ie_count",
+      "veinType": "SILVER"
+    }
+  ]
+}
