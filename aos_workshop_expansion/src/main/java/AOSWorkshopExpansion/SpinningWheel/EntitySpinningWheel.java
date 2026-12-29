@@ -153,7 +153,7 @@ public class EntitySpinningWheel extends BlockEntity implements INetworkTagRecei
 
     public void scanFornewRecipe() {
         for (SpinningWheelRecipeManager.SpinningWheelRecipe r : SpinningWheelRecipeManager.INSTANCE.recipes) {
-            if (InventoryUtils.canFitElements(List.of(inventoryOutput), new ArrayList<>(), r.outputItems.stream().map(x -> new RecipePart(x.id, x.amount)).toList(), level.registryAccess())) {
+            if (InventoryUtils.canFitElements(List.of(inventoryOutput), new ArrayList<>(), r.outputItems.stream().map(x -> new RecipePart(x.id, x.amount)).toList())) {
                 currentRecipe = r;
                 break;
             }
@@ -185,7 +185,7 @@ public class EntitySpinningWheel extends BlockEntity implements INetworkTagRecei
         InventoryUtils.consumeElements(new ArrayList<>(), List.of(inventoryInput), currentRecipe.inputItem.id, currentRecipe.inputItem.getRandomAmount(), false);
         for (RecipePartWithProbability output : currentRecipe.outputItems) {
             output.computeRandomAmount();
-            InventoryUtils.createElements(new ArrayList<>(), List.of(inventoryOutput), output.id, output.getRandomAmount(), level.registryAccess());
+            InventoryUtils.createElements(new ArrayList<>(), List.of(inventoryOutput), output.id, output.getRandomAmount());
         }
         resetRecipe();
     }
@@ -202,7 +202,7 @@ public class EntitySpinningWheel extends BlockEntity implements INetworkTagRecei
                     double progressMade = Math.abs((float) (Static.rad_to_degree(myMechanicalBlock.internalVelocity) / 360f / Static.TPS));
                     currentProgress += progressMade;
                     if (currentProgress >= currentRecipe.timeRequired) {
-                        if (InventoryUtils.canFitElements(List.of(inventoryOutput), new ArrayList<>(), new ArrayList<>(currentRecipe.outputItems), level.registryAccess())) {
+                        if (InventoryUtils.canFitElements(List.of(inventoryOutput), new ArrayList<>(), new ArrayList<>(currentRecipe.outputItems))) {
                             completeCurrentRecipe();
                         }
                     }
