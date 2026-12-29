@@ -116,13 +116,9 @@ configurations {
 
 dependencies {
 
-    implementation fileTree(dir: '../libs', include: ['*.jar'])
-
     implementation "curse.maven:jei-238222:7181665"
 
-    //implementation "curse.maven:distant-horizons-508933:6791190" // appears to crash in dynamicdimensions
-
-    //implementation("dev.galacticraft:dynamicdimensions-neoforge:0.9.1+34")
+    implementation fileTree(dir: '../libs', include: ['*.jar'])
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
