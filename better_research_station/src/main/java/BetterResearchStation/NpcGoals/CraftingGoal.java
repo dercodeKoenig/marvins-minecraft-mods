@@ -260,16 +260,14 @@ public class CraftingGoal extends Goal {
             if (Math.random() < 1.0 / (20 * 5) && actionTickTime > 5 * 20) {
                 setAction(ResearcherNPC.Action.READ_BOOK);
             }
-            if (Math.random() < 1.0 / 20) {
-                c.progress++;
-                if (c.progress >= CraftingRecipeManager.get(c.id).stepsRequired) {
-                    getStation().completeRecipe(c);
-                    lastAbortTime = npc.level().getGameTime() - abortTimeout + 20 * 1; // make it pause for a short time before starting next recipe
-                }
-            }
             if (busyTicks == 0) {
                 NpcUtils.useCraftingTableAnimationTick(npc, List.of(), station.getBlockPos());
                 busyTicks = npc.level().random.nextIntBetweenInclusive(5, 15);
+                c.progress++;
+                if (c.progress >= CraftingRecipeManager.get(c.id).stepsRequired) {
+                    getStation().completeRecipe(c);
+                    lastAbortTime = npc.level().getGameTime() - abortTimeout + 20 * 1; // make it pause for a short time
+                }
             }
         } else {
             busyTicks = 20;
