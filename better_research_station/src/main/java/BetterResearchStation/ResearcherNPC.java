@@ -102,16 +102,20 @@ public class ResearcherNPC extends PathfinderMob {
         goalSelector.addGoal(priority++, new FloatGoal(this));
         goalSelector.addGoal(priority++, new OpenDoorGoal(this, true));
 
-        goalSelector.addGoal(priority++, new EatGoal(this));
-        goalSelector.addGoal(priority++, new CraftingGoal(this));
-        goalSelector.addGoal(priority++, new ResearchGoal(this));
-        goalSelector.addGoal(priority++, new ReturnHomeGoal(this));
+        // main goals
+        goalSelector.addGoal(priority++, new EatGoal(this)); // get & eat food
+        goalSelector.addGoal(priority++, new CraftingGoal(this)); // perform crafting
+        goalSelector.addGoal(priority++, new DumpInventoryGoal(this)); // if crafting goal left inventory not empty, empty it
+        goalSelector.addGoal(priority++, new ResearchGoal(this)); // perform research
+        goalSelector.addGoal(priority++, new ReturnHomeGoal(this)); // keep close to current station
 
+        // idle goals
         sharedReadBookGoal = new ReadBookGoal(this);
         goalSelector.addGoal(priority++, sharedReadBookGoal);
         sharedUseSpyglassGoal = new UseSpyglassGoal(this);
         goalSelector.addGoal(priority++, sharedUseSpyglassGoal);
 
+        // default goals
         goalSelector.addGoal(priority++, new RandomStrollGoal(this, 0.8, 120, false));
         goalSelector.addGoal(priority++, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(priority++, new RandomLookAroundGoal(this));

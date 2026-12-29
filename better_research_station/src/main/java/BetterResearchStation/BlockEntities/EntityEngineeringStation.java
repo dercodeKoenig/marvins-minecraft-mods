@@ -69,7 +69,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     public EntityEngineeringStation(BlockPos pos, BlockState state) {
         super(ENTITY_ENGINEERING_STATION.get(), pos, state);
 
-        requirementsInventory = new ItemStackHandler(8) {
+        requirementsInventory = new ItemStackHandler(9) {
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
                 return stack;
             }
@@ -79,14 +79,14 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
             }
         };
 
-        inventory = new ItemStackHandler(8) {
+        inventory = new ItemStackHandler(9) {
             @Override
             public void onContentsChanged(int slot) {
                 setChanged();
             }
         };
 
-        craftingQueueInventory = new ItemStackHandler(9) {
+        craftingQueueInventory = new ItemStackHandler(8) {
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
                 return stack;
             }
@@ -285,25 +285,25 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         guiModuleText title = new guiModuleText(0, "Engineering Station", guiHandler, 5, 5, 0xff000000, false);
         guiHandler.modules.add(title);
 
-        infoText = new guiModuleText(1, "", guiHandler, 10, 140, 0xff000000, false);
+        infoText = new guiModuleText(1, "", guiHandler, 10, 160, 0xff000000, false);
         guiHandler.modules.add(infoText);
 
-        researchBookSlot = new guiModuleItemHandlerSlot(5, researchBookInventory, 0, 0, 1, guiHandler, 170, 118);
+        researchBookSlot = new guiModuleItemHandlerSlot(5, researchBookInventory, 0, 0, 1, guiHandler, 150, 138);
         guiHandler.modules.add(researchBookSlot);
-        guiModuleItemPreview researchBookIcon = new guiModuleItemPreview(guiHandler, 150, 118, new ItemStack(ITEM_RESEARCH_BOOK.get(), 1));
+        guiModuleItemPreview researchBookIcon = new guiModuleItemPreview(guiHandler, 130, 138, new ItemStack(ITEM_RESEARCH_BOOK.get(), 1));
         guiHandler.modules.add(researchBookIcon);
 
-        craftingProgress = new guiModuleProgressBarHorizontal6px(6, 0xffffffff, guiHandler, 10, 153);
+        craftingProgress = new guiModuleProgressBarHorizontal6px(6, 0xffffffff, guiHandler, 10, 173);
         guiHandler.modules.add(craftingProgress);
 
         inventoryText = new guiModuleText(7, "Inventory", guiHandler, 10, 20, 0xff000000, false);
         guiHandler.modules.add(inventoryText);
-        requirementsText = new guiModuleText(8, "Requirements", guiHandler, 110, 20, 0xff000000, false);
+        requirementsText = new guiModuleText(8, "Requirements", guiHandler, 100, 20, 0xff000000, false);
         guiHandler.modules.add(requirementsText);
-        craftQueueText = new guiModuleText(9, "Crafting Queue", guiHandler, 10, 80, 0xff000000, false);
+        craftQueueText = new guiModuleText(9, "Crafting Queue", guiHandler, 10, 100, 0xff000000, false);
         guiHandler.modules.add(craftQueueText);
 
-        openCraftingMenuButton = new guiModuleButton(10, "crafting", guiHandler, 10, 119, 60, 16, BTN_BLACK, BTN_W, BTN_H) {
+        openCraftingMenuButton = new guiModuleButton(10, "crafting", guiHandler, 10, 139, 60, 16, BTN_BLACK, BTN_W, BTN_H) {
             @Override
             public void onButtonClicked() {
                 ItemStack book = researchBookSlot.client_getItemStackToRender();
@@ -317,9 +317,9 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         guiHandler.modules.add(openCraftingMenuButton);
 
         inventorySlots = new ArrayList<>();
-        for (int y = 0; y < 2; y++) {
-            for (int x = 0; x < 4; x++) {
-                int targetSlot = x + y * 4;
+        for (int y = 0; y < 3; y++) {
+            for (int x = 0; x < 3; x++) {
+                int targetSlot = x + y * 3;
                 guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(200 + targetSlot, inventory, targetSlot, 0, 1, guiHandler, 10 + 20 * x, 35 + 20 * y);
                 guiHandler.modules.add(slot);
                 inventorySlots.add(slot);
@@ -327,10 +327,10 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         }
 
         requirementsInventorySlots = new ArrayList<>();
-        for (int y = 0; y < 2; y++) {
-            for (int x = 0; x < 4; x++) {
-                int targetSlot = x + y * 4;
-                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(300 + targetSlot, requirementsInventory, targetSlot, -1, -1, guiHandler, 110 + 20 * x, 35 + 20 * y) {
+        for (int y = 0; y < 3; y++) {
+            for (int x = 0; x < 3; x++) {
+                int targetSlot = x + y * 3;
+                guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(300 + targetSlot, requirementsInventory, targetSlot, -1, -1, guiHandler, 100 + 20 * x, 35 + 20 * y) {
                     @Override
                     public void client_onMouseClick(double mx, double my, int button) {
                         ItemStack current = client_getItemStackToRender();
@@ -345,9 +345,9 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         }
 
         craftingQueueInventorySlots = new ArrayList<>();
-        for (int x = 0; x < 9; x++) {
+        for (int x = 0; x < 8; x++) {
             int targetSlot = x;
-            guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(400 + targetSlot, craftingQueueInventory, targetSlot, -1, -1, guiHandler, 10 + 20 * x, 95) {
+            guiModuleItemHandlerSlot slot = new guiModuleItemHandlerSlot(400 + targetSlot, craftingQueueInventory, targetSlot, -1, -1, guiHandler, 10 + 20 * x, 115) {
                 public void client_onMouseClick(double mx, double my, int button) {
                     ItemStack current = client_getItemStackToRender();
                     if (this.isEnabled && !current.isEmpty()) {
@@ -363,7 +363,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
             craftingQueueInventorySlots.add(slot);
         }
 
-        guiHandler.modules.addAll(guiModulePlayerInventorySlot.makePlayerHotbarModules(17, 172, 1000, 1, 0, guiHandler));
+        guiHandler.modules.addAll(guiModulePlayerInventorySlot.makePlayerHotbarModules(7, 192, 1000, 1, 0, guiHandler));
     }
 
     public List<ItemStack> getStackedCraftingOrders() {
@@ -422,6 +422,10 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
     @Override
     public boolean hasWorkForNpc() {
+        for (int i = 0; i < inventory.getSlots(); i++) {
+            if(!inventory.getStackInSlot(i).isEmpty())
+                return true;
+        }
         return !currentCraftingQueue.isEmpty();
     }
 
@@ -483,6 +487,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
             currentCraftingRecipesTag.add(i.save(registries));
         }
         tag.put("currentCraftingRecipes", currentCraftingRecipesTag);
+        tag.put("inventory", inventory.serializeNBT(registries));
     }
 
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
@@ -492,17 +497,20 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         for (int i = 0; i < currentCraftingRecipesTag.size(); i++) {
             currentCraftingQueue.add(CurrentCraftingRecipe.load(registries, currentCraftingRecipesTag.getCompound(i)));
         }
+        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
     }
 
-    public List<ItemStack> getSurplusItems(CurrentCraftingRecipe r) {
+    public List<ItemStack> getSurplusItems(@Nullable CurrentCraftingRecipe r) {
         List<ItemStack> available = new LinkedList<>();
         List<RecipePart> reqs = new LinkedList<>();
 
         for (int i = 0; i < inventory.getSlots(); i++)
             available.add(inventory.getStackInSlot(i).copy());
 
-        for (RecipePart i : CraftingRecipeManager.get(r.id).requirements)
-            reqs.add(new RecipePart(i.id, i.amount));
+        if (r != null) {
+            for (RecipePart i : CraftingRecipeManager.get(r.id).requirements)
+                reqs.add(new RecipePart(i.id, i.amount));
+        }
 
         for (ItemStack j : available) {
             for (RecipePart i : reqs) {
@@ -519,12 +527,14 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
     }
 
 
-    public List<RecipePart> getMissingItems(String recipeId) {
+    public List<RecipePart> getMissingItems(@Nullable CurrentCraftingRecipe r) {
         List<ItemStack> myInputItems = new LinkedList<>();
         List<RecipePart> reqs = new LinkedList<>();
 
-        for (RecipePart i : CraftingRecipeManager.get(recipeId).requirements)
-            reqs.add(new RecipePart(i.id, i.amount));
+        if (r != null) {
+            for (RecipePart i : CraftingRecipeManager.get(r.id).requirements)
+                reqs.add(new RecipePart(i.id, i.amount));
+        }
 
         for (int o = 0; o < inventory.getSlots(); ++o) {
             ItemStack s = inventory.getStackInSlot(o);
@@ -542,36 +552,35 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                 }
             }
         }
-        
+
         reqs.removeIf((x) -> x.amount == 0);
         return reqs;
     }
 
-    public boolean hasAllRequirements(String recipeId) {
-        return getMissingItems(recipeId).isEmpty();
+    public boolean hasAllRequirements(CurrentCraftingRecipe c) {
+        if (c == null) return true;
+        return getMissingItems(c).isEmpty();
     }
 
-    public boolean consumeAllRequirements(String recipeId) {
-        if (!hasAllRequirements(recipeId)) return false;
-        for (RecipePart i : CraftingRecipeManager.get(recipeId).requirements)
-            InventoryUtils.consumeElements(List.of(), List.of(inventory), i.id, i.amount, false);
+    public boolean consumeAllRequirements(CurrentCraftingRecipe r) {
+        if (!hasAllRequirements(r)) return false;
+        if (r != null) {
+            for (RecipePart i : CraftingRecipeManager.get(r.id).requirements)
+                InventoryUtils.consumeElements(List.of(), List.of(inventory), i.id, i.amount, false);
+        }
         return true;
     }
 
-    public boolean completeRecipe(String id){
-        if(consumeAllRequirements(id)){ // should always be true
-            CraftingRecipe recipe = CraftingRecipeManager.get(id);
-            for(CurrentCraftingRecipe r : currentCraftingQueue) {
-                if (r.id.equals(id)) {
-                    currentCraftingQueue.remove(r);
-                    break;
-                }
-            }
+    public boolean completeRecipe(CurrentCraftingRecipe r) {
+        if (r == null) return false;
+        if (consumeAllRequirements(r)) { // should always be true
+            currentCraftingQueue.remove(r);
+            CraftingRecipe recipe = CraftingRecipeManager.get(r.id);
             ItemStack target = recipe.getItem();
             for (int i = 0; i < inventory.getSlots(); i++) {
                 target = inventory.insertItem(i, target, false);
             }
-            if(!target.isEmpty())
+            if (!target.isEmpty())
                 Block.popResource(level, getBlockPos().above(), target);
             return true;
         }
@@ -586,12 +595,12 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
         for (CurrentCraftingRecipe c : currentCraftingQueue) {
             CraftingRecipe recipe = CraftingRecipeManager.get(c.id);
             if (recipe == null || recipe.requiresResearcher) continue;
-            if (!hasAllRequirements(c.id)) continue;
+            if (!hasAllRequirements(c)) continue;
             c.progress++;
             player.displayClientMessage(Component.literal("Crafting: " + c.progressPercent() + "%"), true);
 
             if (c.progress >= recipe.stepsRequired) {
-                completeRecipe(c.id);
+                completeRecipe(c);
             }
             return true;
         }
@@ -610,7 +619,6 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
 
     public void openGui() {
         if (!level.isClientSide) return;
-        makeGui();
-        guiHandler.openGui(200, 200, true);
+        guiHandler.openGui(176, 220, true);
     }
 }

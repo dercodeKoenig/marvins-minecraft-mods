@@ -63,8 +63,15 @@ public class CraftingGoal extends Goal {
     }
 
     public boolean canUse() {
-        if (!npc.inventory.isEmpty()) return true; // in any case, unload the carried item
-        return getCurrentRecipe() != null && npc.level().getGameTime() > lastAbortTime + abortTimeout;
+        if (npc.level().getGameTime() < lastAbortTime + abortTimeout)
+            return false;
+
+        EntityEngineeringStation station = getStation();
+        if (station == null) return false;
+        if (!npc.inventory.isEmpty()) return true; // unload inventory
+        if (getCurrentRecipe() != null) return true; // work recipe
+        if (!station.getSurplusItems(null).isEmpty()) return true; // empty station inventory
+        return false;
     }
 
     public boolean requiresUpdateEveryTick() {
@@ -87,20 +94,25 @@ public class CraftingGoal extends Goal {
         actionTickTime++;
 
         CurrentCraftingRecipe c = getCurrentRecipe();
-        if (c == null) return;
 
-        if (!getStation().getSurplusItems(c).isEmpty() || !getStation().hasAllRequirements(c.id) || !npc.inventory.isEmpty()) {
-            c.currentAction = ResearcherNPC.Action.COLLECT_MATERIALS;
+        EntityEngineeringStation station = getStation();
+        if (station == null) return;
+
+        if (!station.getSurplusItems(c).isEmpty() || !station.hasAllRequirements(c) || !npc.inventory.isEmpty()) {
+            collectMaterials(c); // sort items in & out of the station, works with c == null
+            return;
         }
 
-        if (c.currentAction == ResearcherNPC.Action.COLLECT_MATERIALS)
-            collectMaterials(c);
-        else if (c.currentAction == ResearcherNPC.Action.USE_CRAFTING_TABLE)
+        if (c == null) return;
+
+        if (c.currentAction == ResearcherNPC.Action.USE_CRAFTING_TABLE)
             useCraftingStation(c);
         else if (c.currentAction == ResearcherNPC.Action.READ_BOOK)
             readBook(c);
+        else if (c.currentAction == ResearcherNPC.Action.COLLECT_MATERIALS)
+            collectMaterials(c);
         else
-            setAction(ResearcherNPC.Action.READ_BOOK);
+            setAction(ResearcherNPC.Action.COLLECT_MATERIALS);
     }
 
     void readBook(CurrentCraftingRecipe c) {
@@ -122,7 +134,7 @@ public class CraftingGoal extends Goal {
 
     void collectMaterials(CurrentCraftingRecipe c) {
         EntityEngineeringStation station = getStation();
-        List<RecipePart> missing = station.getMissingItems(c.id);
+        List<RecipePart> missing = station.getMissingItems(c);
         List<ItemStack> surplus = getStation().getSurplusItems(c);
         BlockPos stationStandingPos = station.getBlockPos().relative(station.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING), 1);
         npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory);
@@ -151,7 +163,8 @@ public class CraftingGoal extends Goal {
             }
             // not required or no space, insert into nearby inventory
             for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(npc.getStation().knownInventories, npc.position())) {
-                if(npc.level().getBlockEntity(p) instanceof EntityStationBase) continue; // not insert into research / engineering stations
+                if (npc.level().getBlockEntity(p) instanceof EntityStationBase)
+                    continue; // not insert into research / engineering stations
                 if (tryInsertStack(p, true, npc.inventory).getCount() != npc.inventory.getCount()) {
                     if (npc.moveTo(p, 3, 0.9f)) {
                         npc.getLookControl().setLookAt(p.getCenter());
@@ -250,7 +263,7 @@ public class CraftingGoal extends Goal {
             if (Math.random() < 1.0 / 20) {
                 c.progress++;
                 if (c.progress >= CraftingRecipeManager.get(c.id).stepsRequired) {
-                    getStation().completeRecipe(c.id);
+                    getStation().completeRecipe(c);
                     lastAbortTime = npc.level().getGameTime() - abortTimeout + 20 * 1; // make it pause for a short time before starting next recipe
                 }
             }

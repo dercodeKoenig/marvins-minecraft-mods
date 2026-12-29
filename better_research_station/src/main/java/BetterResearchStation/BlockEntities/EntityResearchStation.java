@@ -575,7 +575,6 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
 
     public void openGui() {
         if (!level.isClientSide) return;
-        makeGui();
         guiHandler.openGui(200, 200, true);
     }
 }
