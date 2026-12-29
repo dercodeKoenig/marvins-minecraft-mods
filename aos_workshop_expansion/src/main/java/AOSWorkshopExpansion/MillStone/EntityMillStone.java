@@ -270,7 +270,7 @@ public class EntityMillStone extends EntityMultiblockMaster implements IMechanic
                                 if (ItemUtils.matches(r.inputItemId, stackInSlot)) {
                                     float rf = level.random.nextFloat();
                                     if (rf <= 1f / r.timeRequired) {
-                                        ItemStack output = ItemUtils.getItemStackFromIdOrTag(r.outputItem.id, r.outputItem.amount * stackInSlot.getCount(), level.registryAccess());
+                                        ItemStack output = ItemUtils.getItemStackFromIdOrTag(r.outputItem.id, r.outputItem.amount * stackInSlot.getCount());
                                         inventory.setStackInSlot(i, output);
                                         setChanged();
                                         sendUpdateTag(null);
