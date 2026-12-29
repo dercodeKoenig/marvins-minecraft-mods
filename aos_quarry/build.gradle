@@ -115,10 +115,10 @@ configurations {
 }
 
 dependencies {
-    implementation fileTree(dir: '../libs', include: ['*.jar'])
 
-    //compileOnly "curse.maven:jei-238222:5846880"
     implementation "curse.maven:jei-238222:5846880"
+
+    implementation fileTree(dir: '../libs', include: ['*.jar'])
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
