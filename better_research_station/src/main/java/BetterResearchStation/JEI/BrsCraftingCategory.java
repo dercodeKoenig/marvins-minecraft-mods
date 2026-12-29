@@ -61,7 +61,7 @@ public class BrsCraftingCategory implements IRecipeCategory<CraftingRecipe> {
 
     @Override
     public Component getTitle() {
-        return Component.translatable("Better Research Station Crafting");
+        return Component.literal("Better Research Station Crafting");
     }
 
     @Override
