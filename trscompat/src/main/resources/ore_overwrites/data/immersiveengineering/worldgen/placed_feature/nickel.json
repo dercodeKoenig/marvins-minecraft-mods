@@ -1,7 +1,7 @@
 {
   "feature": "immersiveengineering:nickel",
   "placement": [
-    { "type": "minecraft:count", "count": 4 },
+    { "type": "minecraft:count", "count": 2 },
     {
       "type": "minecraft:height_range",
       "height": {

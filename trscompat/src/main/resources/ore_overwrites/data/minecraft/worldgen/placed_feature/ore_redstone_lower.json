@@ -1,7 +1,7 @@
 {
   "feature": "minecraft:ore_redstone",
   "placement": [
-    { "type": "minecraft:count", "count": 4 },
+    { "type": "minecraft:count", "count": 6 },
     {
       "type": "minecraft:count",
       "count": 8
