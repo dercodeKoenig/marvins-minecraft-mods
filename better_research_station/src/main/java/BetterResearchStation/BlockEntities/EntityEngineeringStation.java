@@ -235,7 +235,7 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                     int x = n % itemsInRow * 22 + baseX;
                     int y = n / itemsInRow * 22 + ty;
                     detailsContainer.modules.add(new guiModuleImage(guiHandlerCraftingView, x - 1, y - 1, slotSize + 2, slotSize + 2, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/slot.png"), slotSize, slotSize));
-                    detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerCraftingView, x, y, ARLib.utils.ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, level.registryAccess())));
+                    detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerCraftingView, x, y, ARLib.utils.ItemUtils.getItemStackFromIdOrTag(r.id, r.amount)));
                     n++;
                 }
                 ty += (n / itemsInRow + 1) * 22;

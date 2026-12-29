@@ -210,7 +210,7 @@ public class EntityResearchStation extends EntityStationBase implements INetwork
                     int y = n / itemsInRow * 22 + ty;
                     int slotSize = 18;
                     detailsContainer.modules.add(new guiModuleImage(guiHandlerResearchView, x - 1, y - 1, slotSize + 2, slotSize + 2, ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/slot.png"), slotSize, slotSize));
-                    detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerResearchView, x, y, ARLib.utils.ItemUtils.getItemStackFromIdOrTag(r.id, r.amount, level.registryAccess())));
+                    detailsContainer.modules.add(new guiModuleItemPreview(guiHandlerResearchView, x, y, ARLib.utils.ItemUtils.getItemStackFromIdOrTag(r.id, r.amount)));
                     n++;
                 }
                 ty += (n / itemsInRow + 1) * 22;

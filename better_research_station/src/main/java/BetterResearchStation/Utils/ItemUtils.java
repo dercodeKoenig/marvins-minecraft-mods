@@ -13,7 +13,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
-import static ARLib.utils.ItemUtils.getItemStackFromid;
+import static ARLib.utils.ItemUtils.getItemStackFromId;
 import static ARLib.utils.ItemUtils.getItemsFromTag;
 import static BetterResearchStation.Registry.IE_HAMMER;
 import static BetterResearchStation.Registry.IRON_QUILL;
@@ -37,13 +37,13 @@ public class ItemUtils {
         return isItem(stack, IRON_QUILL);
     }
 
-    public static ItemStack getItemStackFromIdOrTag(String id, int count, RegistryAccess registry, long gameTime) {
-        List<Item> itemsInTag = getItemsFromTag(id, registry);
+    public static ItemStack getItemStackFromIdOrTag(String id, int count, long gameTime) {
+        List<Item> itemsInTag = getItemsFromTag(id);
         if (itemsInTag != null && !itemsInTag.isEmpty()) {
             int index = (int) ((gameTime / TICKS_PER_ITEM) % itemsInTag.size());
             return new ItemStack(itemsInTag.get(index), count);
         }
-        return getItemStackFromid(id, count);
+        return getItemStackFromId(id, count);
     }
 
     public static List<ItemStack> toDisplayStacks(Iterable<RecipePart> parts, long gameTime, RegistryAccess registryAccess) {
@@ -52,7 +52,7 @@ public class ItemUtils {
             amounts.merge(p.id, p.amount, Integer::sum);
         List<ItemStack> result = new LinkedList<>();
         amounts.forEach((id, amount) -> {
-            ItemStack stack = getItemStackFromIdOrTag(id, amount, registryAccess, gameTime);
+            ItemStack stack = getItemStackFromIdOrTag(id, amount, gameTime);
             if (stack != null) result.add(stack);
         });
         return result;
