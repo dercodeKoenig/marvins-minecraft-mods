@@ -269,6 +269,35 @@ public class EntityEngineeringStation extends EntityStationBase implements INetw
                 detailsContainer.modules.add(removeCraftBtn);
 
                 ty += 20;
+                guiModuleButton craftBtnBatch = new guiModuleButton(id++, "+16", guiHandlerCraftingView, baseX, ty, 50, 16, BTN_BLACK, BTN_W, BTN_H) {
+                    @Override
+                    public void onButtonClicked() {
+                        CompoundTag info = new CompoundTag();
+                        info.putString("add_queue", selectedId);
+                        for (int i = 0; i < 16; i++)
+                            PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(EntityEngineeringStation.this, info));
+                        requestOrderAmountForCraftingGui(selectedId);
+                    }
+                };
+                detailsContainer.modules.add(craftBtnBatch);
+                guiModuleButton removeCraftBtnBatch = new guiModuleButton(id++, "-16", guiHandlerCraftingView, baseX + 60, ty, 50, 16, BTN_BLACK, BTN_W, BTN_H) {
+                    @Override
+                    public void onButtonClicked() {
+                        CompoundTag info = new CompoundTag();
+                        info.putString("remove_queue", selectedId);
+                        for (int i = 0; i < 16; i++)
+                            PacketDistributor.sendToServer(PacketBlockEntity.getBlockEntityPacket(EntityEngineeringStation.this, info));
+                        requestOrderAmountForCraftingGui(selectedId);
+                    }
+                };
+                detailsContainer.modules.add(removeCraftBtnBatch);
+
+                craftBtnBatch.color = 0xffffffff;
+                craftBtn.color = 0xffffffff;
+                removeCraftBtnBatch.color = 0xffffffff;
+                removeCraftBtn.color = 0xffffffff;
+
+                ty += 20;
                 pendingOrdersText = new guiModuleText(id++, "", guiHandlerCraftingView, baseX, ty, 0xff000000, false);
                 detailsContainer.modules.add(pendingOrdersText);
             }
