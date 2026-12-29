@@ -4,6 +4,7 @@ package BetterResearchStation.Blocks;
 import BetterResearchStation.BlockEntities.EntityResearchStation;
 import BetterResearchStation.Registry;
 import BetterResearchStation.Utils.ItemUtils;
+import BetterResearchStation.Utils.StationShapes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -23,7 +25,10 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import static BetterResearchStation.Registry.ENTITY_RESEARCH_STATION;
@@ -81,6 +86,16 @@ public class ResearchStation extends Block implements EntityBlock {
         }
         if (level.getBlockEntity(pos) instanceof EntityResearchStation researchStation) researchStation.openGui();
         return InteractionResult.SUCCESS_NO_ITEM_USED;
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return StationShapes.MAIN[state.getValue(BlockStateProperties.HORIZONTAL_FACING).get2DDataValue()];
+    }
+
+    @Override
+    public boolean isPathfindable(BlockState state, PathComputationType pathComputationType) {
+        return false;
     }
 
     @Override
