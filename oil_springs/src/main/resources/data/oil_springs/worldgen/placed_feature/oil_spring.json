@@ -1,5 +1,5 @@
 {
-  "feature": "aos_oil:oil_spring",
+  "feature": "oil_springs:oil_spring",
   "placement": [
     {
       "type": "minecraft:count",
