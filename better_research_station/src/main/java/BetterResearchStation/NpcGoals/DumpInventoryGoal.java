@@ -43,6 +43,7 @@ public class DumpInventoryGoal extends Goal {
     public boolean canUse() {
         if (npc.level().getGameTime() < lastAbortTime + abortTimeout)
             return false;
+        npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory); // so it should still hold the item in hand when unable to dump
         if (npc.getStation() == null) return false;
         return !npc.inventory.isEmpty();
     }
@@ -63,6 +64,8 @@ public class DumpInventoryGoal extends Goal {
         EntityStationBase station = npc.getStation();
         if (station == null) return;
         if (busyTicks > 0) busyTicks--;
+        npc.setItemInHand(InteractionHand.MAIN_HAND, npc.inventory);
+        npc.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         for (BlockPos p : NpcUtils.sortBlockPosByDistanceToVec(station.knownInventories, npc.position())) {
             if (npc.level().getBlockEntity(p) instanceof EntityStationBase)
                 continue; // not insert into research / engineering stations

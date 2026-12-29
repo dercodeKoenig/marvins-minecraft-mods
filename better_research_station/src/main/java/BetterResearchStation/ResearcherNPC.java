@@ -163,9 +163,14 @@ public class ResearcherNPC extends PathfinderMob {
             if (homePosition != null && level().getGameTime() % 23 == 0) {
                 if ((level().getBlockEntity(homePosition) instanceof EntityStationBase stationBase)) {
                     if (stationBase.currentWorkerUUID != null && !stationBase.currentWorkerUUID.equals(getUUID()))
+                        // other worker works here
                         homePosition = null;
                     else
+                        // reset timeout
                         stationBase.setCurrentWorker(getUUID());
+                }else{
+                    // chunk not loaded or station destroyed
+                    homePosition = null;
                 }
             }
             // find new home position (runs rarely to not make lag)
