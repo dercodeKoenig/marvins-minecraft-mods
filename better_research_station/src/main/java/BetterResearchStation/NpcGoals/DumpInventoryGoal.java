@@ -34,7 +34,7 @@ public class DumpInventoryGoal extends Goal {
         this.npc = npc;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
-    
+
     public void abort() {
         lastAbortTime = npc.level().getGameTime();
     }
