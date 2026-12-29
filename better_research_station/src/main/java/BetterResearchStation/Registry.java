@@ -2,6 +2,7 @@ package BetterResearchStation;
 
 import BetterResearchStation.BlockEntities.EntityEngineeringStation;
 import BetterResearchStation.BlockEntities.EntityResearchStation;
+import BetterResearchStation.Blocks.BlockPlaceholder;
 import BetterResearchStation.Blocks.EngineeringStation;
 import BetterResearchStation.Blocks.ResearchStation;
 import BetterResearchStation.Items.ItemResearchBook;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.PlayerHeadBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -38,6 +40,8 @@ public class Registry {
     public static final Supplier<Block> ENGINEERING_STATION = BLOCKS.register("engineering_station", () -> new EngineeringStation());
     public static final Supplier<BlockEntityType<EntityEngineeringStation>> ENTITY_ENGINEERING_STATION = BLOCK_ENTITIES.register("engineering_station", () -> BlockEntityType.Builder.of(EntityEngineeringStation::new, ENGINEERING_STATION.get()).build(null));
     public static final Supplier<Item> ITEM_ENGINEERING_STATION = ITEMS.register("engineering_station", () -> new ItemStation(ENGINEERING_STATION.get(), "Use a Hammer to advance Crafting, or hire a Researcher NPC."));
+
+    public static final Supplier<Block> PLACEHOLDER = BLOCKS.register("placeholder", () -> new BlockPlaceholder());
 
     public static final Supplier<Item> ITEM_RESEARCH_BOOK = ITEMS.register("research_book", () -> new ItemResearchBook());
     public static final Supplier<Item> ITEM_OPEN_RESEARCH_BOOK_1 = ITEMS.register("open_research_book_1", () -> new Item(new Item.Properties()));
