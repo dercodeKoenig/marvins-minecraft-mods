@@ -9,5 +9,5 @@
   ],
   "group_id": 5,
   "requires_researcher": true,
-  "speed_factor": 0.5
+  "steps_required": 30
 }
