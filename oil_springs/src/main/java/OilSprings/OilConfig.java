@@ -31,9 +31,9 @@ public class OilConfig {
 
     public OilConfig() {
         dimensions.add("minecraft:overworld");
-        biomeChances.put(Biomes.DESERT.location().toString(), defaultChance / 4);
-        biomeChances.put(Biomes.BADLANDS.location().toString(), defaultChance / 4);
-        biomeChances.put(Biomes.ERODED_BADLANDS.location().toString(), defaultChance / 4);
+        biomeChances.put(Biomes.DESERT.location().toString(), defaultChance / 2);
+        biomeChances.put(Biomes.BADLANDS.location().toString(), defaultChance / 2);
+        biomeChances.put(Biomes.ERODED_BADLANDS.location().toString(), defaultChance / 2);
     }
 
     public boolean isDimensionAllowed(String dimensionId) {
