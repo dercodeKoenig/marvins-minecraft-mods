@@ -174,10 +174,19 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             if (!bounds.isCreated()) {
                 findBoundsAfterPlacement();
             }
-            if (getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == Direction.Axis.X)
-                workPositions = new TreeSet<>(Comparator.comparingInt((Vec3i p) -> -p.getY()).thenComparingInt(Vec3i::getX).thenComparingInt(Vec3i::getZ));
+            Direction facing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+            if (facing.getAxis() == Direction.Axis.X)
+                workPositions = new TreeSet<>(
+                        Comparator.comparingInt((Vec3i p) -> -p.getY())
+                                .thenComparingInt((p) -> p.getX() * facing.getStepX())
+                                .thenComparingInt((p) -> p.getZ() * facing.getCounterClockWise().getStepZ())
+                );
             else
-                workPositions = new TreeSet<>(Comparator.comparingInt((Vec3i p) -> -p.getY()).thenComparingInt(Vec3i::getZ).thenComparingInt(Vec3i::getX));
+                workPositions = new TreeSet<>(
+                        Comparator.comparingInt((Vec3i p) -> -p.getY())
+                                .thenComparingInt((p) -> p.getZ() * facing.getStepZ())
+                                .thenComparingInt((p) -> p.getX() * facing.getCounterClockWise().getStepX())
+                );
             setupBlockScanners();
             scanUpgradeSlots();
         } else {
