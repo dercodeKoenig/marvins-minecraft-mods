@@ -402,9 +402,11 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             breakPercent = 0;
         }
 
+        BlockState targetState = level.getBlockState(targetBlock);
         int oldBreakProgress = breakPercent / 10; // minecraft uses 0 - 10 for break progress where 10 is broken
-        while (energy > ENERGY_BREAK_ADVANCE_PERCENT) {
-            energy -= ENERGY_BREAK_ADVANCE_PERCENT;
+        double energyRequired = ENERGY_BREAK_ADVANCE_PERCENT * targetState.getDestroySpeed(level, targetBlock);
+        while (energy > energyRequired) {
+            energy -= energyRequired;
             breakPercent++;
         }
         int breakProgress = breakPercent / 10;
