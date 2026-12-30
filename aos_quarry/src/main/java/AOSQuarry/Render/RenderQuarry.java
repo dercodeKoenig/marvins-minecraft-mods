@@ -10,12 +10,15 @@ import AgeOfSteam.Static;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -64,7 +67,19 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         return true; // the render BB will still be respected
     }
 
+    private static int sampleLight(Level level, Vec3 point) {
+        BlockPos pos = BlockPos.containing(point);
+
+        // inside terrain it would be black, so use the block above
+        if (level.getBlockState(pos).isSolidRender(level, pos)) {
+            pos = pos.above();
+        }
+
+        return LevelRenderer.getLightColor(level, pos);
+    }
+
     public void renderQuarryStructure(EntityQuarry quarry, float partialtick, PoseStack stack, MultiBufferSource multiBufferSource, int light, int overlay) {
+        Level level = quarry.getLevel();
         VertexConsumer v = multiBufferSource.getBuffer(RenderType.entityCutout(texStructure));
 
         Direction facing = quarry.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
@@ -113,7 +128,7 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         Vector3f translationRight = rightEdge.subtract(quarry.getBlockPos().getCenter()).toVector3f();
         stack.translate(translationRight.x, translationRight.y, translationRight.z);
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));
-        structure.renderPart("arm_slider", stack, v, light, overlay);
+        structure.renderPart("arm_slider", stack, v, sampleLight(level, rightEdge), overlay);
         stack.popPose();
 
         // left slider
@@ -121,14 +136,14 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         Vector3f translationLeft = leftEdge.subtract(quarry.getBlockPos().getCenter()).toVector3f();
         stack.translate(translationLeft.x, translationLeft.y, translationLeft.z);
         stack.mulPose(Axis.YP.rotationDegrees(facingRot + 180));
-        structure.renderPart("arm_slider", stack, v, light, overlay);
+        structure.renderPart("arm_slider", stack, v, sampleLight(level, leftEdge), overlay);
         stack.popPose();
 
 
         /// render arm segments
-        /// arm segment scaled with uv repetition to avoid adding too many faces
+        /// one piece per block, so each piece gets its own light
         v = multiBufferSource.getBuffer(RenderType.entityCutout(texSegment));
-        int w = 0; // quarry width / scale factor
+        int w = 0; // quarry width / number of pieces
         Vec3 wCenter = Vec3.ZERO; // holds center position to render from
         if (right.getStepX() != 0) {
             w = quarry.bounds.xMax() - quarry.bounds.xMin();
@@ -139,19 +154,27 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
             wCenter = new Vec3(currentPos.x, quarry.bounds.yMax(), (float) (quarry.bounds.zMax() + quarry.bounds.zMin()) / 2);
         }
         wCenter = wCenter.add(0.5, 0.5, 0.5); // to block center
-        stack.pushPose();
         Vector3f translationSegmentCenter = wCenter.subtract(quarry.getBlockPos().getCenter()).toVector3f();
-        stack.translate(translationSegmentCenter.x, translationSegmentCenter.y, translationSegmentCenter.z);
-        stack.mulPose(Axis.YP.rotationDegrees(facingRot));
-        stack.scale(w - 0.875f, 1, 1);
+
+        float length = w - 0.875f;
+        float piece = length / w;
+        Direction axis = facing.getCounterClockWise(); // local +X after rotation
         GroupObject segment = structure.groupObjects.get("arm_segment");
-        for (Face i : segment.faces) {
-            i.scaleUV(0, 0, w, 1);
+        for (int i = 0; i < w; i++) {
+            float off = -length / 2 + (i + 0.5f) * piece;
+            Vec3 piecePos = wCenter.add(axis.getStepX() * off, 0, axis.getStepZ() * off);
+
+            stack.pushPose();
+            stack.translate(translationSegmentCenter.x, translationSegmentCenter.y, translationSegmentCenter.z);
+            stack.mulPose(Axis.YP.rotationDegrees(facingRot));
+            stack.translate(off, 0, 0);
+            stack.scale(piece, 1, 1);
+            segment.render(stack, v, sampleLight(level, piecePos), overlay, 0xffffffff);
+            stack.popPose();
         }
-        segment.render(stack, v, light, overlay, 0xffffffff);
-        stack.popPose();
 
         v = multiBufferSource.getBuffer(RenderType.entityCutout(texStructure));
+        int carriageLight = sampleLight(level, center);
 
         ///  render mid carriage
         stack.pushPose();
@@ -159,7 +182,7 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         stack.translate(translationCenter.x, translationCenter.y, translationCenter.z);
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));
         stack.scale(1, 1, 1.001f); // z fighting when at edge
-        structure.renderPart("arm_carriage", stack, v, light, overlay);
+        structure.renderPart("arm_carriage", stack, v, carriageLight, overlay);
         stack.popPose();
 
         /// render carriage side gears
@@ -173,35 +196,35 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
                         translationCenter.x * facing.getClockWise().getStepX() * 250 * -Math.signum(z) +
                                 translationCenter.z * facing.getClockWise().getStepZ() * 250 * -Math.signum(z)
                 ));
-                structure.renderPart("arm_carriage_roller", stack, v, light, overlay);
+                structure.renderPart("arm_carriage_roller", stack, v, carriageLight, overlay);
                 stack.popPose();
             }
         }
 
         ///  render the pulley gears
         stack.pushPose();
-        Vector3f g1 = center.subtract(quarry.getBlockPos().getCenter()).toVector3f();
-        stack.translate(g1.x, g1.y, g1.z);
+        stack.translate(translationCenter.x, translationCenter.y, translationCenter.z);
         stack.pushPose();
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));
         stack.translate(0.48, -0.5, 0);
         stack.mulPose(Axis.ZP.rotationDegrees((float) -currentPos.y * 150));
-        structure.renderPart("arm_pulley", stack, v, light, overlay);
+        structure.renderPart("arm_pulley", stack, v, carriageLight, overlay);
         stack.popPose();
         stack.pushPose();
         stack.mulPose(Axis.YP.rotationDegrees(facingRot));
         stack.translate(-0.48, -0.5, 0);
         stack.mulPose(Axis.ZP.rotationDegrees((float) currentPos.y * 150));
-        structure.renderPart("arm_pulley", stack, v, light, overlay);
+        structure.renderPart("arm_pulley", stack, v, carriageLight, overlay);
         stack.popPose();
         stack.popPose();
 
         ///  render the drill
+        int drillLight = sampleLight(level, c);
         stack.pushPose();
         Vector3f drillTranslation = c.subtract(quarry.getBlockPos().getCenter()).toVector3f();
         stack.translate(drillTranslation.x, drillTranslation.y, drillTranslation.z);
         stack.mulPose(Axis.YP.rotationDegrees(facingRot + 180));
-        structure.renderPart("drill_body", stack, v, light, overlay);
+        structure.renderPart("drill_body", stack, v, drillLight, overlay);
         stack.popPose();
 
         ///  render the capacity upgrade
@@ -209,7 +232,7 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
             stack.pushPose();
             stack.translate(drillTranslation.x, drillTranslation.y, drillTranslation.z);
             stack.mulPose(Axis.YP.rotationDegrees(facingRot + 180));
-            structure.renderPart("capacity_upgrade", stack, v, light, overlay);
+            structure.renderPart("capacity_upgrade", stack, v, drillLight, overlay);
             stack.popPose();
         }
 
@@ -218,10 +241,10 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         stack.pushPose();
         stack.translate(drillTranslation.x, drillTranslation.y - 0.1f, drillTranslation.z);
         stack.mulPose(Axis.YP.rotationDegrees(rot));
-        structure.renderPart("drill_bit", stack, v, light, overlay);
+        structure.renderPart("drill_bit", stack, v, drillLight, overlay);
         stack.popPose();
 
-        ///  render ropes
+        ///  render ropes, in pieces of at most 1 block from the top down
         double ropeBottom = currentPos.y + 2.5;
         double ropeTop = quarry.bounds.yMax();
         float h = (float) (ropeTop - ropeBottom);
@@ -232,21 +255,22 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         Vector3f r1 = ropeCenter.subtract(quarry.getBlockPos().getCenter()).toVector3f();
         stack.translate(r1.x, r1.y, r1.z);
         GroupObject ropeObj = structure.groupObjects.get("rope");
-        for (Face i : ropeObj.faces) {
-            i.scaleUV(0, -h, 1, 0);
+        for (float done = 0; done < h; done += 1) {
+            float len = Math.min(1, h - done);
+            float yOff = h / 2 - done - len / 2; // relative to rope center
+            int ropeLight = sampleLight(level, ropeCenter.add(0, yOff, 0));
+            for (Face f : ropeObj.faces) {
+                f.scaleUV(0, -len, 1, 0);
+            }
+            for (float side : List.of(0.33f, -0.33f)) {
+                stack.pushPose();
+                stack.mulPose(Axis.YP.rotationDegrees(facingRot));
+                stack.translate(side, yOff, 0);
+                stack.scale(1, len, 1);
+                structure.renderPart("rope", stack, v, ropeLight, overlay);
+                stack.popPose();
+            }
         }
-        stack.pushPose();
-        stack.mulPose(Axis.YP.rotationDegrees(facingRot));
-        stack.translate(0.33, 0, 0);
-        stack.scale(1, h, 1);
-        structure.renderPart("rope", stack, v, light, overlay);
-        stack.popPose();
-        stack.pushPose();
-        stack.mulPose(Axis.YP.rotationDegrees(facingRot));
-        stack.translate(-0.33, 0, 0);
-        stack.scale(1, h, 1);
-        structure.renderPart("rope", stack, v, light, overlay);
-        stack.popPose();
         stack.popPose();
     }
 
