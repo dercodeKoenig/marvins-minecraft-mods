@@ -10,9 +10,9 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 SOURCES = [
-    BASE / "better_research_station" / "research_recipes",
-    BASE / "better_research_station" / "crafting_recipes",
-    ]
+    BASE / "data" / "trs_compat" / "better_research_station" / "research_recipes",
+    BASE / "data" / "trs_compat" / "better_research_station" / "crafting_recipes",
+]
 OUTPUT = BASE / "research_tree.html"
 
 
