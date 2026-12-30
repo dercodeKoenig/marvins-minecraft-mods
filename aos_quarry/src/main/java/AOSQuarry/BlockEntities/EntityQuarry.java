@@ -49,7 +49,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     static double ENERGY_STRUCTURE_CLEAR_BLOCK = 50;
     static double ENERGY_STRUCTURE_PLACE = 30;
     static double ENERGY_MOVE_BLOCK = 20;
-    static double ENERGY_BREAK_ADVANCE = 10;
+    static double ENERGY_BREAK_ADVANCE_PERCENT = 1;
 
     public BoundingBox bounds = new BoundingBox();
     public TreeSet<BlockPos> workPositions = null;
@@ -76,7 +76,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
     TreeSet<BlockPos> cachedStructurePositions = null;
 
     BlockPos currentlyBreakingBlock = BlockPos.ZERO;
-    int breakProgress = 0;
+    int breakPercent = 0;
 
     double energy;
     double currentResistance;
@@ -326,13 +326,11 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         if (energy < ENERGY_STRUCTURE_CLEAR_BLOCK) return false;
         while (!workPositions.isEmpty() && workPositions.getFirst().getY() >= bounds.yMin()) {
             BlockPos p = workPositions.pollFirst();
-            if (getMineState(p) == MineState.BLOCKING) return false;
             if (getMineState(p) == MineState.IGNORE) continue;
-            if (getMineState(p) == MineState.CAN_MINE) {
-                level.destroyBlock(p, false);
-                energy -= ENERGY_STRUCTURE_CLEAR_BLOCK;
-                return false;
-            }
+            // when clearing blocks, clean all no matter if we have tool or not
+            level.destroyBlock(p, false);
+            energy -= ENERGY_STRUCTURE_CLEAR_BLOCK;
+            return false;
         }
         if (energy < ENERGY_STRUCTURE_PLACE) return false;
         for (BlockPos p : getStructurePositions()) {
@@ -401,14 +399,18 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
 
         if (!targetBlock.equals(currentlyBreakingBlock)) {
             currentlyBreakingBlock = targetBlock;
-            breakProgress = 0;
+            breakPercent = 0;
         }
 
-        if (energy > ENERGY_BREAK_ADVANCE) {
-            energy -= ENERGY_BREAK_ADVANCE;
-            breakProgress++;
+        int oldBreakProgress = breakPercent / 10; // minecraft uses 0 - 10 for break progress where 10 is broken
+        while (energy > ENERGY_BREAK_ADVANCE_PERCENT) {
+            energy -= ENERGY_BREAK_ADVANCE_PERCENT;
+            breakPercent++;
+        }
+        int breakProgress = breakPercent / 10;
+        if (breakProgress != oldBreakProgress) {
             if (breakProgress >= 10) {
-                breakProgress = 0;
+                breakPercent = 0;
                 List<ItemStack> drops = Utils.getDropsForPosition((ServerLevel) level, currentlyBreakingBlock, getTools());
                 level.destroyBlock(currentlyBreakingBlock, false);
                 workPositions.removeFirst();
@@ -416,7 +418,8 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
                 int maxItemCapacity = capacityUpgrade ? 128 : 32;
                 if (minedStacks.size() > maxItemCapacity) isUnloading = true;
                 setChanged();
-            } else level.destroyBlockProgress(getBlockPos().hashCode() + 62735, targetBlock, breakProgress);
+            } else
+                level.destroyBlockProgress(getBlockPos().hashCode() + 62735, targetBlock, breakProgress);
         }
     }
 
@@ -456,18 +459,27 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
             if (structureComplete) {
 
                 if (isUnloading) targetPos = dockingPos;
-                else if (!workPositions.isEmpty()) {
-                    if (getMineState(workPositions.getFirst()) == MineState.IGNORE)
-                        currentResistance = 0; // tickMining will remove it
-                    else
-                        targetPos = Vec3.atLowerCornerOf(workPositions.getFirst()).add(0, 0.5, 0);
+                else if (!workPositions.isEmpty() && getMineState(workPositions.getFirst()) != MineState.IGNORE) {
+                    // i want it to slide over & through the block while mining and not move to center and stop
+                    float relativeBreakProgress = (float) breakPercent / 100;
+                    Direction movementDir = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getCounterClockWise();
+                    targetPos = Vec3.atLowerCornerOf(workPositions.getFirst())
+                            .add(relativeBreakProgress * movementDir.getStepX() % 1 - 0.5 * movementDir.getStepX(),
+                                    0.5,
+                                    relativeBreakProgress * movementDir.getStepZ() % 1 - 0.5 * movementDir.getStepZ()
+                            );
+                    // avoid move outside the frame
+                    targetPos = new Vec3(
+                            Math.clamp(targetPos.x, bounds.xMin() + 1, bounds.xMax() - 1),
+                            targetPos.y,
+                            Math.clamp(targetPos.z, bounds.zMin() + 1, bounds.zMax() - 1)
+                    );
                 }
 
                 boolean isAtTarget = isAtTargetPos();
                 if (!isAtTarget && energy > ENERGY_MOVE_BLOCK / 100) {
-                    energy = Math.min(energy, MAX_ENERGY_IN_MOVE);
                     Vec3 toTarget = targetPos.subtract(currentPos);
-                    double canMoveDist = energy / ENERGY_MOVE_BLOCK;
+                    double canMoveDist = Math.min(energy, MAX_ENERGY_IN_MOVE) / ENERGY_MOVE_BLOCK;
                     if (toTarget.length() > canMoveDist) toTarget = toTarget.normalize().scale(canMoveDist);
                     currentPos = currentPos.add(toTarget);
                     energy -= toTarget.length() * ENERGY_MOVE_BLOCK;
@@ -484,7 +496,7 @@ public class EntityQuarry extends BlockEntity implements IMechanicalBlockProvide
         } else {
             Vec3 diff = currentPosServer.subtract(currentPos);
             lastPos = currentPos;
-            currentPos = currentPos.add(diff.scale(0.08));
+            currentPos = currentPos.add(diff.scale(0.2));
         }
     }
 
