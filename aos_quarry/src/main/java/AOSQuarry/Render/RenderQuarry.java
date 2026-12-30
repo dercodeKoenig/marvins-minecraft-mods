@@ -257,7 +257,7 @@ public class RenderQuarry implements BlockEntityRenderer<EntityQuarry> {
         GroupObject ropeObj = structure.groupObjects.get("rope");
         for (float done = 0; done < h; done += 1) {
             float len = Math.min(1, h - done);
-            float yOff = h / 2 - done - len / 2; // relative to rope center
+            float yOff = -h / 2 + done + len / 2; // count up from the drill end
             int ropeLight = sampleLight(level, ropeCenter.add(0, yOff, 0));
             for (Face f : ropeObj.faces) {
                 f.scaleUV(0, -len, 1, 0);
