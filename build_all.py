@@ -2,28 +2,35 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+import shutil
 
 os.environ["JAVA_HOME"] = str(Path.home() / ".jdks" / "ms-21.0.10")
 
 # Mods to build. These are the standalone Gradle projects in this repo;
 # each ships its own `gradlew` wrapper and `build.gradle`.
+# (ordered so that dependencies match)
 MOD_FOLDERS = [
     "ARLib",
-    "advRocketry",
+    "finite_water",
+
     "aos_core",
     "aos_workshop_expansion",
     "aw_generators",
     "aos_fluid_pump",
     "aos_quarry",
+    "better_pipes",
     "aos_steam_engine",
     "aw_vehicles",
-    "better_pipes",
-    "finite_water",
     "better_research_station",
+
+    "advRocketry",
+
     "extra_mineral_indicators",
     "oil_springs"
 ]
+TARGET_DIR = Path("./libs")
 
+TARGET_DIR.mkdir(exist_ok=True)
 PROJECT_ROOT = Path(__file__).resolve().parent
 os.chdir(PROJECT_ROOT)
 
@@ -42,6 +49,18 @@ def build_one(mod: str):
 
     if result.returncode == 0:
         print(f"[+] {mod} built successfully")
+
+        source_path = Path(mod) / "build" / "libs"
+        jars = sorted(source_path.glob("*.jar"),key=os.path.getmtime)
+        if len(jars) > 1:
+            files_to_delete = jars[:-1]
+            for old_jar in files_to_delete:
+                print(f"    [Deleting old] {old_jar.name}")
+                old_jar.unlink()
+        jar = jars[-1]
+        print(f"[+] Copying: {jar.name} from {mod}")
+        shutil.copy2(jar, TARGET_DIR / jar.name)
+
         return True
 
     print(f"[-] {mod} build failed (exit code {result.returncode})")
