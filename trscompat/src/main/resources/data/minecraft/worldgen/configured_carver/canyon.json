@@ -4,7 +4,7 @@
     "lava_level": {
       "above_bottom": 8
     },
-    "probability": 0.01,
+    "probability": 0.02,
     "replaceable": "#minecraft:overworld_carver_replaceables",
     "shape": {
       "distance_factor": {
