@@ -1,0 +1,11 @@
+{
+  "type": "rackitup:drying",
+  "ingredient": {
+    "item": "trscompat:fiber_mash"
+  },
+  "result": {
+    "id": "minecraft:paper",
+    "count": 1
+  },
+  "time": 2000
+}

@@ -1,0 +1,7 @@
+{
+  "type": "recipe",
+  "crafter": "baker_crafting",
+  "inputs": [{ "id": "minecraft:sugar_cane" }],
+  "result": { "id": "minecraft:sugar" },
+  "show-tooltip": true
+}

@@ -1,0 +1,16 @@
+{
+  "type": "trscompat:tool_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:kelp"
+    },
+    {
+      "tag": "c:hammers"
+    }
+  ],
+  "result": {
+    "id": "trscompat:fiber_mash",
+    "count": 1
+  }
+}

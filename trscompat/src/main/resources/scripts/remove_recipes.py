@@ -33,6 +33,9 @@ RECIPES = [
     # gear bushing: brass variants removed, bronze bushing is KEPT (craftable).
     "railcraft:bushing_gear_brass",
     "railcraft:rolling/bushing_gear_brass",
+    # sugar & paper get a custom recipe with hammer
+    "minecraft:sugar_from_sugar_cane",
+    "minecraft:paper",
 
     # Age of Steam: crafting recipes replaced by research recipes.
     "age_of_steam:clutch",

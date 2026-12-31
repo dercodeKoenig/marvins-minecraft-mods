@@ -1,0 +1,16 @@
+{
+  "type": "trscompat:sugarcane",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:sugar_cane"
+    },
+    {
+      "tag": "c:hammers"
+    }
+  ],
+  "result": {
+    "id": "minecraft:sugar",
+    "count": 1
+  }
+}
