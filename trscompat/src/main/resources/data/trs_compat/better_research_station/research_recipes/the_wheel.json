@@ -2,7 +2,7 @@
   "id": "the_wheel",
   "name": "The Wheel",
   "dependencies": [
-    "invention"
+    "refining"
   ],
   "requirements": [
     "minecraft:planks:4",

@@ -2,7 +2,6 @@
   "id": "mechanics",
   "name": "Mechanics",
   "dependencies": [
-    "refining",
     "the_wheel"
   ],
   "requirements": [
