@@ -1,6 +1,6 @@
 {
   "type": "recipe",
-  "crafter": "sawmill_crafting",
+  "crafter": "planter_crafting",
   "inputs": [{ "id": "minecraft:sugar_cane", "count": 1 }],
   "result": { "id": "minecraft:paper", "count": 1 },
   "show-tooltip": true
