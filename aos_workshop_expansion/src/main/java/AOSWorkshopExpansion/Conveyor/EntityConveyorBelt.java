@@ -47,7 +47,9 @@ public class EntityConveyorBelt extends BlockEntity implements IMechanicalBlockP
         }
 
         @Override
-        public double getTorqueResistance(Direction face) {return Config.INSTANCE.Conveyor_Resistance;}
+        public double getTorqueResistance(Direction face) {
+            return Config.INSTANCE.Conveyor_Resistance;
+        }
 
         @Override
         public double getTorqueProduced(Direction face) {
@@ -131,12 +133,12 @@ public class EntityConveyorBelt extends BlockEntity implements IMechanicalBlockP
                 for (ItemEntity item : itemEntities) {
                     if (item.isRemoved())
                         continue;
-                    ItemStack stack = item.getItem().copy();
+                    ItemStack stack = item.getItem();
                     if (stack.isEmpty())
                         continue;
-                    item.discard();
                     Long id = new Random().nextLong();
-                    addItem(id, stack, 0.5f, true, level.registryAccess());
+                    addItem(id, stack.copyWithCount(1), 0.5f, true, level.registryAccess());
+                    stack.shrink(1);
                     break;
                 }
             }
@@ -202,9 +204,7 @@ public class EntityConveyorBelt extends BlockEntity implements IMechanicalBlockP
                 ItemStack stack = items.get(id).stack;
                 items.get(id).progress += progress;
 
-                // the carry-over progress might be counted double if the neighbor ticks after this one.
-                // ok but if i add progress after carry-over progress calculations it might skip a tick if this ticks after neighbor
-                // so i guess we have to live with it...
+                // TODO: every beltitem gets a ticktime that stores if it already ticked this tick cycle so it doesnt tick double on handover
                 float newProgress = items.get(id).progress;
                 boolean doOutput = false;
                 if (newProgress < 0) {
@@ -265,9 +265,7 @@ public class EntityConveyorBelt extends BlockEntity implements IMechanicalBlockP
 
                         } else {
                             if (items.get(id).progress > 2 || items.get(id).progress < -1)
-                                // i give it some extra room in case it is slightly offset during client/server rotation sync
-                                // the server should notify the client anyway when removing the item
-                                // so this is just emergency exit when a packet arrives too late and the item is already moved to the next conveyor
+                                // emergency exit just in case...
                                 removeItem(id, false);
                         }
                     }
@@ -337,6 +335,20 @@ public class EntityConveyorBelt extends BlockEntity implements IMechanicalBlockP
         setChanged();
     }
 
+    public boolean removeNearby(long id, int depth, @Nullable EntityConveyorBelt from) {
+        if (items.containsKey(id)) {
+            removeItem(id, false);
+            return true;
+        }
+        if (depth == 0) return false;
+
+        for (AbstractMechanicalBlock part : getConnectedParts(this, myMechanicalBlock).values()) {
+            if (part.me.getBlockEntity() instanceof EntityConveyorBelt belt && belt != from && belt.removeNearby(id, depth - 1, this))
+                return true;
+        }
+        return false;
+    }
+
     @Override
     public void readServer(CompoundTag compoundTag, ServerPlayer serverPlayer) {
         myMechanicalBlock.mechanicalReadServer(compoundTag, serverPlayer);
@@ -352,7 +364,7 @@ public class EntityConveyorBelt extends BlockEntity implements IMechanicalBlockP
         myMechanicalBlock.mechanicalReadClient(compoundTag);
         if (compoundTag.contains("removeItem")) {
             Long id = compoundTag.getLong("removeItem");
-            removeItem(id, false);
+            removeNearby(id, 5, null);
         }
         if (compoundTag.contains("addItem")) {
             CompoundTag addItemTag = compoundTag.getCompound("addItem");
@@ -519,11 +531,11 @@ public class EntityConveyorBelt extends BlockEntity implements IMechanicalBlockP
     @Override
     public ItemStack insertItem(int ignored, ItemStack itemStack, boolean simulate) {
         if (items.values().stream().noneMatch(((x) -> Math.abs(x.progress - 0.5) < MIN_ITEM_DISTANCE))) {
-            if(!simulate) {
+            if (!simulate) {
                 Long id = new Random().nextLong();
-                addItem(id, itemStack.copy(), 0.5f, true, level.registryAccess());
+                addItem(id, itemStack.copyWithCount(1), 0.5f, true, level.registryAccess());
             }
-            return ItemStack.EMPTY;
+            return itemStack.copyWithCount(itemStack.getCount() - 1);
         }
         return itemStack;
     }
@@ -534,7 +546,7 @@ public class EntityConveyorBelt extends BlockEntity implements IMechanicalBlockP
             Long id = new ArrayList<>(items.keySet()).get(slot);
             ItemStack stackInSlot = items.get(id).stack;
             float progress = items.get(id).progress;
-            if(Math.abs(progress - 0.5) > 0.4) return ItemStack.EMPTY; // avoids sync errors...
+            if (Math.abs(progress - 0.5) > 0.4) return ItemStack.EMPTY;
             ItemStack toExtract = stackInSlot.copyWithCount(Math.min(amount, stackInSlot.getCount()));
             if (!simulate) {
                 removeItem(id, true);
@@ -548,7 +560,7 @@ public class EntityConveyorBelt extends BlockEntity implements IMechanicalBlockP
 
     @Override
     public int getSlotLimit(int i) {
-        return 99;
+        return 1;
     }
 
     @Override
